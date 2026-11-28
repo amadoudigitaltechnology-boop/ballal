@@ -279,9 +279,9 @@ export function dayLabel(iso: string): string {
   return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
-/** Paiement Djomy : renvoie l'URL de paiement, ou un message clair si c'est impossible. */
+/** Paiement GeniusPay : renvoie l'URL de paiement, ou un message clair si c'est impossible. */
 export async function startPayment(body: Record<string, unknown>): Promise<{ redirect_url: string; payment_id: string }> {
-  const { data, error } = await supabase.functions.invoke('djomy-pay', { body });
+  const { data, error } = await supabase.functions.invoke('pay', { body });
   if (!error && data?.redirect_url) return data as { redirect_url: string; payment_id: string };
   let code = (data as { error?: string } | null)?.error;
   const ctx = (error as { context?: Response } | null)?.context;

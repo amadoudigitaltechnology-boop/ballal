@@ -44,7 +44,7 @@ export const FAQ: Faq[] = [
   {
     id: 'pay',
     q: 'Quels moyens de paiement ?',
-    a: 'En Guinée : Orange Money, MTN MoMo ou carte, via Djomy. Au Sénégal, en Côte d’Ivoire, au Bénin, au Cameroun, en RD Congo, au Congo, au Gabon et en Sierra Leone : Wave, Orange Money, MTN ou carte, via GeniusPay, en FCFA. Ballal ne voit jamais vos codes secrets.',
+    a: 'Les paiements passent par GeniusPay et sont facturés en FCFA : carte bancaire partout, et selon le pays Wave, Orange Money ou MTN (Sénégal, Côte d’Ivoire, Bénin, Cameroun, RD Congo, Congo, Gabon, Sierra Leone). En Guinée, le paiement se fait par carte. Ballal ne voit jamais vos codes secrets.',
     tags: ['payer', 'paiement', 'orange', 'money', 'mtn', 'momo', 'wave', 'carte', 'prix', 'tarif', 'combien', 'coût', 'frais'],
   },
   {

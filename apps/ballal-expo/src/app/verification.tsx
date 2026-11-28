@@ -21,7 +21,7 @@ const RETURN_URL = 'com.amadoutechnology.ballal://payment-return';
 type Doc = { id: string; status: 'pending' | 'approved' | 'rejected'; payment_reference: string | null; rejection_reason: string | null; doc_type: string };
 
 
-/** Vérification du compte : informations sur l'entreprise (RCCM et pièce d'identité facultatifs) + paiement Djomy. */
+/** Vérification du compte : informations sur l'entreprise (RCCM et pièce d'identité facultatifs) + paiement GeniusPay. */
 export default function Verification() {
   const gnf = useMoney();
   const insets = useSafeAreaInsets();
@@ -62,7 +62,7 @@ export default function Verification() {
     if (!res.canceled) setPhoto({ uri: res.assets[0].uri, mime: res.assets[0].mimeType });
   };
 
-  /** Envoie le document, puis ouvre le paiement Djomy. */
+  /** Envoie le document, puis ouvre le paiement GeniusPay. */
   const submitAndPay = async () => {
     try {
       let current = doc;
@@ -223,14 +223,14 @@ export default function Verification() {
               )}
 
               <View style={[styles.row, { gap: 8, justifyContent: 'center' }]}>
-                {['Orange Money', 'MTN MoMo', 'Wave', 'Carte'].map((m) => (
+                {['Carte', 'Wave', 'Orange Money', 'MTN'].map((m) => (
                   <View key={m} style={{ backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: C.border }}>
                     <Text style={{ fontFamily: F.semibold, fontSize: 12, color: C.text }}>{m}</Text>
                   </View>
                 ))}
               </View>
               <Button label={busy || `Payer ${fee ? gnf(fee) : ''}`} icon="lock-closed" onPress={submitAndPay} loading={!!busy} />
-              <Text style={[styles.muted, { textAlign: 'center', fontSize: 12 }]}>Paiement sécurisé (Djomy ou GeniusPay). Ballal ne voit jamais vos codes.</Text>
+              <Text style={[styles.muted, { textAlign: 'center', fontSize: 12 }]}>Paiement sécurisé par GeniusPay. Ballal ne voit jamais vos codes.</Text>
             </>
           )}
         </ScrollView>

@@ -7,7 +7,7 @@ const fmt = (n: number, unit: string) => `${Math.round(n).toLocaleString('fr-FR'
 
 /**
  * Affichage des prix selon le pays de l'utilisateur.
- * Les prix sont fixés en GNF côté serveur ; hors Guinée (GeniusPay), ils sont convertis en FCFA
+ * Les prix sont fixés en GNF côté serveur ; pour les pays GeniusPay (dont la Guinée), ils sont convertis en FCFA
  * avec la même règle que le serveur : arrondi à la centaine supérieure, minimum 200.
  */
 export function useMoney() {
@@ -28,7 +28,7 @@ export function useMoney() {
         const get = (k: string) => s?.find((r) => r.key === k)?.value;
         const list = get('geniuspay_countries');
         const rate = Number(get('gnf_per_xof'));
-        setCur({ xof: country !== 'GN' && Array.isArray(list) && list.includes(country), rate: rate > 0 ? rate : 15 });
+        setCur({ xof: Array.isArray(list) && list.includes(country), rate: rate > 0 ? rate : 15 });
       })
       .catch(() => undefined);
     return () => {

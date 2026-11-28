@@ -154,7 +154,7 @@ export default function Boost() {
           })}
 
           <Button label={busy || `Payer ${selected ? gnf(selected.price_gnf) : ''}`} icon="lock-closed" variant="accent" onPress={pay} loading={!!busy} style={{ marginTop: 6 }} />
-          <Text style={[styles.muted, { textAlign: 'center', fontSize: 12 }]}>Orange Money, MTN MoMo, Wave ou carte. Paiement sécurisé.</Text>
+          <Text style={[styles.muted, { textAlign: 'center', fontSize: 12 }]}>Carte bancaire, ou Wave, Orange Money, MTN selon le pays. Paiement sécurisé par GeniusPay.</Text>
           {isWelcome ? (
             <Pressable onPress={leave} style={{ alignSelf: 'center', paddingVertical: 12, paddingHorizontal: 24 }}>
               <Text style={{ fontFamily: F.bold, color: C.muted, fontSize: 15 }}>Plus tard</Text>
