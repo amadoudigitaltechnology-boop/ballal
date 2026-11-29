@@ -2,13 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ProTile } from '@/components/ProTile';
 import { FadeIn, Pressy, styles } from '@/components/ui';
 import { searchPros, type ProCard } from '@/lib/api';
-import { bestAnswers, COMPANY, FAQ, looksLikeProSearch, type Faq } from '@/lib/knowledge';
+import { AGENT_NAME, bestAnswers, COMPANY, FAQ, looksLikeProSearch, smallTalk, type Faq } from '@/lib/knowledge';
+import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/session';
 import { C, F, brandGradient } from '@/lib/theme';
 
@@ -21,7 +22,7 @@ const SUGGESTIONS = ['Je cherche un plombier', 'Comment avoir le badge vérifié
 let seq = 0;
 const nid = () => `m${++seq}`;
 
-/** Assistant Ballal : répond aux questions sur l'application, Amadou Technology et son fondateur, et trouve des pros. */
+/** Awa, assistante Ballal : répond aux questions sur l'application, Amadou Technology et son fondateur, et trouve des pros. */
 export default function Assistant() {
   const insets = useSafeAreaInsets();
   const { profile } = useSession();
@@ -30,46 +31,72 @@ export default function Assistant() {
   const [typing, setTyping] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>(() => [
     {
-      id: nid(),
+      id: 'welcome',
       from: 'bot',
-      text: `Bonjour${first ? ` ${first}` : ''} ! Je suis l’assistant Ballal. Posez-moi une question sur l’application, ou dites-moi quel professionnel vous cherchez.`,
+      text: `${new Date().getHours() >= 18 ? 'Bonsoir' : 'Bonjour'}${first ? ` ${first}` : ''} ! Je suis ${AGENT_NAME}, votre assistante Ballal. Je peux vous aider à trouver un professionnel, à utiliser l’application ou à joindre notre équipe. Que puis-je faire pour vous ?`,
       chips: SUGGESTIONS,
     },
   ]);
   const list = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  const reply = async (q: string): Promise<Msg> => {
-    const answers = bestAnswers(q);
-    const trade = looksLikeProSearch(q);
-    if (trade && !answers.some((a) => a.id === 'founder' || a.id === 'company')) {
+  const reply = async (q: string, history: Msg[]): Promise<Msg> => {
+    // 1. Politesse et petites conversations (salut, merci, ça va…).
+    const talk = smallTalk(q, first);
+    if (talk.reply) return { id: nid(), from: 'bot', text: talk.reply };
+    const question = talk.rest || q;
+    const greeted = question !== q ? `${new Date().getHours() >= 18 ? 'Bonsoir' : 'Bonjour'} ! ` : '';
+
+    // 2. Recherche d'un professionnel : on affiche directement des profils.
+    const trade = looksLikeProSearch(question);
+    if (trade) {
       try {
         const pros = (await searchPros({ query: trade })).slice(0, 3);
         if (pros.length)
           return {
             id: nid(),
             from: 'bot',
-            text: `Voici des professionnels pour « ${trade} ». Les profils vérifiés et sponsorisés sont en premier.`,
+            text: `${greeted}Bien sûr, voici des professionnels pour « ${trade} ». Les profils vérifiés et sponsorisés sont en premier.`,
             pros,
-            links: [{ label: `Voir tous les résultats`, href: `/search?q=${encodeURIComponent(trade)}` }],
+            links: [{ label: 'Voir tous les résultats', href: `/search?q=${encodeURIComponent(trade)}` }],
           };
         return {
           id: nid(),
           from: 'bot',
-          text: `Je n’ai pas encore trouvé de professionnel pour « ${trade} » dans votre pays. Essayez un autre mot, ou parcourez les catégories.`,
+          text: `${greeted}Je n’ai pas encore trouvé de professionnel pour « ${trade} » dans votre pays. Essayez un autre mot, ou parcourez les catégories.`,
           links: [{ label: 'Ouvrir la recherche', href: '/search' }],
         };
       } catch {
-        /* réseau : on répond avec la FAQ */
+        /* réseau : on continue */
       }
     }
-    if (answers.length) return toMsg(answers);
-    if (/^(bonjour|bonsoir|salut|hello|slt|cc|coucou)\b/i.test(q.trim()))
-      return { id: nid(), from: 'bot', text: 'Bonjour ! Comment puis-je vous aider ?', chips: SUGGESTIONS.slice(0, 4) };
-    if (/merci/i.test(q)) return { id: nid(), from: 'bot', text: 'Avec plaisir ! Autre chose ?' };
+
+    // 3. Réponse naturelle par l'IA (si une clé est configurée sur le serveur).
+    try {
+      const turns = [...history, { id: 'q', from: 'me', text: q } as Msg]
+        .filter((m) => m.id !== 'welcome')
+        .slice(-10)
+        .map((m) => ({ role: m.from === 'me' ? 'user' : 'assistant', text: m.text }));
+      const { data, error } = await supabase.functions.invoke('assistant', { body: { messages: turns } });
+      const ai = !error && typeof data?.reply === 'string' ? (data.reply as string) : '';
+      if (ai) {
+        const extra = bestAnswers(question, 1)[0]?.link;
+        return { id: nid(), from: 'bot', text: ai, links: extra ? [extra] : undefined };
+      }
+    } catch {
+      /* pas d'IA : réponses intégrées */
+    }
+
+    // 4. Réponses intégrées.
+    const answers = bestAnswers(question);
+    if (answers.length) {
+      const m = toMsg(answers);
+      if (m.from === 'bot') m.text = greeted + m.text;
+      return m;
+    }
     return {
       id: nid(),
       from: 'bot',
-      text: `Je n’ai pas la réponse exacte. Notre équipe peut vous aider directement sur WhatsApp (${COMPANY.phone}).`,
+      text: `${greeted}Je ne suis pas sûre d’avoir bien compris, excusez-moi. Pouvez-vous reformuler ? Vous pouvez aussi écrire directement à notre équipe sur WhatsApp au ${COMPANY.phone}.`,
       links: [{ label: 'Écrire au support', href: '/support' }],
       chips: SUGGESTIONS.slice(1, 5),
     };
@@ -81,7 +108,7 @@ export default function Assistant() {
     setText('');
     setMsgs((m) => [...m, { id: nid(), from: 'me', text: v }]);
     setTyping(true);
-    const [r] = await Promise.all([reply(v), new Promise((res) => setTimeout(res, 550))]);
+    const [r] = await Promise.all([reply(v, msgs), new Promise((res) => setTimeout(res, 650))]);
     setTyping(false);
     setMsgs((m) => [...m, r]);
     setTimeout(() => list.current?.scrollToEnd({ animated: true }), 80);
@@ -94,12 +121,13 @@ export default function Assistant() {
           <Pressable onPress={() => router.back()} hitSlop={10} style={{ padding: 6 }}>
             <Ionicons name="chevron-back" size={26} color="#fff" />
           </Pressable>
-          <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', marginLeft: 4 }}>
-            <Ionicons name="sparkles" size={20} color="#fff" />
+          <View style={{ marginLeft: 4 }}>
+            <Image source={require('../../assets/agent.png')} style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: 'rgba(255,255,255,0.85)' }} />
+            <View style={{ position: 'absolute', right: 0, bottom: 1, width: 13, height: 13, borderRadius: 7, backgroundColor: '#22C55E', borderWidth: 2, borderColor: '#fff' }} />
           </View>
           <View style={{ marginLeft: 10 }}>
-            <Text style={{ fontFamily: F.heavy, color: '#fff', fontSize: 17 }}>Assistant Ballal</Text>
-            <Text style={{ fontFamily: F.medium, color: 'rgba(255,255,255,0.8)', fontSize: 12.5 }}>Répond en quelques secondes</Text>
+            <Text style={{ fontFamily: F.heavy, color: '#fff', fontSize: 17 }}>{AGENT_NAME} · Assistante Ballal</Text>
+            <Text style={{ fontFamily: F.medium, color: 'rgba(255,255,255,0.85)', fontSize: 12.5 }}>{typing ? 'écrit…' : 'En ligne'}</Text>
           </View>
         </View>
       </LinearGradient>
@@ -107,9 +135,11 @@ export default function Assistant() {
       <ScrollView ref={list} contentContainerStyle={{ padding: 14, gap: 10 }} onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}>
         {msgs.map((m) => (
           <FadeIn key={m.id} style={{ alignItems: m.from === 'me' ? 'flex-end' : 'flex-start', gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, maxWidth: '92%' }}>
+            {m.from === 'bot' ? <Image source={require('../../assets/agent.png')} style={{ width: 28, height: 28, borderRadius: 14 }} /> : null}
             <View
               style={{
-                maxWidth: '86%',
+                flexShrink: 1,
                 backgroundColor: m.from === 'me' ? C.primary : '#fff',
                 paddingHorizontal: 14,
                 paddingVertical: 10,
@@ -118,6 +148,7 @@ export default function Assistant() {
                 borderBottomLeftRadius: m.from === 'me' ? 20 : 6,
               }}>
               <Text style={{ fontFamily: F.medium, fontSize: 14.5, lineHeight: 21, color: m.from === 'me' ? '#fff' : C.text }}>{m.text}</Text>
+            </View>
             </View>
             {m.from === 'bot' && m.pros?.length ? (
               <View style={{ width: '100%', gap: 8 }}>
@@ -148,8 +179,11 @@ export default function Assistant() {
           </FadeIn>
         ))}
         {typing ? (
-          <FadeIn style={{ alignSelf: 'flex-start', backgroundColor: '#fff', paddingHorizontal: 16, paddingVertical: 12, borderRadius: 20, borderBottomLeftRadius: 6 }}>
-            <Text style={{ fontFamily: F.bold, color: C.muted, letterSpacing: 3 }}>•••</Text>
+          <FadeIn style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
+            <Image source={require('../../assets/agent.png')} style={{ width: 28, height: 28, borderRadius: 14 }} />
+            <View style={{ backgroundColor: '#fff', paddingHorizontal: 16, paddingVertical: 12, borderRadius: 20, borderBottomLeftRadius: 6 }}>
+              <Text style={{ fontFamily: F.bold, color: C.muted, letterSpacing: 3 }}>•••</Text>
+            </View>
           </FadeIn>
         ) : null}
       </ScrollView>
@@ -158,7 +192,7 @@ export default function Assistant() {
         <TextInput
           value={text}
           onChangeText={setText}
-          placeholder="Posez votre question…"
+          placeholder={`Écrire à ${AGENT_NAME}…`}
           placeholderTextColor={C.muted}
           onSubmitEditing={() => ask(text)}
           returnKeyType="send"

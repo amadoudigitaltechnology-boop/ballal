@@ -75,6 +75,7 @@ export default function Home() {
           <Text style={{ fontFamily: F.medium, color: C.muted, fontSize: 13 }}>{hello}{first ? ` ${first}` : ''} </Text>
           <Logo height={24} />
         </View>
+        <AgentButton />
         <Pressy onPress={() => router.push('/market')} style={{ marginRight: 10 }}>
           <LinearGradient colors={['#FF9A3D', C.accent]} style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', ...shadow }}>
             <Ionicons name="cart" size={21} color="#fff" />
@@ -175,8 +176,6 @@ export default function Home() {
         )}
       </View>
 
-      {/* Assistant Ballal : bulle flottante au-dessus de la barre du bas */}
-      <AssistantBubble />
     </SafeAreaView>
   );
 }
@@ -197,39 +196,36 @@ function SectionTitle({ title, action, onAction }: { title: string; action?: str
   );
 }
 
-/** Bulle flottante qui ouvre l'assistant, avec une légère pulsation pour attirer l'œil. */
-function AssistantBubble() {
+/** Awa, l'assistante : avatar en haut de l'accueil, avec un halo qui pulse doucement et un point « en ligne ». */
+function AgentButton() {
   const pulse = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 1400, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 1300, useNativeDriver: true }),
         Animated.timing(pulse, { toValue: 0, duration: 0, useNativeDriver: true }),
-        Animated.delay(1800),
+        Animated.delay(2200),
       ]),
     );
     loop.start();
     return () => loop.stop();
   }, [pulse]);
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', right: 18, bottom: 104 }}>
+    <Pressy onPress={() => router.push('/assistant')} style={{ marginRight: 10 }}>
       <Animated.View
         pointerEvents="none"
         style={{
           position: 'absolute',
-          width: 58,
-          height: 58,
-          borderRadius: 29,
+          width: 42,
+          height: 42,
+          borderRadius: 21,
           backgroundColor: C.primary,
-          opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0] }),
-          transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.7] }) }],
+          opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.4, 0] }),
+          transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.6] }) }],
         }}
       />
-      <Pressy onPress={() => router.push('/assistant')}>
-        <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', ...shadow }}>
-          <Ionicons name="chatbubble-ellipses" size={26} color="#fff" />
-        </LinearGradient>
-      </Pressy>
-    </View>
+      <Image source={require('../../../assets/agent.png')} style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderColor: '#fff' }} />
+      <View style={{ position: 'absolute', right: 0, bottom: 0, width: 12, height: 12, borderRadius: 6, backgroundColor: '#22C55E', borderWidth: 2, borderColor: '#fff' }} />
+    </Pressy>
   );
 }

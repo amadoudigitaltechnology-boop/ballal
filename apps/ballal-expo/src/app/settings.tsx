@@ -28,7 +28,7 @@ export default function Settings() {
     {
       title: 'Aide',
       rows: [
-        { icon: 'chatbubble-ellipses-outline', color: C.primary, label: 'Assistant Ballal', onPress: () => router.push('/assistant') },
+        { icon: 'chatbubble-ellipses-outline', color: C.primary, label: 'Awa, assistante Ballal', onPress: () => router.push('/assistant') },
         { icon: 'help-buoy-outline', color: '#0E9F6E', label: 'Aide & questions fréquentes', onPress: () => router.push('/support') },
       ],
     },

@@ -68,7 +68,7 @@ export default function Support() {
         <Pressy onPress={() => router.push('/assistant')} style={[styles.row, { backgroundColor: C.primary, borderRadius: 20, padding: 16, marginTop: 4 }]}>
           <Ionicons name="chatbubble-ellipses" size={24} color="#fff" />
           <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={{ fontFamily: F.display, color: '#fff', fontSize: 15.5 }}>Assistant Ballal</Text>
+            <Text style={{ fontFamily: F.display, color: '#fff', fontSize: 15.5 }}>Awa, votre assistante</Text>
             <Text style={{ fontFamily: F.medium, color: 'rgba(255,255,255,0.85)', fontSize: 13 }}>Une réponse immédiate, 24 h/24</Text>
           </View>
           <Ionicons name="arrow-forward" size={20} color="#fff" />

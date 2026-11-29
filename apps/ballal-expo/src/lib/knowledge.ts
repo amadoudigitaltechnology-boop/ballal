@@ -158,3 +158,34 @@ export function looksLikeProSearch(question: string): string | null {
   const t = trades.find((x) => q.includes(x));
   return t ?? null;
 }
+
+export const AGENT_NAME = 'Awa';
+
+const GREET = /^(bonjour|bonsoir|bjr|bsr|salut|slt|hello|hi|hey|coucou|cc|salam|salamalekoum|salam alaykoum|assalamou alaykoum|yo)\b/;
+
+/**
+ * Petites conversations : salutations, politesse, « ça va ? »… Répond comme une conseillère.
+ * Renvoie aussi `rest` : la vraie question qui suit une salutation (« Salut, comment payer ? »).
+ */
+export function smallTalk(question: string, firstName?: string): { reply: string | null; rest: string } {
+  const q = strip(question).replace(/\s+/g, ' ').trim();
+  const hour = new Date().getHours();
+  const hello = hour >= 18 || hour < 4 ? 'Bonsoir' : 'Bonjour';
+  const who = firstName ? ` ${firstName}` : '';
+  const g = q.match(GREET);
+  const rest = g ? question.replace(/^[^,!.?]*?(bonjour|bonsoir|bjr|bsr|salut|slt|hello|hi|hey|coucou|cc|salam[a-z ]*|yo)[\s,!.]*/i, '').trim() : question.trim();
+  if (g && strip(rest).replace(/[^a-z]/g, '').length < 3)
+    return { reply: `${hello}${who} ! Je suis ${AGENT_NAME}, votre assistante Ballal. Comment puis-je vous aider aujourd’hui ?`, rest: '' };
+  const r = strip(rest).trim();
+  if (/^(ca va|ca va \?|comment (ca va|vas tu|allez vous)|vous allez bien|tu vas bien|la forme|cv)\b/.test(r))
+    return { reply: 'Je vais très bien, merci de demander ! Et vous, j’espère que tout va bien. Que puis-je faire pour vous ?', rest: '' };
+  if (/^(merci|thanks|thank you|grand merci|je vous remercie)/.test(r))
+    return { reply: 'Avec grand plaisir ! N’hésitez pas si vous avez une autre question, je suis là.', rest: '' };
+  if (/^(au revoir|bye|a plus|a bientot|bonne (journee|soiree|nuit))/.test(r))
+    return { reply: 'Au revoir et merci d’utiliser Ballal ! Passez une excellente journée.', rest: '' };
+  if (/^(ok|okay|d accord|dac|parfait|super|top|cool|tres bien|bien recu)$/.test(r))
+    return { reply: 'Parfait ! Puis-je vous aider pour autre chose ?', rest: '' };
+  if (/(qui es tu|qui etes vous|tu es qui|vous etes qui|ton nom|votre nom|tu t appelles|vous vous appelez)/.test(r))
+    return { reply: `Je m’appelle ${AGENT_NAME}, l’assistante virtuelle de Ballal. Je peux vous aider à trouver un professionnel, à utiliser l’application ou à contacter notre équipe.`, rest: '' };
+  return { reply: null, rest: rest || question };
+}
