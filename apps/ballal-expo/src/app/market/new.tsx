@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Dimensions, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Input, Pressy, styles } from '@/components/ui';
+import { Button, FadeIn, Pressy, styles, tap } from '@/components/ui';
 import { MARKET_CATEGORIES, createListing, gnf, uploadMarketPhoto } from '@/lib/market';
 import { useSession } from '@/lib/session';
 import { friendlyError } from '@/lib/supabase';
@@ -14,9 +15,12 @@ import { C, F, shadow } from '@/lib/theme';
 
 type Picked = { uri: string; mime?: string | null; size?: number | null };
 const MAX_PHOTOS = 6;
+const MAX_MB = 5;
+const W = Dimensions.get('window').width;
+const TILE = (W - 16 * 2 - 18 * 2 - 10 * 3) / 4;
 const COMMUNES = ['Kaloum', 'Dixinn', 'Matam', 'Ratoma', 'Matoto', 'Kipé', 'Lambanyi'];
 
-/** Publier un article : photos (6 max), titre, prix, catégorie, état, quartier, description. */
+/** Publier un article : photos (jusqu'à 6, galerie ou appareil photo), titre, prix, catégorie, état, quartier, description. */
 export default function NewListing() {
   const insets = useSafeAreaInsets();
   const { session, profile } = useSession();
@@ -25,29 +29,52 @@ export default function NewListing() {
   const [title, setTitle] = useState('');
   const [price, setPrice] = useState('');
   const [category, setCategory] = useState<string | null>(null);
-  const [condition, setCondition] = useState<'new' | 'used'>('used');
+  const [condition, setCondition] = useState<'new' | 'used'>('new');
   const [place, setPlace] = useState('');
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState('');
 
-  const pick = async () => {
+  const add = (assets: ImagePicker.ImagePickerAsset[]) => {
+    const next = assets.map((a) => ({ uri: a.uri, mime: a.mimeType, size: a.fileSize }));
+    const ok = next.filter((p) => !p.size || p.size <= MAX_MB * 1024 * 1024);
+    if (ok.length < next.length) Alert.alert('Photos', `${next.length - ok.length} photo(s) de plus de ${MAX_MB} Mo ignorée(s).`);
+    setPhotos((prev) => {
+      const merged = [...prev, ...ok.filter((p) => !prev.some((x) => x.uri === p.uri))];
+      if (merged.length > MAX_PHOTOS) Alert.alert('Photos', `${MAX_PHOTOS} photos maximum : les premières ont été gardées.`);
+      return merged.slice(0, MAX_PHOTOS);
+    });
+  };
+
+  /** Galerie : sélection de plusieurs photos d'un coup. */
+  const fromGallery = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) return Alert.alert('Photos', 'Autorisez l’accès à vos photos pour ajouter des images.');
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsMultipleSelection: true,
-      selectionLimit: MAX_PHOTOS - photos.length,
+      orderedSelection: true,
+      selectionLimit: Math.max(1, MAX_PHOTOS - photos.length),
       quality: 0.7,
     });
-    if (res.canceled) return;
-    const next = res.assets.map((a) => ({ uri: a.uri, mime: a.mimeType, size: a.fileSize }));
-    const tooBig = next.filter((p) => p.size && p.size > 5 * 1024 * 1024).length;
-    if (tooBig) Alert.alert('Photos', `${tooBig} photo(s) de plus de 5 Mo ignorée(s).`);
-    setPhotos((prev) => [...prev, ...next.filter((p) => !p.size || p.size <= 5 * 1024 * 1024)].slice(0, MAX_PHOTOS));
+    if (!res.canceled) add(res.assets);
+  };
+
+  const fromCamera = async () => {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) return Alert.alert('Appareil photo', 'Autorisez l’appareil photo pour prendre l’article en photo.');
+    const res = await ImagePicker.launchCameraAsync({ quality: 0.7 });
+    if (!res.canceled) add(res.assets);
+  };
+
+  const makeMain = (uri: string) => {
+    tap();
+    setPhotos((prev) => [...prev.filter((p) => p.uri === uri), ...prev.filter((p) => p.uri !== uri)]);
   };
 
   const amount = Number(price.replace(/\D/g, '') || 0);
+  const checks = [photos.length > 0, title.trim().length >= 3, amount > 0, !!category, description.trim().length >= 10];
+  const progress = checks.filter(Boolean).length / checks.length;
 
   const publish = async () => {
     if (!session) return;
@@ -63,20 +90,11 @@ export default function NewListing() {
         paths.push(await uploadMarketPhoto(session.user.id, photos[i].uri, photos[i].mime, photos[i].size));
       }
       setStep('Publication…');
-      const id = await createListing({
-        sellerId: session.user.id,
-        title,
-        description,
-        priceGnf: amount,
-        category,
-        condition,
-        locationName: place,
-        photos: paths,
-      });
+      const id = await createListing({ sellerId: session.user.id, title, description, priceGnf: amount, category, condition, locationName: place, photos: paths });
       router.replace(`/market/${id}`);
     } catch (e) {
       const m = (e as Error)?.message ?? '';
-      Alert.alert('BALLAL', m === 'photo_too_big' ? 'Une photo dépasse 5 Mo.' : friendlyError(e));
+      Alert.alert('Ballal', m === 'photo_too_big' ? `Une photo dépasse ${MAX_MB} Mo.` : friendlyError(e));
     } finally {
       setBusy(false);
       setStep('');
@@ -93,121 +111,226 @@ export default function NewListing() {
       </View>
     );
 
+  const main = photos[0];
+
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior="padding">
-      <View style={[styles.row, { paddingTop: insets.top + 6, paddingHorizontal: 12, paddingBottom: 8 }]}>
-        <Pressable onPress={() => router.back()} hitSlop={10} style={{ padding: 6 }}>
-          <Ionicons name="close" size={26} color={C.text} />
-        </Pressable>
-        <Text style={[styles.h2, { flex: 1, marginLeft: 6 }]}>Vendre un article</Text>
-      </View>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* En-tête orange avec progression */}
+      <LinearGradient colors={['#FF9A3D', C.accent, '#F25C05']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 6, paddingBottom: 16, paddingHorizontal: 12, borderBottomLeftRadius: 26, borderBottomRightRadius: 26 }}>
+        <View style={styles.row}>
+          <Pressable onPress={() => router.back()} hitSlop={10} style={{ padding: 6 }}>
+            <Ionicons name="close" size={26} color="#fff" />
+          </Pressable>
+          <View style={{ flex: 1, marginLeft: 4 }}>
+            <Text style={{ color: '#fff', fontFamily: F.displayHeavy, fontSize: 21 }}>Vendre un article</Text>
+            <Text style={{ color: 'rgba(255,255,255,0.9)', fontFamily: F.medium, fontSize: 12.5 }}>Une belle annonce se vend plus vite</Text>
+          </View>
+          <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 14 }}>{Math.round(progress * 100)} %</Text>
+        </View>
+        <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.3)', marginTop: 12, marginHorizontal: 6 }}>
+          <View style={{ width: `${Math.max(4, progress * 100)}%`, height: 6, borderRadius: 3, backgroundColor: '#fff' }} />
+        </View>
+      </LinearGradient>
 
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 140, gap: 14 }} keyboardShouldPersistTaps="handled" overScrollMode="never">
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 150, gap: 14 }} keyboardShouldPersistTaps="handled" overScrollMode="never">
         {/* Photos */}
-        <View>
-          <Label text={`Photos (${photos.length}/${MAX_PHOTOS})`} />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-            {photos.length < MAX_PHOTOS ? (
-              <Pressy onPress={pick} style={{ width: 96, height: 96, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: C.primary, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name="camera" size={26} color={C.primary} />
-                <Text style={{ fontFamily: F.bold, fontSize: 11.5, color: C.primary, marginTop: 4 }}>Ajouter</Text>
-              </Pressy>
-            ) : null}
-            {photos.map((p, i) => (
-              <View key={p.uri}>
-                <Image source={p.uri} style={{ width: 96, height: 96, borderRadius: 18 }} contentFit="cover" />
-                {i === 0 ? (
-                  <View style={{ position: 'absolute', left: 6, bottom: 6, backgroundColor: 'rgba(15,23,42,0.6)', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1 }}>
-                    <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 10 }}>Principale</Text>
-                  </View>
-                ) : null}
-                <Pressable onPress={() => setPhotos(photos.filter((x) => x.uri !== p.uri))} hitSlop={8} style={{ position: 'absolute', right: -6, top: -6, backgroundColor: C.danger, borderRadius: 12, padding: 3 }}>
-                  <Ionicons name="close" size={14} color="#fff" />
-                </Pressable>
+        <FadeIn>
+          <Section icon="images" title="Photos" hint={`${photos.length}/${MAX_PHOTOS} · la première est la photo principale`}>
+            {main ? (
+              <View>
+                <Image source={main.uri} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 18 }} contentFit="cover" />
+                <View style={{ position: 'absolute', left: 10, top: 10, backgroundColor: 'rgba(15,23,42,0.65)', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 }}>
+                  <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 11 }}>Photo principale</Text>
+                </View>
               </View>
-            ))}
-          </ScrollView>
-        </View>
+            ) : (
+              <Pressy onPress={fromGallery} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: '#FDBA74', backgroundColor: '#FFF7ED', alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: '#FFEDD5', alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="images" size={30} color={C.accent} />
+                </View>
+                <Text style={{ fontFamily: F.heavy, fontSize: 15.5, color: C.text, marginTop: 10 }}>Ajoutez vos photos</Text>
+                <Text style={[styles.muted, { fontSize: 12.5, marginTop: 2 }]}>Jusqu’à {MAX_PHOTOS} photos, sélection multiple</Text>
+              </Pressy>
+            )}
 
-        <View>
-          <Label text="Titre" />
-          <Input icon="pricetag-outline" placeholder="Ex. iPhone 13 128 Go, très propre" value={title} onChangeText={setTitle} maxLength={80} />
-        </View>
+            {photos.length > 1 ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 }}>
+                {photos.map((p, i) => (
+                  <Pressable key={p.uri} onPress={() => i > 0 && makeMain(p.uri)}>
+                    <Image source={p.uri} style={{ width: TILE, height: TILE, borderRadius: 14, borderWidth: i === 0 ? 2.5 : 0, borderColor: C.accent }} contentFit="cover" />
+                    <Pressable onPress={() => setPhotos(photos.filter((x) => x.uri !== p.uri))} hitSlop={8} style={{ position: 'absolute', right: -5, top: -5, backgroundColor: C.danger, borderRadius: 11, padding: 3, borderWidth: 2, borderColor: '#fff' }}>
+                      <Ionicons name="close" size={11} color="#fff" />
+                    </Pressable>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+            {photos.length > 1 ? <Text style={[styles.muted, { fontSize: 12, marginTop: 8 }]}>Touchez une photo pour la mettre en principale.</Text> : null}
 
-        <View>
-          <Label text="Prix" />
-          <Input icon="cash-outline" placeholder="Prix en GNF" value={price ? amount.toLocaleString('fr-FR') : ''} onChangeText={setPrice} keyboardType="number-pad" maxLength={18} />
-          {amount ? <Text style={{ fontFamily: F.bold, color: C.accent, marginTop: 6, marginLeft: 4 }}>{gnf(amount)}</Text> : null}
-        </View>
+            {photos.length < MAX_PHOTOS ? (
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+                <PickBtn icon="images-outline" label="Galerie" onPress={fromGallery} />
+                <PickBtn icon="camera-outline" label="Appareil photo" onPress={fromCamera} />
+              </View>
+            ) : null}
+            {photos.length === 1 ? (
+              <Pressable onPress={() => setPhotos([])} style={{ alignSelf: 'center', marginTop: 8, padding: 4 }}>
+                <Text style={{ fontFamily: F.semibold, fontSize: 12.5, color: C.danger }}>Retirer la photo</Text>
+              </Pressable>
+            ) : null}
+          </Section>
+        </FadeIn>
 
-        <View>
-          <Label text="Catégorie" />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {MARKET_CATEGORIES.map((c) => {
-              const on = category === c.key;
-              return (
-                <Pressable key={c.key} onPress={() => setCategory(c.key)}>
-                  <View style={[styles.row, { height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: on ? C.primary : '#fff', borderWidth: 1, borderColor: on ? C.primary : C.border }]}>
-                    <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={15} color={on ? '#fff' : C.primary} />
-                    <Text style={{ marginLeft: 6, fontFamily: F.semibold, fontSize: 13, color: on ? '#fff' : C.text }}>{c.label}</Text>
+        {/* Informations */}
+        <FadeIn index={1}>
+          <Section icon="create" title="Informations">
+            <FieldLabel text="Titre de l’annonce" count={`${title.length}/80`} />
+            <Field icon="pricetag-outline" value={title} onChangeText={setTitle} placeholder="Ex. iPhone 13 128 Go, très propre" maxLength={80} />
+            <FieldLabel text="Prix" />
+            <View style={[styles.row, { backgroundColor: C.field, borderRadius: 16, height: 58, paddingHorizontal: 16 }]}>
+              <TextInput
+                value={price ? amount.toLocaleString('fr-FR').replace(/\s/g, ' ') : ''}
+                onChangeText={setPrice}
+                placeholder="0"
+                placeholderTextColor="#94A3B8"
+                keyboardType="number-pad"
+                maxLength={18}
+                style={{ flex: 1, minWidth: 0, fontFamily: F.displayHeavy, fontSize: 24, color: C.text }}
+              />
+              <View style={{ backgroundColor: '#FFEDD5', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 }}>
+                <Text style={{ fontFamily: F.heavy, color: C.accent, fontSize: 13 }}>GNF</Text>
+              </View>
+            </View>
+            {amount ? <Text style={{ fontFamily: F.semibold, color: C.muted, fontSize: 12.5, marginTop: 6, marginLeft: 4 }}>Affiché : {gnf(amount)}</Text> : null}
+          </Section>
+        </FadeIn>
+
+        {/* Catégorie */}
+        <FadeIn index={2}>
+          <Section icon="grid" title="Catégorie">
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              {MARKET_CATEGORIES.map((c) => {
+                const on = category === c.key;
+                return (
+                  <Pressy key={c.key} onPress={() => setCategory(c.key)} style={{ width: TILE, alignItems: 'center' }}>
+                    <View style={{ width: TILE, height: TILE * 0.82, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.accent : '#FFF7ED', borderWidth: on ? 0 : 1, borderColor: '#FED7AA' }}>
+                      <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={24} color={on ? '#fff' : C.accent} />
+                    </View>
+                    <Text numberOfLines={1} style={{ fontFamily: on ? F.heavy : F.semibold, fontSize: 11.5, color: on ? C.accent : C.text, marginTop: 5 }}>{c.label}</Text>
+                  </Pressy>
+                );
+              })}
+            </View>
+          </Section>
+        </FadeIn>
+
+        {/* État + quartier */}
+        <FadeIn index={3}>
+          <Section icon="sparkles" title="État et lieu">
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {(
+                [
+                  { k: 'new', label: 'Neuf', sub: 'Jamais utilisé', icon: 'star' },
+                  { k: 'used', label: 'Occasion', sub: 'Déjà utilisé', icon: 'refresh' },
+                ] as const
+              ).map((o) => {
+                const on = condition === o.k;
+                return (
+                  <Pressy key={o.k} onPress={() => setCondition(o.k)} style={{ flex: 1, borderRadius: 16, padding: 12, backgroundColor: on ? C.primarySoft : C.field, borderWidth: 1.5, borderColor: on ? C.primary : 'transparent' }}>
+                    <View style={styles.row}>
+                      <Ionicons name={o.icon} size={18} color={on ? C.primary : C.muted} />
+                      <Text style={{ marginLeft: 6, fontFamily: F.heavy, fontSize: 14.5, color: on ? C.primary : C.text }}>{o.label}</Text>
+                      <View style={{ flex: 1 }} />
+                      <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={18} color={on ? C.primary : C.border} />
+                    </View>
+                    <Text style={[styles.muted, { fontSize: 12, marginTop: 3 }]}>{o.sub}</Text>
+                  </Pressy>
+                );
+              })}
+            </View>
+            <FieldLabel text="Quartier" />
+            <Field icon="location-outline" value={place} onChangeText={setPlace} placeholder="Quartier ou commune" maxLength={60} />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginTop: 8 }}>
+              {COMMUNES.map((c) => (
+                <Pressable key={c} onPress={() => setPlace(c)}>
+                  <View style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: place === c ? C.primary : '#fff', borderWidth: 1, borderColor: place === c ? C.primary : C.border }}>
+                    <Text style={{ fontFamily: F.semibold, fontSize: 12, color: place === c ? '#fff' : C.text }}>{c}</Text>
                   </View>
                 </Pressable>
-              );
-            })}
-          </View>
-        </View>
+              ))}
+            </ScrollView>
+          </Section>
+        </FadeIn>
 
-        <View>
-          <Label text="État" />
-          <View style={{ flexDirection: 'row', backgroundColor: C.field, borderRadius: 16, padding: 4 }}>
-            {(['used', 'new'] as const).map((k) => (
-              <Pressable key={k} style={{ flex: 1 }} onPress={() => setCondition(k)}>
-                <View style={{ paddingVertical: 10, borderRadius: 12, backgroundColor: condition === k ? '#fff' : 'transparent' }}>
-                  <Text style={{ textAlign: 'center', fontFamily: F.heavy, color: condition === k ? C.primary : C.muted }}>{k === 'new' ? 'Neuf' : 'Occasion'}</Text>
-                </View>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-
-        <View>
-          <Label text="Quartier" />
-          <Input icon="location-outline" placeholder="Quartier ou commune" value={place} onChangeText={setPlace} maxLength={60} />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginTop: 8 }}>
-            {COMMUNES.map((c) => (
-              <Pressable key={c} onPress={() => setPlace(c)}>
-                <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, backgroundColor: place === c ? C.primarySoft : '#fff', borderWidth: 1, borderColor: C.border }}>
-                  <Text style={{ fontFamily: F.medium, fontSize: 12, color: C.primary }}>{c}</Text>
-                </View>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-
-        <View>
-          <Label text="Description" />
-          <View style={[styles.input, { height: 120, alignItems: 'flex-start', paddingVertical: 12 }]}>
-            <TextInput
-              value={description}
-              onChangeText={setDescription}
-              placeholder="État, taille, couleur, raison de la vente…"
-              placeholderTextColor="#94A3B8"
-              multiline
-              maxLength={2000}
-              style={[styles.inputText, { height: '100%', textAlignVertical: 'top' }]}
-            />
-          </View>
-        </View>
+        {/* Description */}
+        <FadeIn index={4}>
+          <Section icon="document-text" title="Description">
+            <FieldLabel text="Décrivez votre article" count={`${description.length}/2000`} first />
+            <View style={{ backgroundColor: C.field, borderRadius: 16, padding: 14, minHeight: 130 }}>
+              <TextInput
+                value={description}
+                onChangeText={setDescription}
+                placeholder="État, taille, couleur, garantie, livraison possible…"
+                placeholderTextColor="#94A3B8"
+                multiline
+                maxLength={2000}
+                style={{ fontFamily: F.body, fontSize: 14.5, color: C.text, minHeight: 100, textAlignVertical: 'top' }}
+              />
+            </View>
+            <View style={[styles.row, { marginTop: 10, backgroundColor: '#ECFDF5', borderRadius: 12, padding: 10 }]}>
+              <Ionicons name="bulb-outline" size={16} color={C.success} />
+              <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.medium, fontSize: 12.5, color: '#065F46' }}>Astuce : des photos nettes à la lumière du jour et un prix juste attirent plus d’acheteurs.</Text>
+            </View>
+          </Section>
+        </FadeIn>
       </ScrollView>
 
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, paddingBottom: Math.max(insets.bottom, 14), backgroundColor: 'rgba(243,246,253,0.97)', ...shadow }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, paddingBottom: Math.max(insets.bottom, 14), backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, ...shadow }}>
         {step ? <Text style={[styles.muted, { textAlign: 'center', marginBottom: 8 }]}>{step}</Text> : null}
-        <Button label="Publier l’article" icon="rocket-outline" variant="accent" onPress={publish} loading={busy} />
+        <Button label={amount ? `Publier · ${gnf(amount)}` : 'Publier l’article'} icon="rocket-outline" variant="accent" onPress={publish} loading={busy} />
       </View>
     </KeyboardAvoidingView>
   );
 }
 
-function Label({ text }: { text: string }) {
-  return <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.text, marginBottom: 8, marginLeft: 2 }}>{text}</Text>;
+function Section({ icon, title, hint, children }: { icon: keyof typeof Ionicons.glyphMap; title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <View style={[styles.card, { padding: 18 }]}>
+      <View style={[styles.row, { marginBottom: 12 }]}>
+        <View style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: '#FFEDD5', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name={icon} size={16} color={C.accent} />
+        </View>
+        <Text style={{ marginLeft: 10, fontFamily: F.display, fontSize: 16, color: C.text }}>{title}</Text>
+        {hint ? <Text style={[styles.muted, { flex: 1, textAlign: 'right', fontSize: 11.5, marginLeft: 8 }]} numberOfLines={1}>{hint}</Text> : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function FieldLabel({ text, count, first }: { text: string; count?: string; first?: boolean }) {
+  return (
+    <View style={[styles.row, { marginTop: first ? 0 : 12, marginBottom: 6 }]}>
+      <Text style={{ flex: 1, fontFamily: F.bold, fontSize: 13, color: C.text }}>{text}</Text>
+      {count ? <Text style={{ fontFamily: F.medium, fontSize: 11.5, color: C.muted }}>{count}</Text> : null}
+    </View>
+  );
+}
+
+function Field({ icon, ...p }: { icon: keyof typeof Ionicons.glyphMap } & React.ComponentProps<typeof TextInput>) {
+  return (
+    <View style={[styles.row, { backgroundColor: C.field, borderRadius: 16, height: 52, paddingHorizontal: 14 }]}>
+      <Ionicons name={icon} size={18} color={C.muted} />
+      <TextInput placeholderTextColor="#94A3B8" {...p} style={{ flex: 1, marginLeft: 10, fontFamily: F.body, fontSize: 14.5, color: C.text }} />
+    </View>
+  );
+}
+
+function PickBtn({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }) {
+  return (
+    <Pressy onPress={onPress} style={[styles.row, { flex: 1, justifyContent: 'center', height: 46, borderRadius: 14, backgroundColor: '#FFF7ED', borderWidth: 1, borderColor: '#FED7AA' }]}>
+      <Ionicons name={icon} size={18} color={C.accent} />
+      <Text style={{ marginLeft: 6, fontFamily: F.bold, fontSize: 13.5, color: C.accent }}>{label}</Text>
+    </Pressy>
+  );
 }

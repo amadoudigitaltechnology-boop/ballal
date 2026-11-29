@@ -24,6 +24,8 @@ export default function Market() {
   const [q, setQ] = useState('');
   const [mine, setMine] = useState(false);
   const [items, setItems] = useState<Listing[] | null>(null);
+  const [sort, setSort] = useState<'recent' | 'asc' | 'desc'>('recent');
+  const shown = items === null ? null : sort === 'recent' ? items : [...items].sort((a, b) => (sort === 'asc' ? a.priceGnf - b.priceGnf : b.priceGnf - a.priceGnf));
   const [refreshing, setRefreshing] = useState(false);
   const seq = useRef(0);
 
@@ -81,29 +83,66 @@ export default function Market() {
       </View>
       </LinearGradient>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} overScrollMode="never" style={{ flexGrow: 0, height: 46, marginTop: 8 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, alignItems: 'center' }}>
+      {/* Catégories en icônes */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} overScrollMode="never" style={{ flexGrow: 0, marginTop: 14, minHeight: 86 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: 6 }}>
         {[{ key: null, label: 'Tout', icon: 'apps' } as const, ...MARKET_CATEGORIES].map((c) => {
           const on = cat === c.key;
           return (
-            <Pressable key={c.key ?? 'all'} onPress={() => setCat(c.key)}>
-              <View style={[styles.row, { height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: on ? C.primary : '#fff', borderWidth: 1, borderColor: on ? C.primary : C.border }]}>
-                <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={14} color={on ? '#fff' : C.primary} />
-                <Text style={{ marginLeft: 5, fontFamily: F.semibold, fontSize: 12.5, color: on ? '#fff' : C.text }}>{c.label}</Text>
+            <Pressy key={c.key ?? 'all'} onPress={() => setCat(c.key)} style={{ alignItems: 'center', width: 76 }}>
+              <View style={{ width: 54, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.accent : '#fff', ...(on ? {} : shadow) }}>
+                <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={23} color={on ? '#fff' : C.accent} />
               </View>
-            </Pressable>
+              <Text numberOfLines={1} style={{ marginTop: 6, fontFamily: on ? F.heavy : F.semibold, fontSize: 11, color: on ? C.accent : C.text }}>{c.label}</Text>
+            </Pressy>
           );
         })}
       </ScrollView>
 
-      {items === null ? (
+      {/* Nombre d'articles + tri */}
+      <View style={[styles.row, { paddingHorizontal: 16, marginTop: 14 }]}>
+        <Text style={{ flex: 1, fontFamily: F.display, fontSize: 16, color: C.text }}>
+          {shown === null ? 'Articles' : `${shown.length} article${shown.length > 1 ? 's' : ''}`}
+        </Text>
+        {(
+          [
+            { k: 'recent', label: 'Récents' },
+            { k: 'asc', label: 'Prix ↑' },
+            { k: 'desc', label: 'Prix ↓' },
+          ] as const
+        ).map((o) => (
+          <Pressable key={o.k} onPress={() => setSort(o.k)} style={{ marginLeft: 6 }}>
+            <View style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: sort === o.k ? C.text : '#fff', borderWidth: 1, borderColor: sort === o.k ? C.text : C.border }}>
+              <Text style={{ fontFamily: F.bold, fontSize: 11.5, color: sort === o.k ? '#fff' : C.text }}>{o.label}</Text>
+            </View>
+          </Pressable>
+        ))}
+      </View>
+
+      {shown === null ? (
         <ActivityIndicator color={C.primary} style={{ marginTop: 40 }} />
       ) : (
         <FlatList
-          data={items}
+          data={shown}
           keyExtractor={(l) => l.id}
           numColumns={2}
           columnWrapperStyle={{ gap: 12, paddingHorizontal: 16 }}
-          contentContainerStyle={{ gap: 12, paddingTop: 14, paddingBottom: 110 }}
+          contentContainerStyle={{ gap: 12, paddingTop: 12, paddingBottom: 110 }}
+          ListHeaderComponent={
+            isPro && !mine && (items?.length ?? 0) > 0 ? (
+              <Pressy onPress={() => router.push('/market/new')} style={{ marginHorizontal: 16 }}>
+                <LinearGradient colors={['#1E3A8A', C.primary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.row, { borderRadius: 20, padding: 14 }]}>
+                  <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name="storefront" size={22} color="#fff" />
+                  </View>
+                  <View style={{ flex: 1, marginLeft: 12 }}>
+                    <Text style={{ fontFamily: F.display, color: '#fff', fontSize: 15 }}>Vendez vos articles</Text>
+                    <Text style={{ fontFamily: F.medium, color: 'rgba(255,255,255,0.85)', fontSize: 12.5 }}>Publiez en 1 minute, avec plusieurs photos</Text>
+                  </View>
+                  <Ionicons name="arrow-forward-circle" size={28} color="#fff" />
+                </LinearGradient>
+              </Pressy>
+            ) : undefined
+          }
           overScrollMode="never"
           refreshControl={
             <RefreshControl

@@ -79,7 +79,7 @@ export function Pressy({
       }}
       onPressIn={() => to(0.94)}
       onPressOut={() => to(1)}>
-      <Animated.View style={[inner as ViewStyle, flat.flex != null ? { flex: 1 } : null, { transform: [{ scale: s }] }]}>{children}</Animated.View>
+      <Animated.View style={[inner as ViewStyle, flat.flex != null ? { flexGrow: 1 } : null, { transform: [{ scale: s }] }]}>{children}</Animated.View>
     </Pressable>
   );
 }
