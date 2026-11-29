@@ -118,7 +118,9 @@ Deno.serve(async (req) => {
       return json(502, { error: "gateway_error" });
     }
     await supa.from("payments").update({ redirect_url: redirectUrl, provider_reference: reference, updated_at: new Date().toISOString() }).eq("id", pay.id);
-    return json(200, { payment_id: pay.id, redirect_url: redirectUrl, amount: charged, currency });
+    const environment = String(d?.environment ?? body?.environment ?? "inconnu");
+    if (environment !== "live" && environment !== "production") console.warn("BALLAL_PAYMENT_NOT_LIVE geniuspay environment =", environment);
+    return json(200, { payment_id: pay.id, redirect_url: redirectUrl, amount: charged, currency, environment });
   } catch (e) {
     console.error("geniuspay", String(e));
     await supa.from("payments").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", pay.id);
