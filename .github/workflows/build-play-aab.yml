@@ -1,0 +1,115 @@
+# Fabrique le fichier AAB signé de BALLAL pour Google Play (lancement manuel : onglet Actions > « Lancer »).
+# Signature avec la clé de téléversement Ballal, stockée dans les secrets GitHub :
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS
+# Le numéro de version Play (versionCode) augmente tout seul à chaque fabrication.
+name: AAB Google Play
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version affichée aux utilisateurs (ex. 1.0.0)'
+        required: true
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: play-aab
+  cancel-in-progress: false
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: apps/ballal-expo
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/ballal-expo/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Vérifier la clé de signature
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KSP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$KSP" ] || [ -z "$KA" ]; then
+            echo "::error::Secrets de signature manquants (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS)."
+            exit 1
+          fi
+          echo "$KS" | base64 -d > /tmp/ballal-upload.jks
+          keytool -list -keystore /tmp/ballal-upload.jks -storepass "$KSP" -alias "$KA" > /dev/null
+
+      - name: Configuration vérifiée (secrets GitHub)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          python3 ../mobile/tool/write_env.py /tmp/env.json
+          echo "EXPO_PUBLIC_SUPABASE_URL=$SUPABASE_URL" > .env.local
+          echo "EXPO_PUBLIC_SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY" >> .env.local
+
+      - name: Numéro de version
+        env:
+          VERSION: ${{ inputs.version }}
+          CODE: ${{ github.run_number }}
+        run: |
+          node -e "
+            const fs=require('fs');const p='app.json';const j=JSON.parse(fs.readFileSync(p));
+            if(!/^\d+\.\d+\.\d+$/.test(process.env.VERSION)) throw new Error('Version invalide : '+process.env.VERSION);
+            j.expo.version=process.env.VERSION;
+            j.expo.android.versionCode=100+Number(process.env.CODE);
+            fs.writeFileSync(p,JSON.stringify(j,null,2));
+            console.log('version',j.expo.version,'versionCode',j.expo.android.versionCode);"
+
+      - name: Dépendances
+        run: npm ci
+
+      - name: Génération du projet Android
+        run: npx expo prebuild --platform android --no-install --clean
+        env:
+          EXPO_NO_TELEMETRY: 1
+
+      - name: Compilation de l'AAB signé
+        working-directory: apps/ballal-expo/android
+        env:
+          NODE_ENV: production
+          KSP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          ./gradlew bundleRelease --no-daemon \
+            -Pandroid.injected.signing.store.file=/tmp/ballal-upload.jks \
+            -Pandroid.injected.signing.store.password="$KSP" \
+            -Pandroid.injected.signing.key.alias="$KA" \
+            -Pandroid.injected.signing.key.password="$KSP"
+
+      - name: Contrôle de la signature
+        run: |
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify "$AAB" | tail -1
+          keytool -printcert -jarfile "$AAB" | grep -E "Owner|SHA256" | head -2
+
+      - name: Publier l'AAB
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          F="BALLAL-play-${{ inputs.version }}-${{ github.run_number }}.aab"
+          cp android/app/build/outputs/bundle/release/app-release.aab "$F"
+          rm -f /tmp/ballal-upload.jks
+          gh release create "play-${{ github.run_number }}" "$F" \
+            --title "BALLAL Google Play ${{ inputs.version }} (${{ github.run_number }})" \
+            --notes "Fichier AAB signé à téléverser dans Google Play Console." \
+            --prerelease

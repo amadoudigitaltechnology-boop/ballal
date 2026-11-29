@@ -83,7 +83,7 @@ export const FAQ: Faq[] = [
   {
     id: 'delete',
     q: 'Comment supprimer mon compte ?',
-    a: 'Écrivez au support depuis Aide & Support avec l’adresse e-mail de votre compte. Vos données sont supprimées selon notre politique de confidentialité.',
+    a: 'Allez dans Paramètres, tout en bas, puis « Supprimer mon compte ». Après une double confirmation, votre profil, vos messages, vos annonces et vos photos sont effacés définitivement.',
     tags: ['supprimer', 'suppression', 'effacer', 'désinscrire', 'fermer', 'compte', 'données'],
     link: { label: 'Politique de confidentialité', href: '/legal?doc=privacy' },
   },

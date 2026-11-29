@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card, FadeIn, Logo, Pressy, styles } from '@/components/ui';
 import { useSession } from '@/lib/session';
+import { supabase } from '@/lib/supabase';
 import { C, F, brandGradient } from '@/lib/theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -47,6 +48,31 @@ export default function Settings() {
       { text: 'Se déconnecter', style: 'destructive', onPress: signOut },
     ]);
 
+  // Suppression définitive du compte (exigée par Google Play et l'App Store) : double confirmation.
+  const deleteAccount = () =>
+    Alert.alert('Supprimer mon compte', 'Votre profil, vos messages, vos annonces et vos photos seront effacés définitivement. Cette action est irréversible.', [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Continuer',
+        style: 'destructive',
+        onPress: () =>
+          Alert.alert('Dernière confirmation', 'Supprimer définitivement votre compte Ballal ?', [
+            { text: 'Annuler', style: 'cancel' },
+            {
+              text: 'Supprimer',
+              style: 'destructive',
+              onPress: async () => {
+                const { error } = await supabase.rpc('delete_my_account');
+                if (error) return Alert.alert('Erreur', 'La suppression a échoué. Réessayez ou contactez le support.');
+                await supabase.functions.invoke('delete-account', { body: {} });
+                Alert.alert('Compte supprimé', 'Votre compte Ballal a été supprimé.');
+                signOut();
+              },
+            },
+          ]),
+      },
+    ]);
+
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 6, paddingBottom: 22, paddingHorizontal: 12, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
@@ -83,6 +109,9 @@ export default function Settings() {
           <Ionicons name="log-out-outline" size={20} color={C.danger} />
           <Text style={{ marginLeft: 8, fontFamily: F.bold, fontSize: 15, color: C.danger }}>Se déconnecter</Text>
         </Pressy>
+        <Pressable onPress={deleteAccount} style={{ alignSelf: 'center', marginTop: 14, padding: 8 }}>
+          <Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: C.muted, textDecorationLine: 'underline' }}>Supprimer mon compte</Text>
+        </Pressable>
 
         <View style={{ alignItems: 'center', marginTop: 28, opacity: 0.8 }}>
           <Logo height={22} />
