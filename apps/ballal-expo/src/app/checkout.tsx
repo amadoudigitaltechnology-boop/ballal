@@ -1,0 +1,127 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Button, Card, FadeIn, Input, styles } from '@/components/ui';
+import { gnf } from '@/lib/market';
+import { useSession } from '@/lib/session';
+import { cartCount, cartTotal, clearCart, placeOrder, useCart } from '@/lib/shop';
+import { friendlyError, supabase } from '@/lib/supabase';
+import { C, F } from '@/lib/theme';
+
+const ERRORS: Record<string, string> = {
+  listing_unavailable: 'Un article n’est plus disponible. Retirez-le du panier puis réessayez.',
+  own_listing: 'Vous ne pouvez pas commander votre propre article.',
+  bad_phone: 'Numéro de téléphone invalide.',
+  bad_address: 'Indiquez une adresse de livraison plus précise.',
+  rate_limited: 'Trop de commandes en peu de temps. Réessayez plus tard.',
+};
+
+/** Validation de la commande : adresse, téléphone, mode de paiement (à la livraison). */
+export default function Checkout() {
+  const insets = useSafeAreaInsets();
+  const cart = useCart();
+  const { session } = useSession();
+  const [address, setAddress] = useState('');
+  const [phone, setPhone] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!session) return;
+    // Adresse préremplie avec le quartier et la ville du profil.
+    supabase
+      .from('profiles')
+      .select('city, district')
+      .eq('id', session.user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data?.district) setAddress((a) => a || `${data.district}${data.city ? `, ${data.city}` : ''}`);
+      });
+  }, [session]);
+  const sellers = new Set(cart.map((i) => i.sellerId)).size;
+
+  const submit = async () => {
+    if (!cart.length) return;
+    if (address.trim().length < 3) return Alert.alert('Bitiki', 'Indiquez votre adresse de livraison (quartier, repère).');
+    if (!/^\+?[0-9 ]{8,20}$/.test(phone.trim())) return Alert.alert('Bitiki', 'Indiquez un numéro de téléphone valide pour la livraison.');
+    setBusy(true);
+    try {
+      await placeOrder(cart, address.trim(), phone.trim(), note.trim());
+      clearCart();
+      Alert.alert(
+        'Commande envoyée',
+        sellers > 1 ? `Vos commandes ont été envoyées à ${sellers} vendeurs. Ils vont vous contacter pour la livraison.` : 'Votre commande a été envoyée au vendeur. Il va vous contacter pour la livraison.',
+      );
+      router.replace('/orders');
+    } catch (e) {
+      const m = (e as { message?: string })?.message ?? '';
+      const key = Object.keys(ERRORS).find((k) => m.includes(k));
+      Alert.alert('Bitiki', key ? ERRORS[key] : friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={[styles.row, { paddingTop: insets.top + 6, paddingHorizontal: 12, paddingBottom: 10, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: C.border }]}>
+        <Pressable onPress={() => router.back()} hitSlop={10} style={{ padding: 6 }}>
+          <Ionicons name="chevron-back" size={26} color={C.text} />
+        </Pressable>
+        <Text style={[styles.h2, { marginLeft: 4 }]}>Finaliser la commande</Text>
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
+        <FadeIn>
+          <Card style={{ padding: 16, gap: 10 }}>
+            <Text style={{ fontFamily: F.display, fontSize: 15.5, color: C.text }}>Livraison</Text>
+            <Input icon="location-outline" placeholder="Quartier, rue, repère (ex. : Kipé, près de la pharmacie)" value={address} onChangeText={setAddress} maxLength={300} />
+            <Input icon="call-outline" placeholder="Téléphone (ex. : 620 00 00 00)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={20} />
+            <Input icon="create-outline" placeholder="Note pour le vendeur (facultatif)" value={note} onChangeText={setNote} maxLength={500} />
+          </Card>
+        </FadeIn>
+        <FadeIn index={1}>
+          <Card style={{ padding: 16, gap: 10 }}>
+            <Text style={{ fontFamily: F.display, fontSize: 15.5, color: C.text }}>Paiement</Text>
+            <View style={[styles.row, { borderWidth: 2, borderColor: C.accent, borderRadius: 16, padding: 12, backgroundColor: '#FFF7F0' }]}>
+              <Ionicons name="radio-button-on" size={22} color={C.accent} />
+              <View style={{ flex: 1, marginLeft: 10 }}>
+                <Text style={{ fontFamily: F.bold, fontSize: 14.5, color: C.text }}>Paiement à la livraison</Text>
+                <Text style={[styles.muted, { fontSize: 12.5 }]}>Vous payez en espèces ou par mobile money à la réception.</Text>
+              </View>
+              <Ionicons name="cash-outline" size={22} color={C.accent} />
+            </View>
+            <View style={[styles.row, { borderWidth: 1, borderColor: C.border, borderRadius: 16, padding: 12, opacity: 0.55 }]}>
+              <Ionicons name="radio-button-off" size={22} color={C.muted} />
+              <View style={{ flex: 1, marginLeft: 10 }}>
+                <Text style={{ fontFamily: F.bold, fontSize: 14.5, color: C.text }}>Paiement en ligne</Text>
+                <Text style={[styles.muted, { fontSize: 12.5 }]}>Bientôt disponible</Text>
+              </View>
+              <Ionicons name="card-outline" size={22} color={C.muted} />
+            </View>
+          </Card>
+        </FadeIn>
+        <FadeIn index={2}>
+          <Card style={{ padding: 16, gap: 8 }}>
+            <Text style={{ fontFamily: F.display, fontSize: 15.5, color: C.text }}>Récapitulatif</Text>
+            {cart.map((i) => (
+              <View key={i.id} style={styles.row}>
+                <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.medium, fontSize: 13.5, color: C.text }}>
+                  {i.qty} × {i.title}
+                </Text>
+                <Text style={{ fontFamily: F.bold, fontSize: 13.5, color: C.text }}>{gnf(i.priceGnf * i.qty)}</Text>
+              </View>
+            ))}
+            <View style={[styles.row, { borderTopWidth: 1, borderTopColor: C.border, paddingTop: 10, marginTop: 4 }]}>
+              <Text style={{ flex: 1, fontFamily: F.bold, fontSize: 15, color: C.text }}>Total ({cartCount(cart)} articles)</Text>
+              <Text style={{ fontFamily: F.displayHeavy, fontSize: 18, color: C.accent }}>{gnf(cartTotal(cart))}</Text>
+            </View>
+            {sellers > 1 ? <Text style={[styles.muted, { fontSize: 12 }]}>Vos articles viennent de {sellers} vendeurs : une commande sera envoyée à chacun.</Text> : null}
+          </Card>
+        </FadeIn>
+        <Button label="Confirmer la commande" icon="checkmark-circle" variant="accent" onPress={submit} loading={busy} />
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}

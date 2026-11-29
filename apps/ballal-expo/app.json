@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Ballal",
+    "name": "Bitiki",
     "slug": "ballal",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -13,7 +13,7 @@
     "android": {
       "package": "com.amadoutechnology.ballal",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FFFFFF"
       },
       "allowBackup": false,
@@ -30,8 +30,8 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/icon.png",
-          "imageWidth": 160,
+          "image": "./assets/bitiki-logo.png",
+          "imageWidth": 240,
           "backgroundColor": "#FFFFFF"
         }
       ],

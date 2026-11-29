@@ -97,9 +97,9 @@ export default function Boost() {
         if (p?.status === 'failed' || p?.status === 'cancelled') break;
         await new Promise((r) => setTimeout(r, 2000));
       }
-      Alert.alert('Ballal', 'Paiement non confirmé pour le moment. Si vous avez payé, la sponsorisation s’activera dans quelques minutes.');
+      Alert.alert('Bitiki', 'Paiement non confirmé pour le moment. Si vous avez payé, la sponsorisation s’activera dans quelques minutes.');
     } catch (e) {
-      Alert.alert('Ballal', e instanceof Error ? e.message : 'Erreur');
+      Alert.alert('Bitiki', e instanceof Error ? e.message : 'Erreur');
     } finally {
       setBusy('');
     }

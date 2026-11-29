@@ -25,7 +25,7 @@ export default function ProProfile() {
 
   const contact = async () => {
     const { data, error } = await supabase.rpc('start_conversation', { p_professional: id, p_request: null });
-    if (error || !data) return Alert.alert('BALLAL', 'Impossible de démarrer la discussion pour le moment.');
+    if (error || !data) return Alert.alert('BITIKI', 'Impossible de démarrer la discussion pour le moment.');
     router.push({
       pathname: '/chat/[id]',
       params: { id: data as string, name: pro?.displayName ?? '', avatar: pro?.logoPath ?? '', pro: '1', other: id },

@@ -11,7 +11,7 @@ const W = Dimensions.get('window').width;
 
 const slides = [
   { photos: ['business'] as const, title: 'Trouvez facilement des services près de vous', text: 'Rapide · Fiable · Proche de vous' },
-  { photos: ['builder', 'doctor'] as const, title: 'Des professionnels de confiance', text: 'Plombiers, électriciens, maçons… Comparez les avis et discutez directement dans BALLAL.' },
+  { photos: ['builder', 'doctor'] as const, title: 'Des professionnels de confiance', text: 'Plombiers, électriciens, maçons… Comparez les avis et discutez directement dans BITIKI.' },
   { photos: ['beauty', 'chef', 'delivery'] as const, title: 'Tous les métiers, près de chez vous', text: 'Beauté, cuisine, santé, livraison… Créez votre compte et trouvez le bon pro en quelques secondes.' },
 ];
 

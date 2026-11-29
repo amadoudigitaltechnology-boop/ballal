@@ -1,0 +1,105 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Card, FadeIn, styles } from '@/components/ui';
+import { dayLabel } from '@/lib/api';
+import { gnf, marketPhoto } from '@/lib/market';
+import { useSession } from '@/lib/session';
+import { myOrders, statusLabel, type Order } from '@/lib/shop';
+import { C, F } from '@/lib/theme';
+
+const TABS = [
+  { key: 'open', label: 'En cours' },
+  { key: 'delivered', label: 'Livrées' },
+  { key: 'cancelled', label: 'Annulées' },
+] as const;
+
+export const STATUS_COLOR: Record<string, string> = { pending: C.accent, confirmed: C.primary, shipping: '#7C3AED', delivered: C.success, cancelled: C.danger };
+
+/** Mes commandes (acheteur) ou Commandes reçues (vendeur, ?role=seller). */
+export default function Orders() {
+  const insets = useSafeAreaInsets();
+  const { role } = useLocalSearchParams<{ role?: string }>();
+  const seller = role === 'seller';
+  const { session } = useSession();
+  const [tab, setTab] = useState<(typeof TABS)[number]['key']>('open');
+  const [orders, setOrders] = useState<Order[] | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (session) myOrders(session.user.id, seller ? 'seller' : 'buyer').then(setOrders).catch(() => setOrders([]));
+    }, [session, seller]),
+  );
+
+  const shown = (orders ?? []).filter((o) => (tab === 'open' ? !['delivered', 'cancelled'].includes(o.status) : o.status === tab));
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 12, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: C.border }}>
+        <View style={styles.row}>
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/account'))} hitSlop={10} style={{ padding: 6 }}>
+            <Ionicons name="chevron-back" size={26} color={C.text} />
+          </Pressable>
+          <Text style={[styles.h2, { marginLeft: 4 }]}>{seller ? 'Commandes reçues' : 'Mes commandes'}</Text>
+        </View>
+        <View style={[styles.row, { gap: 8, paddingVertical: 12, paddingHorizontal: 4 }]}>
+          {TABS.map((t) => {
+            const on = t.key === tab;
+            const n = (orders ?? []).filter((o) => (t.key === 'open' ? !['delivered', 'cancelled'].includes(o.status) : o.status === t.key)).length;
+            return (
+              <Pressable key={t.key} onPress={() => setTab(t.key)} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: on ? C.accent : C.field }}>
+                <Text style={{ fontFamily: F.bold, fontSize: 13, color: on ? '#fff' : C.text }}>
+                  {t.label}
+                  {n ? ` (${n})` : ''}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+      {orders === null ? (
+        <ActivityIndicator color={C.primary} style={{ marginTop: 40 }} />
+      ) : !shown.length ? (
+        <View style={{ alignItems: 'center', padding: 40 }}>
+          <Ionicons name="receipt-outline" size={46} color={C.muted} />
+          <Text style={[styles.muted, { textAlign: 'center', marginTop: 10 }]}>
+            {seller ? 'Aucune commande ici pour le moment.' : 'Aucune commande ici. Vos achats apparaîtront dans cette liste.'}
+          </Text>
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 30 }}>
+          {shown.map((o, i) => {
+            const url = marketPhoto(o.items[0]?.photo);
+            return (
+              <FadeIn key={o.id} index={i}>
+                <Card style={{ padding: 14 }} onPress={() => router.push(`/order/${o.id}`)}>
+                  <View style={styles.row}>
+                    <Text style={{ flex: 1, fontFamily: F.display, fontSize: 15, color: C.text }}>Commande #{o.code}</Text>
+                    <View style={{ backgroundColor: `${STATUS_COLOR[o.status]}18`, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+                      <Text style={{ fontFamily: F.heavy, fontSize: 11.5, color: STATUS_COLOR[o.status] }}>{statusLabel(o.status)}</Text>
+                    </View>
+                  </View>
+                  <View style={[styles.row, { marginTop: 10 }]}>
+                    <View style={{ width: 54, height: 54, borderRadius: 14, backgroundColor: C.field, overflow: 'hidden' }}>
+                      {url ? <Image source={url} style={{ flex: 1 }} contentFit="cover" /> : null}
+                    </View>
+                    <View style={{ flex: 1, marginLeft: 12 }}>
+                      <Text numberOfLines={1} style={{ fontFamily: F.semibold, fontSize: 13.5, color: C.text }}>
+                        {o.items.map((it) => `${it.quantity} × ${it.title}`).join(', ')}
+                      </Text>
+                      <Text style={[styles.muted, { fontSize: 12, marginTop: 2 }]}>{dayLabel(o.createdAt)}</Text>
+                    </View>
+                    <Text style={{ fontFamily: F.displayHeavy, fontSize: 15, color: C.accent }}>{gnf(o.totalGnf)}</Text>
+                  </View>
+                </Card>
+              </FadeIn>
+            );
+          })}
+        </ScrollView>
+      )}
+    </View>
+  );
+}

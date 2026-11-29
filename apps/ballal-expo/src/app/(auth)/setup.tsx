@@ -12,7 +12,7 @@ import { C, F } from '@/lib/theme';
 
 const TERMS_VERSION = '2026-11';
 
-/** « Où avez-vous entendu parler de Ballal ? » */
+/** « Où avez-vous entendu parler de Bitiki ? » */
 type Country = { code: string; name: string; dial_code: string };
 
 const SOURCES: { key: string; label: string; icon: keyof typeof Ionicons.glyphMap; color: string }[] = [
@@ -88,7 +88,7 @@ export default function Setup() {
         if (role === 'professional') setTimeout(() => router.replace({ pathname: '/boost', params: { welcome: '1' } }), 400);
       }, 2400);
     } catch (e) {
-      Alert.alert('BALLAL', friendlyError(e));
+      Alert.alert('BITIKI', friendlyError(e));
     } finally {
       setLoading(false);
     }
@@ -113,7 +113,7 @@ export default function Setup() {
         {step === 1 ? (
           <FadeIn key="s1" style={{ gap: 12 }}>
             <View>
-              <Text style={[styles.h1, { fontSize: 28 }]}>Bienvenue sur Ballal</Text>
+              <Text style={[styles.h1, { fontSize: 28 }]}>Bienvenue sur Bitiki</Text>
               <Text style={[styles.muted, { marginTop: 6 }]}>Quelques infos pour vous montrer les pros près de chez vous.</Text>
             </View>
             <Text style={{ fontFamily: F.bold, marginTop: 4 }}>Nom complet</Text>
@@ -167,7 +167,7 @@ export default function Setup() {
           <FadeIn key="s2" style={{ gap: 14 }}>
             <View>
               <Text style={[styles.h1, { fontSize: 28 }]}>Dernière étape</Text>
-              <Text style={[styles.muted, { marginTop: 6 }]}>Où avez-vous entendu parler de Ballal ?</Text>
+              <Text style={[styles.muted, { marginTop: 6 }]}>Où avez-vous entendu parler de Bitiki ?</Text>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               {SOURCES.map((o) => {
@@ -239,7 +239,7 @@ export default function Setup() {
               <Ionicons name="checkmark-circle" size={96} color={C.success} />
             </View>
             <Text style={[styles.h2, { textAlign: 'center', marginTop: 16 }]}>Votre compte a été créé avec succès</Text>
-            <Text style={[styles.muted, { textAlign: 'center', marginTop: 8 }]}>Bienvenue sur Ballal, {name.split(' ')[0]} ! Tout est prêt.</Text>
+            <Text style={[styles.muted, { textAlign: 'center', marginTop: 8 }]}>Bienvenue sur Bitiki, {name.split(' ')[0]} ! Tout est prêt.</Text>
           </Animated.View>
         </View>
       </Modal>

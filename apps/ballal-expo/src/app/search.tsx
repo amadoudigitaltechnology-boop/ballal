@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
@@ -35,7 +36,12 @@ export default function Search() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
-      <Text style={[styles.h2, { paddingHorizontal: 20, paddingTop: 8 }]}>Recherche</Text>
+      <View style={[styles.row, { paddingHorizontal: 12, paddingTop: 8 }]}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={10} style={{ padding: 6 }}>
+          <Ionicons name="chevron-back" size={26} color={C.text} />
+        </Pressable>
+        <Text style={[styles.h2, { marginLeft: 2 }]}>Trouver un artisan</Text>
+      </View>
       <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
         <Input icon="search" placeholder="Plombier, électricien, coiffeuse…" value={query} onChangeText={setQuery} autoCorrect={false} />
       </View>

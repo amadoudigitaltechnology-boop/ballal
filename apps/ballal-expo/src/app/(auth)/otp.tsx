@@ -31,7 +31,7 @@ export default function Otp() {
     } catch (e) {
       setCode('');
       const m = String((e as Error).message).toLowerCase();
-      Alert.alert('BALLAL', m.includes('user not found') ? 'Aucun compte n’existe avec cet e-mail.' : friendlyError(e));
+      Alert.alert('BITIKI', m.includes('user not found') ? 'Aucun compte n’existe avec cet e-mail.' : friendlyError(e));
     } finally {
       setLoading(false);
     }
@@ -43,9 +43,9 @@ export default function Otp() {
       if (mode === 'recovery') await supabase.auth.resetPasswordForEmail(email);
       else await supabase.auth.resend({ type: 'signup', email });
       setCooldown(60);
-      Alert.alert('BALLAL', 'Nouveau code envoyé.');
+      Alert.alert('BITIKI', 'Nouveau code envoyé.');
     } catch (e) {
-      Alert.alert('BALLAL', friendlyError(e));
+      Alert.alert('BITIKI', friendlyError(e));
     }
   };
 

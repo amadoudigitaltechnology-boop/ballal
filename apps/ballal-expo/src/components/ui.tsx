@@ -19,7 +19,7 @@ import {
 import { C, F, brandGradient, logo, people, radius, shadow } from '@/lib/theme';
 
 export function Logo({ height = 32 }: { height?: number }) {
-  return <Image source={logo} style={{ height, width: height * 3.55 }} contentFit="contain" accessibilityLabel="BALLAL" />;
+  return <Image source={logo} style={{ height, width: height * 2.09 }} contentFit="contain" accessibilityLabel="Bitiki Marketplace" />;
 }
 
 /** Apparition douce : fondu + léger glissement vers le haut, décalé selon l'index. */

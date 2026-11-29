@@ -1,4 +1,4 @@
-/** Palette et typographie BALLAL (identiques à l'application Flutter). */
+/** Palette et typographie BITIKI (identiques à l'application Flutter). */
 export const C = {
   primary: '#1A56DB',
   primaryDark: '#0B2A6F',
@@ -60,4 +60,4 @@ export const people = {
   delivery: require('../../assets/people/delivery.png'),
 };
 
-export const logo = require('../../assets/logo_ballal.png');
+export const logo = require('../../assets/bitiki-logo.png');

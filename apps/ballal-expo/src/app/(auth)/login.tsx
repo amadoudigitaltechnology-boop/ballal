@@ -67,7 +67,7 @@ export default function Login() {
           { text: 'Continuer avec Google', onPress: () => withGoogle() },
           { text: 'Fermer', style: 'cancel' },
         ]);
-      } else Alert.alert('BALLAL', msg);
+      } else Alert.alert('BITIKI', msg);
     } finally {
       setLoading(false);
     }
@@ -91,7 +91,7 @@ export default function Login() {
         }
       }
     } catch (e) {
-      Alert.alert('BALLAL', friendlyError(e));
+      Alert.alert('BITIKI', friendlyError(e));
     } finally {
       setGoogle(false);
     }
@@ -181,7 +181,7 @@ export default function Login() {
           </Pressable>
 
           <Text style={[styles.muted, { fontSize: 11.5, textAlign: 'center' }]}>
-            En continuant, vous acceptez les conditions d’utilisation et la politique de confidentialité de Ballal.
+            En continuant, vous acceptez les conditions d’utilisation et la politique de confidentialité de Bitiki.
           </Text>
         </FadeIn>
       </ScrollView>

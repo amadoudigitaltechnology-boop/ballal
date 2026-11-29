@@ -48,7 +48,7 @@ export function ProTile({ pro, index = 0, compact = false }: { pro: ProCard; ind
               ) : null}
             </View>
             <Text numberOfLines={1} style={[styles.muted, { fontSize: 12.5, marginTop: 1 }]}>
-              {pro.headline || 'Professionnel BALLAL'}
+              {pro.headline || 'Professionnel'}
             </Text>
             <View style={[styles.row, { marginTop: 3, gap: 8 }]}>
               <Ionicons name="star" size={12} color={C.star} />
@@ -143,7 +143,7 @@ export function ProCardBig({ pro, width, height }: { pro: ProCard; width: number
           {pro.verified ? <Ionicons name="checkmark-circle" size={16} color={C.primary} style={{ marginLeft: 4 }} /> : null}
         </View>
         <Text numberOfLines={1} style={[styles.muted, { fontSize: 12.5, marginTop: 1 }]}>
-          {pro.headline || 'Professionnel BALLAL'}
+          {pro.headline || 'Professionnel'}
         </Text>
         <View style={[styles.row, { marginTop: 8, justifyContent: 'space-between' }]}>
           <View style={styles.row}>
@@ -185,7 +185,7 @@ export function ProCardSlim({ pro, width }: { pro: ProCard; width: number }) {
           {pro.verified ? <Ionicons name="checkmark-circle" size={14} color={C.primary} style={{ marginLeft: 3 }} /> : null}
         </View>
         <Text numberOfLines={1} style={[styles.muted, { fontSize: 12, marginTop: 1 }]}>
-          {pro.headline || 'Professionnel BALLAL'}
+          {pro.headline || 'Professionnel'}
         </Text>
         <View style={[styles.row, { marginTop: 6, gap: 8 }]}>
           <View style={styles.row}>

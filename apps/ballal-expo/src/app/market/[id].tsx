@@ -11,6 +11,7 @@ import { Button, Card, Empty, FadeIn, styles } from '@/components/ui';
 import { timeAgo } from '@/lib/api';
 import { categoryLabel, contactSeller, deleteListing, getListing, gnf, marketPhoto, setListingStatus, type Listing } from '@/lib/market';
 import { useSession } from '@/lib/session';
+import { addToCart, discount, toggleFavorite, useFavorites } from '@/lib/shop';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
 
@@ -24,6 +25,8 @@ export default function ListingScreen() {
   const [item, setItem] = useState<Listing | null | undefined>(undefined);
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [qty, setQty] = useState(1);
+  const favs = useFavorites(session?.user.id);
 
   useEffect(() => {
     getListing(id).then(setItem).catch(() => setItem(null));
@@ -41,7 +44,7 @@ export default function ListingScreen() {
       const conv = await contactSeller(item.id);
       router.push({ pathname: '/chat/[id]', params: { id: conv, name: item.sellerName, avatar: item.sellerAvatar ?? '', pro: '0', other: item.sellerId } });
     } catch (e) {
-      Alert.alert('BALLAL', friendlyError(e));
+      Alert.alert('BITIKI', friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -53,7 +56,7 @@ export default function ListingScreen() {
       await setListingStatus(item.id, next);
       setItem({ ...item, status: next });
     } catch (e) {
-      Alert.alert('BALLAL', friendlyError(e));
+      Alert.alert('BITIKI', friendlyError(e));
     }
   };
 
@@ -68,7 +71,7 @@ export default function ListingScreen() {
             await deleteListing(item);
             router.back();
           } catch (e) {
-            Alert.alert('BALLAL', friendlyError(e));
+            Alert.alert('BITIKI', friendlyError(e));
           }
         },
       },
@@ -106,12 +109,29 @@ export default function ListingScreen() {
           <Pressable onPress={() => router.back()} style={{ position: 'absolute', top: insets.top + 8, left: 14, backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: 20, padding: 8 }}>
             <Ionicons name="arrow-back" size={22} color="#fff" />
           </Pressable>
+          {!mine && session ? (
+            <Pressable
+              onPress={() => toggleFavorite(session.user.id, item.id)}
+              style={{ position: 'absolute', top: insets.top + 8, right: 14, backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: 20, padding: 8 }}>
+              <Ionicons name={favs.has(item.id) ? 'heart' : 'heart-outline'} size={22} color={favs.has(item.id) ? '#F43F5E' : C.text} />
+            </Pressable>
+          ) : null}
         </View>
 
         <FadeIn>
           <Card style={{ marginHorizontal: 16, marginTop: -26 }}>
             <View style={styles.row}>
-              <Text style={{ fontFamily: F.displayHeavy, fontSize: 22, color: C.accent, flex: 1 }}>{gnf(item.priceGnf)}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: F.displayHeavy, fontSize: 22, color: C.accent }}>{gnf(item.priceGnf)}</Text>
+                {discount(item.priceGnf, item.oldPriceGnf) ? (
+                  <View style={[styles.row, { gap: 8, marginTop: 2 }]}>
+                    <Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: C.muted, textDecorationLine: 'line-through' }}>{gnf(item.oldPriceGnf ?? 0)}</Text>
+                    <View style={{ backgroundColor: '#FF5A1F', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1 }}>
+                      <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 11 }}>-{discount(item.priceGnf, item.oldPriceGnf)}%</Text>
+                    </View>
+                  </View>
+                ) : null}
+              </View>
               <View style={{ backgroundColor: item.condition === 'new' ? '#DCFCE7' : C.primarySoft, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3 }}>
                 <Text style={{ fontFamily: F.heavy, fontSize: 11, color: item.condition === 'new' ? C.success : C.primary }}>{item.condition === 'new' ? 'NEUF' : 'OCCASION'}</Text>
               </View>
@@ -178,7 +198,37 @@ export default function ListingScreen() {
           </View>
           </View>
         ) : (
-          <Button label="Contacter le vendeur" icon="chatbubble-ellipses" variant="accent" onPress={contact} loading={busy} />
+          <View style={[styles.row, { gap: 10 }]}>
+            {item.status === 'active' ? (
+              <View style={[styles.row, { backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: C.border, height: 54 }]}>
+                <Pressable onPress={() => setQty((q) => Math.max(1, q - 1))} hitSlop={6} style={{ width: 38, alignItems: 'center' }}>
+                  <Ionicons name="remove" size={20} color={C.text} />
+                </Pressable>
+                <Text style={{ minWidth: 20, textAlign: 'center', fontFamily: F.heavy, fontSize: 16 }}>{qty}</Text>
+                <Pressable onPress={() => setQty((q) => Math.min(99, q + 1))} hitSlop={6} style={{ width: 38, alignItems: 'center' }}>
+                  <Ionicons name="add" size={20} color={C.text} />
+                </Pressable>
+              </View>
+            ) : null}
+            <Pressable onPress={contact} disabled={busy} style={{ width: 54, height: 54, borderRadius: 16, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+              {busy ? <ActivityIndicator color={C.primary} /> : <Ionicons name="chatbubble-ellipses" size={22} color={C.primary} />}
+            </Pressable>
+            {item.status === 'active' ? (
+              <Button
+                label="Ajouter au panier"
+                icon="cart"
+                variant="accent"
+                onPress={() => {
+                  addToCart(item, qty);
+                  Alert.alert('Ajouté au panier', `${qty} × ${item.title}`, [
+                    { text: 'Continuer mes achats', style: 'cancel' },
+                    { text: 'Voir le panier', onPress: () => router.push('/cart') },
+                  ]);
+                }}
+                style={{ flex: 1 }}
+              />
+            ) : null}
+          </View>
         )}
       </View>
     </View>

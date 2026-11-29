@@ -24,7 +24,7 @@ export default function Support() {
       title: 'WhatsApp Business',
       value: PHONE_LABEL,
       action: 'Écrire sur WhatsApp',
-      url: `https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Bonjour, j’ai besoin d’aide sur Ballal.')}`,
+      url: `https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Bonjour, j’ai besoin d’aide sur Bitiki.')}`,
     },
     { icon: 'call', color: C.primary, title: 'Téléphone', value: PHONE_LABEL, action: 'Appeler', url: `tel:+${WHATSAPP}` },
     {
@@ -33,7 +33,7 @@ export default function Support() {
       title: 'E-mail',
       value: EMAIL,
       action: 'Envoyer un e-mail',
-      url: `mailto:${EMAIL}?subject=${encodeURIComponent('Aide Ballal')}`,
+      url: `mailto:${EMAIL}?subject=${encodeURIComponent('Aide Bitiki')}`,
     },
   ];
   return (
@@ -82,7 +82,7 @@ export default function Support() {
         <Pressable onPress={() => router.push({ pathname: '/legal', params: { doc: 'terms' } })} style={{ alignSelf: 'center', marginTop: 10, padding: 8 }}>
           <Text style={{ fontFamily: F.bold, color: C.primary, fontSize: 13.5 }}>Conditions générales et confidentialité</Text>
         </Pressable>
-        <Text style={[styles.muted, { textAlign: 'center', fontSize: 12.5 }]}>Ballal est une application d’Amadou Technology, Conakry.</Text>
+        <Text style={[styles.muted, { textAlign: 'center', fontSize: 12.5 }]}>Bitiki est une application d’Amadou Technology, Conakry.</Text>
       </ScrollView>
     </View>
   );

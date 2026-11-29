@@ -28,6 +28,7 @@ export default function NewListing() {
   const [photos, setPhotos] = useState<Picked[]>([]);
   const [title, setTitle] = useState('');
   const [price, setPrice] = useState('');
+  const [oldPrice, setOldPrice] = useState('');
   const [category, setCategory] = useState<string | null>(null);
   const [condition, setCondition] = useState<'new' | 'used'>('new');
   const [place, setPlace] = useState('');
@@ -73,6 +74,7 @@ export default function NewListing() {
   };
 
   const amount = Number(price.replace(/\D/g, '') || 0);
+  const oldAmount = Number(oldPrice.replace(/\D/g, '') || 0);
   const checks = [photos.length > 0, title.trim().length >= 3, amount > 0, !!category, description.trim().length >= 10];
   const progress = checks.filter(Boolean).length / checks.length;
 
@@ -90,12 +92,12 @@ export default function NewListing() {
         paths.push(await uploadMarketPhoto(session.user.id, photos[i].uri, photos[i].mime, photos[i].size));
       }
       setStep('Publication…');
-      const id = await createListing({ sellerId: session.user.id, title, description, priceGnf: amount, category, condition, locationName: place, photos: paths });
+      const id = await createListing({ sellerId: session.user.id, title, description, priceGnf: amount, oldPriceGnf: oldAmount > amount ? oldAmount : null, category, condition, locationName: place, photos: paths });
       // Juste après la publication, on propose de booster l'annonce (bouton « Plus tard » disponible).
       router.replace({ pathname: '/boost', params: { listing: id, fresh: '1' } });
     } catch (e) {
       const m = (e as Error)?.message ?? '';
-      Alert.alert('Ballal', m === 'photo_too_big' ? `Une photo dépasse ${MAX_MB} Mo.` : friendlyError(e));
+      Alert.alert('Bitiki', m === 'photo_too_big' ? `Une photo dépasse ${MAX_MB} Mo.` : friendlyError(e));
     } finally {
       setBusy(false);
       setStep('');
@@ -203,6 +205,23 @@ export default function NewListing() {
               </View>
             </View>
             {amount ? <Text style={{ fontFamily: F.semibold, color: C.muted, fontSize: 12.5, marginTop: 6, marginLeft: 4 }}>Affiché : {gnf(amount)}</Text> : null}
+            <FieldLabel text="Ancien prix (facultatif, pour afficher une promo)" />
+            <View style={[styles.row, { backgroundColor: C.field, borderRadius: 16, height: 50, paddingHorizontal: 16 }]}>
+              <TextInput
+                value={oldPrice ? oldAmount.toLocaleString('fr-FR').replace(/\s/g, ' ') : ''}
+                onChangeText={setOldPrice}
+                placeholder="Ex. 230 000"
+                placeholderTextColor="#94A3B8"
+                keyboardType="number-pad"
+                maxLength={18}
+                style={{ flex: 1, minWidth: 0, fontFamily: F.bold, fontSize: 17, color: C.text, textDecorationLine: oldAmount ? 'line-through' : 'none' }}
+              />
+              {oldAmount > amount && amount ? (
+                <View style={{ backgroundColor: '#FF5A1F', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 }}>
+                  <Text style={{ fontFamily: F.heavy, color: '#fff', fontSize: 12 }}>-{Math.round((1 - amount / oldAmount) * 100)}%</Text>
+                </View>
+              ) : null}
+            </View>
           </Section>
         </FadeIn>
 

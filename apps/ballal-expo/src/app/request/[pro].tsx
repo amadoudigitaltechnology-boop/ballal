@@ -51,7 +51,7 @@ export default function RequestScreen() {
       Alert.alert('Demande envoyée', `${name || 'Le professionnel'} va recevoir votre demande et vous répondre.`);
       router.back();
     } catch (e) {
-      Alert.alert('Ballal', friendlyError(e));
+      Alert.alert('Bitiki', friendlyError(e));
     } finally {
       setLoading(false);
     }

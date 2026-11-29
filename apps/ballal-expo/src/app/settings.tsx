@@ -28,7 +28,7 @@ export default function Settings() {
     {
       title: 'Aide',
       rows: [
-        { icon: 'chatbubble-ellipses-outline', color: C.primary, label: 'Awa, assistante Ballal', onPress: () => router.push('/assistant') },
+        { icon: 'chatbubble-ellipses-outline', color: C.primary, label: 'Awa, assistante Bitiki', onPress: () => router.push('/assistant') },
         { icon: 'help-buoy-outline', color: '#0E9F6E', label: 'Aide & questions fréquentes', onPress: () => router.push('/support') },
       ],
     },
@@ -56,7 +56,7 @@ export default function Settings() {
         text: 'Continuer',
         style: 'destructive',
         onPress: () =>
-          Alert.alert('Dernière confirmation', 'Supprimer définitivement votre compte Ballal ?', [
+          Alert.alert('Dernière confirmation', 'Supprimer définitivement votre compte Bitiki ?', [
             { text: 'Annuler', style: 'cancel' },
             {
               text: 'Supprimer',
@@ -65,7 +65,7 @@ export default function Settings() {
                 const { error } = await supabase.rpc('delete_my_account');
                 if (error) return Alert.alert('Erreur', 'La suppression a échoué. Réessayez ou contactez le support.');
                 await supabase.functions.invoke('delete-account', { body: {} });
-                Alert.alert('Compte supprimé', 'Votre compte Ballal a été supprimé.');
+                Alert.alert('Compte supprimé', 'Votre compte Bitiki a été supprimé.');
                 signOut();
               },
             },

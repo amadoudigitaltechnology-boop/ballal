@@ -3,200 +3,196 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, Dimensions, FlatList, Pressable, ScrollView, Text, View } from 'react-native';
+import { Animated, Dimensions, FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ProTile } from '@/components/ProTile';
-import { Button, FadeIn, Logo, Pressy, Rise, styles } from '@/components/ui';
-import { categoryIcon, families, searchPros, type Category, type ProCard } from '@/lib/api';
+import { ListingCard } from '@/components/ListingCard';
+import { FadeIn, Logo, Pressy, styles } from '@/components/ui';
+import { unreadMessages } from '@/lib/api';
+import { MARKET_CATEGORIES, marketFeed, type Listing } from '@/lib/market';
 import { useSession } from '@/lib/session';
-import { supabase } from '@/lib/supabase';
-import { C, F, brandGradient, people, shadow } from '@/lib/theme';
+import { C, F, people, shadow } from '@/lib/theme';
 
-const { height: H } = Dimensions.get('window');
-const BANNER = Math.round(Math.min(Math.max(H * 0.16, 128), 150));
+const W = Dimensions.get('window').width;
+const COL = (W - 16 * 2 - 12) / 2;
 
-/**
- * Accueil « application mobile » : l'écran est fixe et tient en entier (aucun défilement vertical).
- * En-tête (chariot Marketplace, réglages) · recherche · bannière · catégories · pros en liste compacte.
- */
+/** Accueil Bitiki : recherche, bannière, catégories, articles à la une et nouveautés. */
 export default function Home() {
-  const { profile, session } = useSession();
-  const isPro = !!profile?.roles.includes('professional');
-  const [needVerify, setNeedVerify] = useState(false);
+  const { session } = useSession();
+  const [items, setItems] = useState<Listing[] | null>(null);
+  const [unread, setUnread] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
 
-  // Pro non vérifié (et sans demande en cours) : bandeau d'invitation à chaque ouverture.
-  useFocusEffect(
-    useCallback(() => {
-      const uid = session?.user.id;
-      if (!isPro || !uid) return;
-      let alive = true;
-      Promise.all([
-        supabase.from('professional_profiles').select('identity_verified, company_verified').eq('user_id', uid).maybeSingle(),
-        supabase.from('verification_documents').select('id').eq('user_id', uid).eq('status', 'pending').limit(1),
-      ])
-        .then(([{ data: p }, { data: d }]) => alive && setNeedVerify(!!p && !p.identity_verified && !p.company_verified && !(d?.length ?? 0)))
-        .catch(() => undefined);
-      return () => {
-        alive = false;
-      };
-    }, [isPro, session?.user.id]),
-  );
-  const [cats, setCats] = useState<Category[]>([]);
-  const [pros, setPros] = useState<ProCard[] | null>(null);
-  const [error, setError] = useState(false);
+  const load = useCallback(async () => {
+    const [list, n] = await Promise.all([marketFeed({ limit: 40 }).catch(() => [] as Listing[]), unreadMessages().catch(() => 0)]);
+    setItems(list.filter((l) => l.status === 'active'));
+    setUnread(n);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      let alive = true;
-      Promise.all([families(), searchPros({ sort: 'rating' })])
-        .then(([c, p]) => {
-          if (!alive) return;
-          setCats(c);
-          setPros(p);
-          setError(false);
-        })
-        .catch(() => alive && setError(true));
-      return () => {
-        alive = false;
-      };
-    }, []),
+      if (session) load();
+    }, [session, load]),
   );
 
-  const first = (profile?.fullName ?? '').trim().split(/\s+/)[0];
-  const hour = new Date().getHours();
-  const hello = hour < 18 ? 'Bonjour' : 'Bonsoir';
+  const featured = (items ?? []).filter((l) => l.featured || l.oldPriceGnf);
+  const top = featured.length ? featured : (items ?? []).slice(0, 8);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
-      {/* En-tête */}
-      <View style={[styles.row, { paddingHorizontal: 20, paddingTop: 6, height: 52 }]}>
+      {/* En-tête : logo, messages, assistante */}
+      <View style={[styles.row, { paddingHorizontal: 16, height: 56 }]}>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: F.medium, color: C.muted, fontSize: 13 }}>{hello}{first ? ` ${first}` : ''} </Text>
-          <Logo height={24} />
+          <Logo height={40} />
         </View>
+        <Pressy onPress={() => router.push('/messages')} style={headerBtn}>
+          <Ionicons name="chatbubble-ellipses-outline" size={21} color={C.text} />
+          {unread ? (
+            <View style={badge}>
+              <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 9.5 }}>{unread > 9 ? '9+' : unread}</Text>
+            </View>
+          ) : null}
+        </Pressy>
         <AgentButton />
-        <Pressy onPress={() => router.push('/market')} style={{ marginRight: 10 }}>
-          <LinearGradient colors={['#FF9A3D', C.accent]} style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', ...shadow }}>
-            <Ionicons name="cart" size={21} color="#fff" />
-          </LinearGradient>
-        </Pressy>
-        <Pressy onPress={() => router.push('/settings')} style={headerBtn}>
-          <Ionicons name="settings-outline" size={21} color={C.text} />
-        </Pressy>
       </View>
 
-      {/* Recherche */}
-      <Pressy onPress={() => router.push('/search')} style={{ marginHorizontal: 16, marginTop: 10 }}>
-        <View style={[styles.row, { backgroundColor: '#fff', height: 50, borderRadius: 25, paddingLeft: 18, paddingRight: 6, ...shadow }]}>
-          <Ionicons name="search" size={19} color={C.muted} />
-          <Text style={{ flex: 1, marginLeft: 10, color: '#94A3B8', fontFamily: F.body, fontSize: 14.5 }}>Plombier, coiffeuse, électricien…</Text>
-          <LinearGradient colors={brandGradient} style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="arrow-forward" size={18} color="#fff" />
-          </LinearGradient>
-        </View>
-      </Pressy>
-
-      {needVerify ? (
-        <Pressy onPress={() => router.push('/verification')} style={{ marginHorizontal: 16, marginTop: 10 }}>
-          <LinearGradient colors={['#10B981', '#057A55']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.row, { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 }]}>
-            <Ionicons name="shield-checkmark" size={20} color="#fff" />
-            <Text numberOfLines={1} style={{ flex: 1, marginLeft: 10, color: '#fff', fontFamily: F.bold, fontSize: 13 }}>
-              Vérifiez votre compte pour être recommandé
-            </Text>
-            <Ionicons name="chevron-forward" size={18} color="#fff" />
-          </LinearGradient>
-        </Pressy>
-      ) : null}
-
-      {/* Bannière : homme détouré, jamais rogné */}
-      <FadeIn index={1}>
-        <LinearGradient
-          colors={brandGradient}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={{ height: BANNER, marginHorizontal: 16, marginTop: 14, borderRadius: 24, overflow: 'hidden', paddingLeft: 18, paddingVertical: 14 }}>
-          <View style={{ position: 'absolute', right: -24, bottom: -60, width: BANNER * 1.25, height: BANNER * 1.25, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.12)' }} />
-          <View style={{ position: 'absolute', right: 70, top: -30, width: 70, height: 70, borderRadius: 35, backgroundColor: 'rgba(255,122,26,0.55)' }} />
-          <Rise style={{ position: 'absolute', right: 4, top: 10, bottom: 0, width: '44%' }}>
-            <Image source={people.business} style={{ flex: 1 }} contentFit="contain" contentPosition="bottom" />
-          </Rise>
-          <View style={{ width: '56%', flex: 1, justifyContent: 'space-between' }}>
-            <Text style={{ color: '#fff', fontFamily: F.displayHeavy, fontSize: 17, lineHeight: 22 }}>Le bon pro,{'\n'}près de chez vous</Text>
-            <Button label="Découvrir" icon="arrow-forward" variant="accent" onPress={() => router.push('/search')} style={{ alignSelf: 'flex-start' }} />
-          </View>
-        </LinearGradient>
-      </FadeIn>
-
-      {/* Catégories : une seule ligne qui glisse */}
-      <SectionTitle title="Catégories" />
       <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        overScrollMode="never"
-        contentContainerStyle={{ paddingHorizontal: 12 }}
-        style={{ flexGrow: 0 }}>
-        {cats.map((c, i) => (
-          <FadeIn key={c.id} index={i} style={{ width: 78, alignItems: 'center' }}>
-            <Pressy onPress={() => router.push({ pathname: '/search', params: { category: c.id, name: c.name } })} style={{ alignItems: 'center' }}>
-              <LinearGradient
-                colors={i % 2 ? ['#FFB066', C.accent] : ['#4F86FF', C.primary]}
-                style={{ width: 54, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }] }}>
-                <Ionicons name={categoryIcon(c.icon) as keyof typeof Ionicons.glyphMap} size={25} color="#fff" style={{ transform: [{ rotate: '6deg' }] }} />
-              </LinearGradient>
-              <Text numberOfLines={1} style={{ fontFamily: F.semibold, fontSize: 11.5, marginTop: 6, color: C.text, maxWidth: 74 }}>
-                {c.name}
-              </Text>
-            </Pressy>
-          </FadeIn>
-        ))}
-      </ScrollView>
-
-      {/* Professionnels : liste compacte (cartes fines) dans l'espace restant */}
-      <SectionTitle title="Professionnels" action="Voir tout" onAction={() => router.push('/search')} />
-      <View style={{ flex: 1 }}>
-        {pros === null ? (
-          error ? (
-            <Text style={[styles.muted, { marginLeft: 20 }]}>Connexion impossible. Vérifiez internet.</Text>
-          ) : (
-            <ActivityIndicator color={C.primary} style={{ marginTop: 30 }} />
-          )
-        ) : pros.length === 0 ? (
-          <Text style={[styles.muted, { marginLeft: 20 }]}>Aucun professionnel publié pour le moment.</Text>
-        ) : (
-          <FlatList
-            data={pros}
-            keyExtractor={(p) => p.id}
-            showsVerticalScrollIndicator={false}
-            overScrollMode="never"
-            bounces={false}
-            contentContainerStyle={{ paddingBottom: 100 }}
-            renderItem={({ item, index }) => <ProTile pro={item} index={index} compact />}
+        contentContainerStyle={{ paddingBottom: 120 }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={async () => {
+              setRefreshing(true);
+              await load();
+              setRefreshing(false);
+            }}
+            tintColor={C.primary}
           />
-        )}
-      </View>
+        }>
+        {/* Recherche */}
+        <Pressy onPress={() => router.push('/market')} style={{ marginHorizontal: 16, marginTop: 6 }}>
+          <View style={[styles.row, { backgroundColor: '#fff', height: 50, borderRadius: 25, paddingHorizontal: 18, borderWidth: 1, borderColor: C.border }]}>
+            <Ionicons name="search" size={19} color={C.muted} />
+            <Text style={{ flex: 1, marginLeft: 10, color: '#94A3B8', fontFamily: F.body, fontSize: 14.5 }}>Rechercher sur Bitiki…</Text>
+          </View>
+        </Pressy>
 
+        {/* Bannière */}
+        <FadeIn>
+          <Pressy onPress={() => router.push('/market')} style={{ marginHorizontal: 16, marginTop: 16 }}>
+            <LinearGradient colors={['#2F6BFF', '#1A3FB0']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: 168, borderRadius: 24, overflow: 'hidden', ...shadow }}>
+              <View style={{ position: 'absolute', right: -40, top: -40, width: 180, height: 180, borderRadius: 90, backgroundColor: 'rgba(255,255,255,0.08)' }} />
+              <Image source={people.woman_phone} style={{ position: 'absolute', right: -6, bottom: 0, width: 150, height: 168 }} contentFit="contain" contentPosition="bottom" />
+              <View style={{ padding: 18, width: '64%' }}>
+                <View style={{ alignSelf: 'flex-start', backgroundColor: C.accent, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
+                  <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 12 }}>Offres spéciales</Text>
+                </View>
+                <Text style={{ color: '#fff', fontFamily: F.display, fontSize: 17, lineHeight: 22, marginTop: 10 }}>
+                  Tout ce que vous cherchez, <Text style={{ color: '#FFB15C' }}>au même endroit !</Text>
+                </Text>
+                <View style={[styles.row, { alignSelf: 'flex-start', marginTop: 12, backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 }]}>
+                  <Text style={{ color: C.primary, fontFamily: F.heavy, fontSize: 13 }}>Découvrir</Text>
+                  <Ionicons name="arrow-forward" size={15} color={C.primary} style={{ marginLeft: 4 }} />
+                </View>
+              </View>
+            </LinearGradient>
+          </Pressy>
+        </FadeIn>
+
+        {/* Catégories */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 18, gap: 4 }}>
+          {[...MARKET_CATEGORIES.slice(0, 6).map((c) => ({ key: c.key as string, label: c.label as string, icon: c.icon as string })), { key: 'services', label: 'Services', icon: 'construct' }].map((c, i) => (
+            <FadeIn key={c.key} index={i}>
+              <Pressy
+                onPress={() => (c.key === 'services' ? router.push('/services') : router.push({ pathname: '/market', params: { cat: c.key } }))}
+                style={{ alignItems: 'center', width: 74 }}>
+                <View style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: c.key === 'services' ? '#FFF1E6' : '#EEF3FF', alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={25} color={c.key === 'services' ? C.accent : C.primary} />
+                </View>
+                <Text numberOfLines={1} style={{ fontFamily: F.semibold, fontSize: 12, color: C.text, marginTop: 6 }}>{c.label}</Text>
+              </Pressy>
+            </FadeIn>
+          ))}
+        </ScrollView>
+
+        {/* À la une */}
+        <Section title="À la une" icon="flame" onMore={() => router.push('/market')} />
+        {items === null ? (
+          <View style={{ height: 230 }} />
+        ) : top.length ? (
+          <FlatList
+            horizontal
+            data={top}
+            keyExtractor={(l) => l.id}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}
+            renderItem={({ item, index }) => (
+              <FadeIn index={index}>
+                <ListingCard item={item} width={W * 0.42} />
+              </FadeIn>
+            )}
+          />
+        ) : (
+          <Empty />
+        )}
+
+        {/* Nouveautés */}
+        {items && items.length ? (
+          <>
+            <Section title="Nouveautés" icon="sparkles" onMore={() => router.push('/market')} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 16 }}>
+              {items.slice(0, 12).map((l, i) => (
+                <FadeIn key={l.id} index={i % 6}>
+                  <ListingCard item={l} width={COL} />
+                </FadeIn>
+              ))}
+            </View>
+          </>
+        ) : null}
+
+        {/* Services */}
+        <Pressy onPress={() => router.push('/services')} style={{ marginHorizontal: 16, marginTop: 22 }}>
+          <LinearGradient colors={['#FF9A3D', C.accent]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.row, { borderRadius: 22, padding: 16 }]}>
+            <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="construct" size={24} color="#fff" />
+            </View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={{ color: '#fff', fontFamily: F.display, fontSize: 15.5 }}>Besoin d’un artisan ?</Text>
+              <Text style={{ color: 'rgba(255,255,255,0.9)', fontFamily: F.medium, fontSize: 12.5 }}>Plombier, électricien, coiffeuse… près de chez vous</Text>
+            </View>
+            <Ionicons name="arrow-forward" size={20} color="#fff" />
+          </LinearGradient>
+        </Pressy>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
-const headerBtn = { width: 42, height: 42, borderRadius: 21, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', ...shadow } as const;
-
-function SectionTitle({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+function Section({ title, icon, onMore }: { title: string; icon: keyof typeof Ionicons.glyphMap; onMore: () => void }) {
   return (
-    <View style={[styles.row, { paddingHorizontal: 20, marginTop: 14, marginBottom: 10 }]}>
-      <Text style={[styles.h3, { flex: 1 }]}>{title}</Text>
-      {action ? (
-        <Pressable onPress={onAction} hitSlop={8} style={styles.row}>
-          <Text style={{ color: C.primary, fontFamily: F.bold, fontSize: 13 }}>{action}</Text>
-          <Ionicons name="chevron-forward" size={15} color={C.primary} />
-        </Pressable>
-      ) : null}
+    <View style={[styles.row, { paddingHorizontal: 16, marginTop: 22, marginBottom: 10 }]}>
+      <Ionicons name={icon} size={19} color={C.accent} />
+      <Text style={{ flex: 1, marginLeft: 6, fontFamily: F.displayHeavy, fontSize: 18, color: C.text }}>{title}</Text>
+      <Pressable onPress={onMore} hitSlop={8} style={styles.row}>
+        <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.primary }}>Voir tout</Text>
+        <Ionicons name="arrow-forward" size={14} color={C.primary} style={{ marginLeft: 3 }} />
+      </Pressable>
     </View>
   );
 }
 
-/** Awa, l'assistante : avatar en haut de l'accueil, avec un halo qui pulse doucement et un point « en ligne ». */
+function Empty() {
+  return (
+    <View style={{ marginHorizontal: 16, padding: 20, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center' }}>
+      <Ionicons name="storefront-outline" size={34} color={C.accent} />
+      <Text style={{ fontFamily: F.display, fontSize: 15, color: C.text, marginTop: 8 }}>Les premiers articles arrivent</Text>
+      <Text style={[styles.muted, { textAlign: 'center', marginTop: 4 }]}>Vendeurs : publiez vos produits depuis votre Espace vendeur.</Text>
+    </View>
+  );
+}
+
+/** Awa, l'assistante : avatar avec un halo qui pulse et un point « en ligne ». */
 function AgentButton() {
   const pulse = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
@@ -211,7 +207,7 @@ function AgentButton() {
     return () => loop.stop();
   }, [pulse]);
   return (
-    <Pressy onPress={() => router.push('/assistant')} style={{ marginRight: 10 }}>
+    <Pressy onPress={() => router.push('/assistant')} style={{ marginLeft: 10 }}>
       <Animated.View
         pointerEvents="none"
         style={{
@@ -229,3 +225,19 @@ function AgentButton() {
     </Pressy>
   );
 }
+
+const headerBtn = { width: 42, height: 42, borderRadius: 21, backgroundColor: '#fff', alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 1, borderColor: C.border };
+const badge = {
+  position: 'absolute' as const,
+  top: -2,
+  right: -2,
+  minWidth: 18,
+  height: 18,
+  borderRadius: 9,
+  backgroundColor: C.accent,
+  alignItems: 'center' as const,
+  justifyContent: 'center' as const,
+  paddingHorizontal: 4,
+  borderWidth: 2,
+  borderColor: '#fff',
+};

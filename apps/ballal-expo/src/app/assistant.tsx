@@ -17,12 +17,12 @@ type Msg =
   | { id: string; from: 'me'; text: string }
   | { id: string; from: 'bot'; text: string; links?: { label: string; href: string }[]; pros?: ProCard[]; chips?: string[] };
 
-const SUGGESTIONS = ['Je cherche un plombier', 'Comment avoir le badge vérifié ?', 'Comment sponsoriser mon profil ?', 'Qui a créé Ballal ?', 'C’est quoi Amadou Technology ?', 'Contacter le support'];
+const SUGGESTIONS = ['Je cherche un plombier', 'Comment avoir le badge vérifié ?', 'Comment sponsoriser mon profil ?', 'Qui a créé Bitiki ?', 'C’est quoi Amadou Technology ?', 'Contacter le support'];
 
 let seq = 0;
 const nid = () => `m${++seq}`;
 
-/** Awa, assistante Ballal : répond aux questions sur l'application, Amadou Technology et son fondateur, et trouve des pros. */
+/** Awa, assistante Bitiki : répond aux questions sur l'application, Amadou Technology et son fondateur, et trouve des pros. */
 export default function Assistant() {
   const insets = useSafeAreaInsets();
   const { profile } = useSession();
@@ -33,7 +33,7 @@ export default function Assistant() {
     {
       id: 'welcome',
       from: 'bot',
-      text: `${new Date().getHours() >= 18 ? 'Bonsoir' : 'Bonjour'}${first ? ` ${first}` : ''} ! Je suis ${AGENT_NAME}, votre assistante Ballal. Je peux vous aider à trouver un professionnel, à utiliser l’application ou à joindre notre équipe. Que puis-je faire pour vous ?`,
+      text: `${new Date().getHours() >= 18 ? 'Bonsoir' : 'Bonjour'}${first ? ` ${first}` : ''} ! Je suis ${AGENT_NAME}, votre assistante Bitiki. Je peux vous aider à trouver un professionnel, à utiliser l’application ou à joindre notre équipe. Que puis-je faire pour vous ?`,
       chips: SUGGESTIONS,
     },
   ]);
@@ -126,7 +126,7 @@ export default function Assistant() {
             <View style={{ position: 'absolute', right: 0, bottom: 1, width: 13, height: 13, borderRadius: 7, backgroundColor: '#22C55E', borderWidth: 2, borderColor: '#fff' }} />
           </View>
           <View style={{ marginLeft: 10 }}>
-            <Text style={{ fontFamily: F.heavy, color: '#fff', fontSize: 17 }}>{AGENT_NAME} · Assistante Ballal</Text>
+            <Text style={{ fontFamily: F.heavy, color: '#fff', fontSize: 17 }}>{AGENT_NAME} · Assistante Bitiki</Text>
             <Text style={{ fontFamily: F.medium, color: 'rgba(255,255,255,0.85)', fontSize: 12.5 }}>{typing ? 'écrit…' : 'En ligne'}</Text>
           </View>
         </View>

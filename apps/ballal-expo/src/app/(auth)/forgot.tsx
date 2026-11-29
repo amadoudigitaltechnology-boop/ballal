@@ -22,7 +22,7 @@ export default function Forgot() {
       if (error) throw error;
       router.push({ pathname: '/otp', params: { email: mail, mode: 'recovery' } });
     } catch (e) {
-      Alert.alert('BALLAL', friendlyError(e));
+      Alert.alert('BITIKI', friendlyError(e));
     } finally {
       setLoading(false);
     }

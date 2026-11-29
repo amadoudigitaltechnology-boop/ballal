@@ -159,7 +159,7 @@ export default function Chat() {
       tap();
       setRecording(true);
     } catch (e) {
-      Alert.alert('Ballal', friendlyError(e));
+      Alert.alert('Bitiki', friendlyError(e));
     }
   };
 
@@ -190,7 +190,7 @@ export default function Chat() {
         setMsgs((prev) => (prev ?? []).map((x) => (x.clientId === clientId ? { ...x, pending: false, failed: true } : x)));
       }
     } catch (e) {
-      Alert.alert('Ballal', friendlyError(e));
+      Alert.alert('Bitiki', friendlyError(e));
     }
   };
 
@@ -253,7 +253,7 @@ export default function Chat() {
             <Ionicons name="chatbubbles" size={38} color={C.primary} />
           </LinearGradient>
           <Text style={[styles.h3, { marginTop: 14 }]}>Dites bonjour à {info.name.split(' ')[0] || 'votre contact'}</Text>
-          <Text style={[styles.muted, { textAlign: 'center', marginTop: 4 }]}>Vos échanges restent dans BALLAL.</Text>
+          <Text style={[styles.muted, { textAlign: 'center', marginTop: 4 }]}>Vos échanges restent dans BITIKI.</Text>
         </View>
       ) : (
         <FlatList

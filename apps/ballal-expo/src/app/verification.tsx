@@ -55,7 +55,7 @@ export default function Verification() {
 
   const pick = async (camera: boolean) => {
     const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) return Alert.alert('Ballal', 'Autorisez l’accès pour ajouter la photo de votre document.');
+    if (!perm.granted) return Alert.alert('Bitiki', 'Autorisez l’accès pour ajouter la photo de votre document.');
     const res = camera
       ? await ImagePicker.launchCameraAsync({ quality: 0.7 })
       : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
@@ -68,9 +68,9 @@ export default function Verification() {
       let current = doc;
       if (!current || current.status === 'rejected') {
         if (company.trim().length < 2 || trade.trim().length < 2)
-          return Alert.alert('Ballal', 'Indiquez le nom de votre entreprise et votre métier principal.');
+          return Alert.alert('Bitiki', 'Indiquez le nom de votre entreprise et votre métier principal.');
         const rc = rccm.trim();
-        if (rc && !/^[A-Za-z0-9 ./-]{4,40}$/.test(rc)) return Alert.alert('Ballal', 'Le numéro RCCM ne semble pas valide.');
+        if (rc && !/^[A-Za-z0-9 ./-]{4,40}$/.test(rc)) return Alert.alert('Bitiki', 'Le numéro RCCM ne semble pas valide.');
         setBusy('Envoi de votre demande…');
         // Photo de la pièce d'identité : facultative.
         let path: string | null = null;
@@ -117,9 +117,9 @@ export default function Verification() {
         await new Promise((r) => setTimeout(r, 2000));
       }
       await load();
-      Alert.alert('Ballal', 'Paiement non confirmé pour le moment. Si vous avez payé, la confirmation arrivera dans quelques minutes.');
+      Alert.alert('Bitiki', 'Paiement non confirmé pour le moment. Si vous avez payé, la confirmation arrivera dans quelques minutes.');
     } catch (e) {
-      Alert.alert('Ballal', e instanceof Error && !('code' in e) ? e.message : friendlyError(e));
+      Alert.alert('Bitiki', e instanceof Error && !('code' in e) ? e.message : friendlyError(e));
     } finally {
       setBusy('');
     }
@@ -230,7 +230,7 @@ export default function Verification() {
                 ))}
               </View>
               <Button label={busy || `Payer ${fee ? gnf(fee) : ''}`} icon="lock-closed" onPress={submitAndPay} loading={!!busy} />
-              <Text style={[styles.muted, { textAlign: 'center', fontSize: 12 }]}>Paiement sécurisé par GeniusPay. Ballal ne voit jamais vos codes.</Text>
+              <Text style={[styles.muted, { textAlign: 'center', fontSize: 12 }]}>Paiement sécurisé par GeniusPay. Bitiki ne voit jamais vos codes.</Text>
             </>
           )}
         </ScrollView>

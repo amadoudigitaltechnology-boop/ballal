@@ -1,4 +1,4 @@
-/** Base de connaissances de l'assistant Ballal et de la FAQ (Aide & Support). */
+/** Base de connaissances de l'assistant Bitiki et de la FAQ (Aide & Support). */
 
 export type Faq = { id: string; q: string; a: string; tags: string[]; link?: { label: string; href: string } };
 
@@ -16,8 +16,8 @@ export const COMPANY = {
 export const FAQ: Faq[] = [
   {
     id: 'what',
-    q: 'C’est quoi Ballal ?',
-    a: 'Ballal met en relation les clients avec des professionnels de confiance près de chez eux : plombiers, électriciens, menuisiers, coiffeurs, mécaniciens, et bien d’autres. Vous cherchez, vous comparez, vous écrivez au pro directement dans l’application. Ballal a aussi un Marketplace où les professionnels vendent leurs articles.',
+    q: 'C’est quoi Bitiki ?',
+    a: 'Bitiki met en relation les clients avec des professionnels de confiance près de chez eux : plombiers, électriciens, menuisiers, coiffeurs, mécaniciens, et bien d’autres. Vous cherchez, vous comparez, vous écrivez au pro directement dans l’application. Bitiki a aussi un Marketplace où les professionnels vendent leurs articles.',
     tags: ['ballal', 'application', 'appli', 'quoi', 'sert', 'fonctionne', 'marche', 'service'],
   },
   {
@@ -30,7 +30,7 @@ export const FAQ: Faq[] = [
   {
     id: 'verify',
     q: 'Comment obtenir le badge vérifié ?',
-    a: 'Dans Paramètres > Mon profil, touchez « Vérifier mon compte ». Répondez à quelques questions sur votre activité (le RCCM et la pièce d’identité sont facultatifs), puis payez les frais de vérification. Dès que le paiement est confirmé, le badge vérifié s’affiche sur votre profil et Ballal vous recommande en priorité aux clients. Le badge peut être retiré en cas de non-respect des règles.',
+    a: 'Dans Paramètres > Mon profil, touchez « Vérifier mon compte ». Répondez à quelques questions sur votre activité (le RCCM et la pièce d’identité sont facultatifs), puis payez les frais de vérification. Dès que le paiement est confirmé, le badge vérifié s’affiche sur votre profil et Bitiki vous recommande en priorité aux clients. Le badge peut être retiré en cas de non-respect des règles.',
     tags: ['badge', 'vérifié', 'verifie', 'vérification', 'verification', 'certifié', 'confiance', 'recommandé'],
     link: { label: 'Vérifier mon compte', href: '/verification' },
   },
@@ -44,7 +44,7 @@ export const FAQ: Faq[] = [
   {
     id: 'pay',
     q: 'Quels moyens de paiement ?',
-    a: 'Les paiements passent par GeniusPay et sont facturés en FCFA : carte bancaire partout, et selon le pays Wave, Orange Money ou MTN (Sénégal, Côte d’Ivoire, Bénin, Cameroun, RD Congo, Congo, Gabon, Sierra Leone). En Guinée, le paiement se fait par carte. Ballal ne voit jamais vos codes secrets.',
+    a: 'Les paiements passent par GeniusPay et sont facturés en FCFA : carte bancaire partout, et selon le pays Wave, Orange Money ou MTN (Sénégal, Côte d’Ivoire, Bénin, Cameroun, RD Congo, Congo, Gabon, Sierra Leone). En Guinée, le paiement se fait par carte. Bitiki ne voit jamais vos codes secrets.',
     tags: ['payer', 'paiement', 'orange', 'money', 'mtn', 'momo', 'wave', 'carte', 'prix', 'tarif', 'combien', 'coût', 'frais'],
   },
   {
@@ -77,7 +77,7 @@ export const FAQ: Faq[] = [
   {
     id: 'safety',
     q: 'Comment éviter les arnaques ?',
-    a: 'Préférez les profils vérifiés, discutez dans la messagerie Ballal, ne payez jamais un acompte important avant d’avoir vu le travail ou l’article, et signalez tout comportement suspect au support. Ballal ne vous demandera jamais votre code Orange Money ou MTN.',
+    a: 'Préférez les profils vérifiés, discutez dans la messagerie Bitiki, ne payez jamais un acompte important avant d’avoir vu le travail ou l’article, et signalez tout comportement suspect au support. Bitiki ne vous demandera jamais votre code Orange Money ou MTN.',
     tags: ['arnaque', 'sécurité', 'securite', 'confiance', 'signaler', 'fraude', 'escroc'],
   },
   {
@@ -89,14 +89,14 @@ export const FAQ: Faq[] = [
   },
   {
     id: 'countries',
-    q: 'Dans quels pays Ballal est disponible ?',
-    a: 'Ballal est né en Guinée et s’ouvre à l’Afrique : Sénégal, Côte d’Ivoire, Mali, Burkina Faso, RD Congo, Congo, Cameroun, Gabon, Bénin, Togo, Niger, Nigeria, Ghana, Sierra Leone, Liberia, Gambie, Guinée-Bissau, Cap-Vert et Angola. Vous voyez les professionnels de votre pays.',
+    q: 'Dans quels pays Bitiki est disponible ?',
+    a: 'Bitiki est né en Guinée et s’ouvre à l’Afrique : Sénégal, Côte d’Ivoire, Mali, Burkina Faso, RD Congo, Congo, Cameroun, Gabon, Bénin, Togo, Niger, Nigeria, Ghana, Sierra Leone, Liberia, Gambie, Guinée-Bissau, Cap-Vert et Angola. Vous voyez les professionnels de votre pays.',
     tags: ['pays', 'disponible', 'sénégal', 'côte', 'ivoire', 'mali', 'congo', 'afrique', 'où'],
   },
   {
     id: 'founder',
-    q: 'Qui a créé Ballal ?',
-    a: `Ballal est créé par ${COMPANY.founder}, fondateur et PDG d’${COMPANY.company}, à Conakry. Sa conviction : « ${COMPANY.slogan} »`,
+    q: 'Qui a créé Bitiki ?',
+    a: `Bitiki est créé par ${COMPANY.founder}, fondateur et PDG d’${COMPANY.company}, à Conakry. Sa conviction : « ${COMPANY.slogan} »`,
     tags: ['créateur', 'fondateur', 'créé', 'qui', 'alpha', 'amadou', 'bah', 'pdg', 'patron', 'propriétaire', 'auteur'],
   },
   {
@@ -116,7 +116,7 @@ export const FAQ: Faq[] = [
   {
     id: 'notifs',
     q: 'Pourquoi je reçois des rappels ?',
-    a: 'Ballal rappelle aux professionnels de se faire vérifier et de sponsoriser leur profil pour recevoir plus de clients. Les rappels de sponsorisation s’arrêtent dès que votre profil est sponsorisé.',
+    a: 'Bitiki rappelle aux professionnels de se faire vérifier et de sponsoriser leur profil pour recevoir plus de clients. Les rappels de sponsorisation s’arrêtent dès que votre profil est sponsorisé.',
     tags: ['notification', 'rappel', 'message', 'alerte', 'pourquoi'],
   },
 ];
@@ -175,17 +175,17 @@ export function smallTalk(question: string, firstName?: string): { reply: string
   const g = q.match(GREET);
   const rest = g ? question.replace(/^[^,!.?]*?(bonjour|bonsoir|bjr|bsr|salut|slt|hello|hi|hey|coucou|cc|salam[a-z ]*|yo)[\s,!.]*/i, '').trim() : question.trim();
   if (g && strip(rest).replace(/[^a-z]/g, '').length < 3)
-    return { reply: `${hello}${who} ! Je suis ${AGENT_NAME}, votre assistante Ballal. Comment puis-je vous aider aujourd’hui ?`, rest: '' };
+    return { reply: `${hello}${who} ! Je suis ${AGENT_NAME}, votre assistante Bitiki. Comment puis-je vous aider aujourd’hui ?`, rest: '' };
   const r = strip(rest).trim();
   if (/^(ca va|ca va \?|comment (ca va|vas tu|allez vous)|vous allez bien|tu vas bien|la forme|cv)\b/.test(r))
     return { reply: 'Je vais très bien, merci de demander ! Et vous, j’espère que tout va bien. Que puis-je faire pour vous ?', rest: '' };
   if (/^(merci|thanks|thank you|grand merci|je vous remercie)/.test(r))
     return { reply: 'Avec grand plaisir ! N’hésitez pas si vous avez une autre question, je suis là.', rest: '' };
   if (/^(au revoir|bye|a plus|a bientot|bonne (journee|soiree|nuit))/.test(r))
-    return { reply: 'Au revoir et merci d’utiliser Ballal ! Passez une excellente journée.', rest: '' };
+    return { reply: 'Au revoir et merci d’utiliser Bitiki ! Passez une excellente journée.', rest: '' };
   if (/^(ok|okay|d accord|dac|parfait|super|top|cool|tres bien|bien recu)$/.test(r))
     return { reply: 'Parfait ! Puis-je vous aider pour autre chose ?', rest: '' };
   if (/(qui es tu|qui etes vous|tu es qui|vous etes qui|ton nom|votre nom|tu t appelles|vous vous appelez)/.test(r))
-    return { reply: `Je m’appelle ${AGENT_NAME}, l’assistante virtuelle de Ballal. Je peux vous aider à trouver un professionnel, à utiliser l’application ou à contacter notre équipe.`, rest: '' };
+    return { reply: `Je m’appelle ${AGENT_NAME}, l’assistante virtuelle de Bitiki. Je peux vous aider à trouver un professionnel, à utiliser l’application ou à contacter notre équipe.`, rest: '' };
   return { reply: null, rest: rest || question };
 }

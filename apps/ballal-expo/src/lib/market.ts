@@ -32,6 +32,7 @@ export type Listing = {
   views: number;
   createdAt: string;
   featured: boolean;
+  oldPriceGnf: number | null;
 };
 
 function toListing(m: Record<string, any>): Listing {
@@ -51,6 +52,7 @@ function toListing(m: Record<string, any>): Listing {
     views: Number(m.views ?? 0),
     createdAt: m.created_at,
     featured: !!m.featured,
+    oldPriceGnf: m.old_price_gnf ? Number(m.old_price_gnf) : null,
   };
 }
 
@@ -109,6 +111,7 @@ export async function createListing(input: {
   title: string;
   description: string;
   priceGnf: number;
+  oldPriceGnf?: number | null;
   category: string;
   condition: 'new' | 'used';
   locationName: string;
@@ -121,6 +124,7 @@ export async function createListing(input: {
       title: input.title.trim(),
       description: input.description.trim() || null,
       price_gnf: input.priceGnf,
+      old_price_gnf: input.oldPriceGnf ?? null,
       category: input.category,
       condition: input.condition,
       location_name: input.locationName.trim() || null,

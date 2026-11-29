@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Dimensions, FlatList, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,9 +20,10 @@ export default function Market() {
   const insets = useSafeAreaInsets();
   const uid = session?.user.id;
   const isPro = !!profile?.roles.includes('professional');
-  const [cat, setCat] = useState<string | null>(null);
-  const [q, setQ] = useState('');
-  const [mine, setMine] = useState(false);
+  const params = useLocalSearchParams<{ cat?: string; q?: string; mine?: string }>();
+  const [cat, setCat] = useState<string | null>(params.cat ?? null);
+  const [q, setQ] = useState(params.q ?? '');
+  const [mine, setMine] = useState(params.mine === '1');
   const [items, setItems] = useState<Listing[] | null>(null);
   const [sort, setSort] = useState<'recent' | 'asc' | 'desc'>('recent');
   const shown = items === null ? null : sort === 'recent' ? items : [...items].sort((a, b) => (sort === 'asc' ? a.priceGnf - b.priceGnf : b.priceGnf - a.priceGnf));

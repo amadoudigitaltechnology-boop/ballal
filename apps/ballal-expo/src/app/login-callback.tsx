@@ -32,7 +32,7 @@ export default function LoginCallback() {
         // Le code a peut-être déjà été utilisé par l'écran de connexion : si la session existe, tout va bien.
         const { data } = await supabase.auth.getSession();
         if (data.session) return router.replace('/');
-        Alert.alert('Ballal', friendlyError(e));
+        Alert.alert('Bitiki', friendlyError(e));
         router.replace('/login');
       }
     })();

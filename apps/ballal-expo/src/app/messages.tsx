@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProPhoto } from '@/components/ProTile';
@@ -61,6 +61,9 @@ export default function Messages() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
       <View style={[styles.row, { paddingHorizontal: 20, paddingTop: 8 }]}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={10} style={{ padding: 4, marginLeft: -8, marginRight: 6 }}>
+          <Ionicons name="chevron-back" size={26} color={C.text} />
+        </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={[styles.h1, { fontSize: 26 }]}>Messages</Text>
           <Text style={[styles.muted, { fontSize: 13 }]}>
