@@ -111,16 +111,20 @@ export default function ProProfile() {
         ) : null}
       </ScrollView>
 
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, paddingBottom: insets.bottom + 12, backgroundColor: '#fff' }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 10, paddingBottom: insets.bottom + 10, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: C.border }}>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button
-            label="Envoyer une demande"
-            icon="document-text-outline"
-            variant="outline"
-            onPress={() => router.push({ pathname: '/request/[pro]', params: { pro: String(id), name: pro?.displayName ?? '' } })}
-            style={{ flex: 1 }}
-          />
-          <Button label="Contacter" icon="chatbubble-ellipses-outline" variant="accent" onPress={contact} style={{ flex: 1 }} />
+          <View style={{ flex: 1.4 }}>
+            <Button
+              size="sm"
+              label="Envoyer une demande"
+              icon="document-text-outline"
+              variant="outline"
+              onPress={() => router.push({ pathname: '/request/[pro]', params: { pro: String(id), name: pro?.displayName ?? '' } })}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button size="sm" label="Message" icon="chatbubble-ellipses-outline" variant="accent" onPress={contact} />
+          </View>
         </View>
       </View>
     </View>

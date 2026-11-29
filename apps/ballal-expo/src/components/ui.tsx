@@ -89,6 +89,7 @@ export function Button({
   variant = 'primary',
   icon,
   style,
+  size = 'md',
 }: {
   label: string;
   onPress: () => void;
@@ -96,20 +97,27 @@ export function Button({
   variant?: 'primary' | 'outline' | 'accent' | 'danger';
   icon?: keyof typeof Ionicons.glyphMap;
   style?: StyleProp<ViewStyle>;
+  /** « sm » : bouton compact (barres d'actions, deux boutons côte à côte). */
+  size?: 'md' | 'sm';
 }) {
+  const sm = size === 'sm';
   const content = (color: string) =>
     loading ? (
       <ActivityIndicator color={color} />
     ) : (
       <View style={styles.row}>
-        <Text style={[styles.btnText, { color }]}>{label}</Text>
-        {icon ? <Ionicons name={icon} size={19} color={color} style={{ marginLeft: 8 }} /> : null}
+        {sm && icon ? <Ionicons name={icon} size={17} color={color} style={{ marginRight: 6 }} /> : null}
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.btnText, { color }, sm && { fontSize: 14 }]}>
+          {label}
+        </Text>
+        {!sm && icon ? <Ionicons name={icon} size={19} color={color} style={{ marginLeft: 8 }} /> : null}
       </View>
     );
+  const dims = sm ? { height: 46, paddingHorizontal: 14 } : null;
   if (variant === 'outline' || variant === 'danger') {
     const color = variant === 'danger' ? C.danger : C.text;
     return (
-      <Pressy onPress={onPress} disabled={loading} style={[styles.btn, styles.outline, variant === 'danger' && { borderColor: C.danger }, style]}>
+      <Pressy onPress={onPress} disabled={loading} style={[styles.btn, styles.outline, dims, variant === 'danger' && { borderColor: C.danger }, style]}>
         {content(color)}
       </Pressy>
     );
@@ -117,7 +125,7 @@ export function Button({
   const colors = variant === 'accent' ? (['#FF9A3D', C.accent, '#FF5A00'] as const) : brandGradient;
   return (
     <Pressy onPress={onPress} disabled={loading} style={style}>
-      <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.btn, styles.btnShadow]}>
+      <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.btn, dims, sm ? null : styles.btnShadow]}>
         {content('#fff')}
       </LinearGradient>
     </Pressy>

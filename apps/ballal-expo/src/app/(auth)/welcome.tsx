@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Animated, Dimensions, FlatList, Pressable, Text, View } from 'react-native';
+import { Animated, Dimensions, FlatList, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, FadeIn, Logo, PeopleStage, styles } from '@/components/ui';
@@ -34,11 +34,6 @@ export default function Welcome() {
       <View style={[styles.row, { paddingHorizontal: 24, paddingTop: 8, height: 48 }]}>
         <Logo height={30} />
         <View style={{ flex: 1 }} />
-        {!last ? (
-          <Pressable onPress={finish} hitSlop={10}>
-            <Text style={{ color: C.primary, fontFamily: F.bold }}>Passer</Text>
-          </Pressable>
-        ) : null}
       </View>
       <View style={{ flex: 1 }} onLayout={(e) => setSlideH(e.nativeEvent.layout.height)}>
       <Animated.FlatList
