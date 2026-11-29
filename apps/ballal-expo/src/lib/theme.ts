@@ -58,8 +58,9 @@ export const people = {
   chef: require('../../assets/people/chef.png'),
   doctor: require('../../assets/people/doctor.png'),
   delivery: require('../../assets/people/delivery.png'),
-  shopper: require('../../assets/people/shopper.png'),
-  bags: require('../../assets/people/bags.png'),
+  bitiki_girl: require('../../assets/people/bitiki_girl.jpg'),
+  bitiki_cart: require('../../assets/people/bitiki_cart.jpg'),
+  bitiki_jump: require('../../assets/people/bitiki_jump.jpg'),
 };
 
 export const logo = require('../../assets/bitiki-logo.png');

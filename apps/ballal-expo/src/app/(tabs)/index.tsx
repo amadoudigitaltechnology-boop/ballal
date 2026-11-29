@@ -188,17 +188,30 @@ export default function Home() {
   );
 }
 
-type Slide = { tag: string; title: string; hi: string; image: number; colors: [string, string]; go: () => void; messages?: string[] };
+type Slide = { tag: string; title: string; hi: string; image: number; colors: [string, string]; go: () => void; messages?: string[]; light?: boolean; wide?: boolean };
 
 const SLIDES: Slide[] = [
   {
     tag: 'Offres spéciales',
     title: 'Tout ce que vous cherchez,',
     hi: 'au même endroit !',
-    image: people.shopper,
-    colors: ['#2F6BFF', '#1A3FB0'],
+    image: people.bitiki_girl,
+    colors: ['#FFFFFF', '#FFFFFF'],
+    light: true,
+    wide: true,
     go: () => router.push('/market'),
     messages: ['Livraison près de chez vous', 'Paiement à la livraison', 'Des promos chaque jour', 'Des vendeurs vérifiés'],
+  },
+  {
+    tag: 'Shopping',
+    title: 'Remplissez votre panier,',
+    hi: 'sans bouger de chez vous',
+    image: people.bitiki_cart,
+    colors: ['#FFCB05', '#FDDF03'],
+    light: true,
+    wide: true,
+    go: () => router.push('/market'),
+    messages: ['Téléphones, mode, maison…', 'Des milliers d’articles', 'Commande en 1 minute'],
   },
   {
     tag: 'Services',
@@ -287,37 +300,41 @@ function BannerSlide({ slide, active }: { slide: Slide; active: boolean }) {
 
   return (
     <Pressy onPress={slide.go} style={{ width: BANNER_W }}>
-      <LinearGradient colors={slide.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: BANNER_H, borderRadius: 20, overflow: 'hidden' }}>
-        <View style={{ position: 'absolute', right: -30, top: -40, width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(255,255,255,0.09)' }} />
+      <LinearGradient
+        colors={slide.colors}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{ height: BANNER_H, borderRadius: 20, overflow: 'hidden', borderWidth: slide.light && slide.colors[0] === '#FFFFFF' ? 1 : 0, borderColor: C.border }}>
+        {!slide.light ? <View style={{ position: 'absolute', right: -30, top: -40, width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(255,255,255,0.09)' }} /> : null}
         <Animated.View
           style={{
             position: 'absolute',
             right: 0,
             bottom: 0,
-            width: BANNER_W * 0.44,
-            height: BANNER_H - 6,
+            width: BANNER_W * (slide.wide ? 0.5 : 0.44),
+            height: slide.wide ? BANNER_H : BANNER_H - 6,
             transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [3, -4] }) }],
           }}>
           <Image source={slide.image} style={{ flex: 1 }} contentFit="contain" contentPosition="bottom right" />
         </Animated.View>
         <View style={{ paddingHorizontal: 14, paddingVertical: 12, width: '60%', flex: 1, justifyContent: 'space-between' }}>
           <View>
-            <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
+            <View style={{ alignSelf: 'flex-start', backgroundColor: slide.light ? C.accent : 'rgba(255,255,255,0.2)', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
               <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 10.5 }}>{slide.tag}</Text>
             </View>
-            <Text style={{ color: '#fff', fontFamily: F.display, fontSize: 14, lineHeight: 18, marginTop: 6 }}>
-              {slide.title} <Text style={{ color: '#FFD08A' }}>{slide.hi}</Text>
+            <Text style={{ color: slide.light ? C.primaryDark : '#fff', fontFamily: F.display, fontSize: 14, lineHeight: 18, marginTop: 6 }}>
+              {slide.title} <Text style={{ color: slide.light ? (slide.colors[0] === '#FFFFFF' ? C.accent : C.primary) : '#FFD08A' }}>{slide.hi}</Text>
             </Text>
           </View>
           {messages.length ? (
             <Animated.View
               style={[
                 styles.row,
-                { alignSelf: 'flex-start', backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, maxWidth: '100%' },
+                { alignSelf: 'flex-start', backgroundColor: slide.light ? C.primary : '#fff', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, maxWidth: '100%' },
                 { opacity: msg, transform: [{ translateY: msg.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] },
               ]}>
-              <Ionicons name="checkmark-circle" size={13} color={C.success} />
-              <Text numberOfLines={1} style={{ marginLeft: 4, color: C.text, fontFamily: F.bold, fontSize: 11 }}>{messages[m % messages.length]}</Text>
+              <Ionicons name="checkmark-circle" size={13} color={slide.light ? '#fff' : C.success} />
+              <Text numberOfLines={1} style={{ marginLeft: 4, color: slide.light ? '#fff' : C.text, fontFamily: F.bold, fontSize: 11 }}>{messages[m % messages.length]}</Text>
             </Animated.View>
           ) : null}
         </View>

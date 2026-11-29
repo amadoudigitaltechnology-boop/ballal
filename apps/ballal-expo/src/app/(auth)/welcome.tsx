@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Animated, Dimensions, FlatList, Text, View } from 'react-native';
@@ -5,14 +6,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, FadeIn, Logo, PeopleStage, styles } from '@/components/ui';
 import { useSession } from '@/lib/session';
-import { C, F } from '@/lib/theme';
+import { C, F, people } from '@/lib/theme';
 
 const W = Dimensions.get('window').width;
 
-const slides = [
-  { photos: ['shopper'] as const, title: 'Achetez tout ce qu’il vous faut', text: 'Téléphones, mode, maison, beauté… livrés près de chez vous, paiement à la livraison.' },
-  { photos: ['builder', 'beauty'] as const, title: 'Trouvez le bon professionnel', text: 'Plombiers, électriciens, coiffeuses, mécaniciens… contactez-les directement.' },
-  { photos: ['delivery', 'bags'] as const, title: 'Vendez et proposez vos services', text: 'Ouvrez votre boutique Bitiki, publiez vos articles et recevez des commandes.' },
+const slides: { photos?: (keyof typeof people)[]; image?: number; title: string; text: string }[] = [
+  { image: people.bitiki_jump, title: 'Achetez tout ce qu’il vous faut', text: 'Téléphones, mode, maison, beauté… livrés près de chez vous, paiement à la livraison.' },
+  { photos: ['builder', 'beauty'], title: 'Trouvez le bon professionnel', text: 'Plombiers, électriciens, coiffeuses, mécaniciens… contactez-les directement.' },
+  { image: people.bitiki_cart, title: 'Vendez et proposez vos services', text: 'Ouvrez votre boutique Bitiki, publiez vos articles et recevez des commandes.' },
 ];
 
 /** Écrans de présentation : personnages détourés sur l'arche dégradée (première version). Écran fixe, sans défilement vertical. */
@@ -56,8 +57,14 @@ export default function Welcome() {
                 <Text style={[styles.h1, { marginTop: 16 }]}>{item.title}</Text>
                 <Text style={{ color: C.primary, fontFamily: F.semibold, fontSize: 15, marginTop: 10, lineHeight: 21 }}>{item.text}</Text>
               </FadeIn>
-              <View style={{ flex: 1, marginTop: 16 }}>
-                <PeopleStage names={[...item.photos]} />
+              <View style={{ flex: 1, marginTop: 16, marginBottom: 4 }}>
+                {item.image ? (
+                  <View style={{ flex: 1, borderRadius: 28, overflow: 'hidden', backgroundColor: C.field }}>
+                    <Image source={item.image} style={{ flex: 1 }} contentFit="cover" transition={300} />
+                  </View>
+                ) : (
+                  <PeopleStage names={item.photos ?? []} />
+                )}
               </View>
             </Animated.View>
           );
