@@ -6,14 +6,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, FadeIn, Logo, PeopleStage, styles } from '@/components/ui';
 import { useSession } from '@/lib/session';
-import { C, F, people } from '@/lib/theme';
+import { C, F, people, promo } from '@/lib/theme';
 
 const W = Dimensions.get('window').width;
 
-const slides: { photos?: (keyof typeof people)[]; image?: number; title: string; text: string }[] = [
-  { image: people.bitiki_jump, title: 'Achetez tout ce qu’il vous faut', text: 'Téléphones, mode, maison, beauté… livrés près de chez vous, paiement à la livraison.' },
+type Slide = { title: string; text: string; photos?: (keyof typeof people)[]; poster?: keyof typeof promo };
+const slides: Slide[] = [
+  { photos: ['bitiki_woman'], title: 'Achetez tout ce qu’il vous faut', text: 'Téléphones, mode, maison, beauté… livrés près de chez vous, paiement à la livraison.' },
+  { poster: 'cart', title: 'Des promos chaque jour', text: 'Remplissez votre panier en quelques secondes, au meilleur prix.' },
   { photos: ['builder', 'beauty'], title: 'Trouvez le bon professionnel', text: 'Plombiers, électriciens, coiffeuses, mécaniciens… contactez-les directement.' },
-  { image: people.bitiki_cart, title: 'Vendez et proposez vos services', text: 'Ouvrez votre boutique Bitiki, publiez vos articles et recevez des commandes.' },
+  { poster: 'jump', title: 'Vendez et proposez vos services', text: 'Ouvrez votre boutique Bitiki, publiez vos articles et recevez des commandes.' },
 ];
 
 /** Écrans de présentation : personnages détourés sur l'arche dégradée (première version). Écran fixe, sans défilement vertical. */
@@ -58,13 +60,7 @@ export default function Welcome() {
                 <Text style={{ color: C.primary, fontFamily: F.semibold, fontSize: 15, marginTop: 10, lineHeight: 21 }}>{item.text}</Text>
               </FadeIn>
               <View style={{ flex: 1, marginTop: 16, marginBottom: 4 }}>
-                {item.image ? (
-                  <View style={{ flex: 1, borderRadius: 28, overflow: 'hidden', backgroundColor: C.field }}>
-                    <Image source={item.image} style={{ flex: 1 }} contentFit="cover" transition={300} />
-                  </View>
-                ) : (
-                  <PeopleStage names={item.photos ?? []} />
-                )}
+                {item.poster ? <Poster name={item.poster} /> : <PeopleStage names={item.photos ?? []} />}
               </View>
             </Animated.View>
           );
@@ -87,5 +83,17 @@ export default function Welcome() {
         />
       </View>
     </SafeAreaView>
+  );
+}
+
+/** Visuel affiché en entier (aucune coupe, fond d'origine intact), à la plus grande taille possible. */
+function Poster({ name }: { name: keyof typeof promo }) {
+  const { src, ratio } = promo[name];
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const w = Math.min(box.w, box.h * ratio);
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      {w > 0 ? <Image source={src} style={{ width: w, height: w / ratio, borderRadius: 24 }} contentFit="contain" transition={300} /> : null}
+    </View>
   );
 }

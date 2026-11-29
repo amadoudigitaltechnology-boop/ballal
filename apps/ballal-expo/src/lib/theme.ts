@@ -58,9 +58,14 @@ export const people = {
   chef: require('../../assets/people/chef.png'),
   doctor: require('../../assets/people/doctor.png'),
   delivery: require('../../assets/people/delivery.png'),
-  bitiki_girl: require('../../assets/people/bitiki_girl.jpg'),
-  bitiki_cart: require('../../assets/people/bitiki_cart.jpg'),
-  bitiki_jump: require('../../assets/people/bitiki_jump.jpg'),
+  /** Femme au sac Bitiki, détourée (fond transparent). */
+  bitiki_woman: require('../../assets/people/bitiki_woman.png'),
+};
+
+/** Visuels publicitaires Bitiki avec leur propre fond : toujours affichés en entier, jamais rognés. */
+export const promo = {
+  cart: { src: require('../../assets/people/bitiki_cart.jpg'), ratio: 959 / 1000 },
+  jump: { src: require('../../assets/people/bitiki_jump.jpg'), ratio: 1 },
 };
 
 export const logo = require('../../assets/bitiki-logo.png');

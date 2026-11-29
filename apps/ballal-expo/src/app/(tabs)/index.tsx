@@ -13,7 +13,7 @@ import { FadeIn, Logo, Pressy, styles } from '@/components/ui';
 import { searchPros, unreadMessages, type ProCard } from '@/lib/api';
 import { MARKET_CATEGORIES, marketFeed, type Listing } from '@/lib/market';
 import { useSession } from '@/lib/session';
-import { C, F, people } from '@/lib/theme';
+import { C, F, people, promo } from '@/lib/theme';
 
 const W = Dimensions.get('window').width;
 const COL = (W - 16 * 2 - 10) / 2;
@@ -188,15 +188,15 @@ export default function Home() {
   );
 }
 
-type Slide = { tag: string; title: string; hi: string; image: number; colors: [string, string]; go: () => void; messages?: string[]; light?: boolean; wide?: boolean };
+type Slide = { tag: string; title: string; hi: string; image: number; colors: [string, string, ...string[]]; vertical?: boolean; go: () => void; messages?: string[]; light?: boolean; wide?: boolean };
 
 const SLIDES: Slide[] = [
   {
     tag: 'Offres spéciales',
     title: 'Tout ce que vous cherchez,',
     hi: 'au même endroit !',
-    image: people.bitiki_girl,
-    colors: ['#FFFFFF', '#FFFFFF'],
+    image: people.bitiki_woman,
+    colors: ['#FFFFFF', '#FFF1E6'],
     light: true,
     wide: true,
     go: () => router.push('/market'),
@@ -206,8 +206,10 @@ const SLIDES: Slide[] = [
     tag: 'Shopping',
     title: 'Remplissez votre panier,',
     hi: 'sans bouger de chez vous',
-    image: people.bitiki_cart,
-    colors: ['#FFCB05', '#FDDF03'],
+    image: promo.cart.src,
+    // Dégradé calqué sur le fond jaune de la photo : aucune démarcation.
+    colors: ['#FECA04', '#FDDA03', '#FDC903', '#FDE81D'],
+    vertical: true,
     light: true,
     wide: true,
     go: () => router.push('/market'),
@@ -303,7 +305,7 @@ function BannerSlide({ slide, active }: { slide: Slide; active: boolean }) {
       <LinearGradient
         colors={slide.colors}
         start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
+        end={slide.vertical ? { x: 0, y: 1 } : { x: 1, y: 1 }}
         style={{ height: BANNER_H, borderRadius: 20, overflow: 'hidden', borderWidth: slide.light && slide.colors[0] === '#FFFFFF' ? 1 : 0, borderColor: C.border }}>
         {!slide.light ? <View style={{ position: 'absolute', right: -30, top: -40, width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(255,255,255,0.09)' }} /> : null}
         <Animated.View
@@ -313,7 +315,8 @@ function BannerSlide({ slide, active }: { slide: Slide; active: boolean }) {
             bottom: 0,
             width: BANNER_W * (slide.wide ? 0.5 : 0.44),
             height: slide.wide ? BANNER_H : BANNER_H - 6,
-            transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [3, -4] }) }],
+            // Les visuels pleine hauteur restent fixes : rien n'est coupé ni décollé du fond.
+            transform: slide.wide ? [] : [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -5] }) }],
           }}>
           <Image source={slide.image} style={{ flex: 1 }} contentFit="contain" contentPosition="bottom right" />
         </Animated.View>
