@@ -91,7 +91,8 @@ export default function NewListing() {
       }
       setStep('Publication…');
       const id = await createListing({ sellerId: session.user.id, title, description, priceGnf: amount, category, condition, locationName: place, photos: paths });
-      router.replace(`/market/${id}`);
+      // Juste après la publication, on propose de booster l'annonce (bouton « Plus tard » disponible).
+      router.replace({ pathname: '/boost', params: { listing: id, fresh: '1' } });
     } catch (e) {
       const m = (e as Error)?.message ?? '';
       Alert.alert('Ballal', m === 'photo_too_big' ? `Une photo dépasse ${MAX_MB} Mo.` : friendlyError(e));

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -8,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Card, FadeIn, styles } from '@/components/ui';
 import { startPayment } from '@/lib/api';
+import { marketPhoto } from '@/lib/market';
 import { useMoney } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
@@ -16,12 +18,17 @@ import { C, F } from '@/lib/theme';
 const RETURN_URL = 'com.amadoutechnology.ballal://payment-return';
 type Plan = { days: number; price_gnf: number };
 
-/** Sponsoriser son profil : en tête des résultats et de l'accueil, avec la mention « Sponsorisé ». */
+/** Sponsoriser son profil, ou booster une annonce du Marketplace (?listing=…) : en tête, avec la mention « Sponsorisé ». */
 export default function Boost() {
   const gnf = useMoney();
-  const { welcome } = useLocalSearchParams<{ welcome?: string }>();
-  const isWelcome = welcome === '1';
-  const leave = () => (isWelcome || !router.canGoBack() ? router.replace('/') : router.back());
+  const { welcome, listing, fresh } = useLocalSearchParams<{ welcome?: string; listing?: string; fresh?: string }>();
+  const isListing = !!listing;
+  const isWelcome = welcome === '1' || fresh === '1';
+  const leave = () => {
+    if (isListing && fresh === '1') return router.replace(`/market/${listing}`);
+    return isWelcome || !router.canGoBack() ? router.replace('/') : router.back();
+  };
+  const [item, setItem] = useState<{ title: string; photo: string | null } | null>(null);
   const insets = useSafeAreaInsets();
   const { session } = useSession();
   const uid = session?.user.id ?? '';
@@ -32,6 +39,17 @@ export default function Boost() {
   const [busy, setBusy] = useState('');
 
   const load = useCallback(async () => {
+    if (listing) {
+      const [{ data: s }, { data: l }] = await Promise.all([
+        supabase.from('app_settings').select('value').eq('key', 'listing_boost_plans').maybeSingle(),
+        supabase.from('listings').select('title, photos, featured_until').eq('id', listing).maybeSingle(),
+      ]);
+      setPlans(Array.isArray(s?.value) ? (s!.value as Plan[]) : []);
+      setIsPro(true);
+      setItem(l ? { title: l.title as string, photo: ((l.photos as string[]) ?? [])[0] ?? null } : null);
+      setUntil(l?.featured_until && new Date(l.featured_until) > new Date() ? (l.featured_until as string) : null);
+      return;
+    }
     const [{ data: s }, { data: p }] = await Promise.all([
       supabase.from('app_settings').select('value').eq('key', 'boost_plans').maybeSingle(),
       supabase.from('professional_profiles').select('featured_until').eq('user_id', uid).maybeSingle(),
@@ -39,7 +57,7 @@ export default function Boost() {
     setPlans(Array.isArray(s?.value) ? (s!.value as Plan[]) : []);
     setIsPro(!!p);
     setUntil(p?.featured_until && new Date(p.featured_until) > new Date() ? p.featured_until : null);
-  }, [uid]);
+  }, [uid, listing]);
 
   useFocusEffect(
     useCallback(() => {
@@ -50,7 +68,7 @@ export default function Boost() {
   const pay = async () => {
     try {
       setBusy('Ouverture du paiement…');
-      const data = await startPayment({ purpose: 'boost', days: choice });
+      const data = await startPayment(isListing ? { purpose: 'listing_boost', listing_id: listing, days: choice } : { purpose: 'boost', days: choice });
       setBusy('Paiement en cours…');
       await WebBrowser.openAuthSessionAsync(data.redirect_url as string, RETURN_URL);
       setBusy('Vérification du paiement…');
@@ -58,8 +76,11 @@ export default function Boost() {
         const { data: p } = await supabase.from('payments').select('status').eq('id', data.payment_id).maybeSingle();
         if (p?.status === 'success') {
           await load();
-          Alert.alert('Profil sponsorisé', `Votre profil est en tête des résultats pendant ${choice} jours.`);
-          if (isWelcome) router.replace('/');
+          Alert.alert(
+            isListing ? 'Annonce boostée' : 'Profil sponsorisé',
+            isListing ? `Votre article est en tête du Marketplace pendant ${choice} jours.` : `Votre profil est en tête des résultats pendant ${choice} jours.`,
+          );
+          if (isWelcome) leave();
           return;
         }
         if (p?.status === 'failed' || p?.status === 'cancelled') break;
@@ -85,9 +106,15 @@ export default function Boost() {
             </Pressable>
           )}
           <View style={{ flex: 1, marginLeft: isWelcome ? 8 : 4 }}>
-            <Text style={{ color: '#fff', fontFamily: F.displayHeavy, fontSize: 22 }}>{isWelcome ? 'Votre compte est prêt' : 'Sponsoriser mon profil'}</Text>
+            <Text style={{ color: '#fff', fontFamily: F.displayHeavy, fontSize: 22 }}>
+              {isListing ? (fresh === '1' ? 'Annonce publiée !' : 'Booster mon annonce') : isWelcome ? 'Votre compte est prêt' : 'Sponsoriser mon profil'}
+            </Text>
             <Text style={{ color: 'rgba(255,255,255,0.9)', fontFamily: F.medium, fontSize: 13 }}>
-              {isWelcome ? 'Boostez votre profil pour recevoir vos premiers clients' : 'Soyez vu en premier par les clients'}
+              {isListing
+                ? 'Boostez-la pour être contacté par plus d’acheteurs'
+                : isWelcome
+                  ? 'Boostez votre profil pour recevoir vos premiers clients'
+                  : 'Soyez vu en premier par les clients'}
             </Text>
           </View>
           <Ionicons name="rocket" size={32} color="#fff" />
@@ -107,18 +134,39 @@ export default function Boost() {
             <Card style={{ padding: 14, backgroundColor: '#FFF4EA', flexDirection: 'row', alignItems: 'center' }}>
               <Ionicons name="flash" size={22} color={C.accent} />
               <Text style={{ flex: 1, marginLeft: 10, fontFamily: F.semibold, color: C.text }}>
-                Sponsorisé jusqu’au {new Date(until).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}. Une nouvelle période s’ajoute à la suite.
+                {isListing ? 'Annonce boostée' : 'Sponsorisé'} jusqu’au {new Date(until).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}. Une nouvelle période s’ajoute à la suite.
               </Text>
             </Card>
           ) : null}
 
+          {isListing && item ? (
+            <FadeIn>
+              <Card style={{ padding: 12, flexDirection: 'row', alignItems: 'center' }}>
+                {item.photo ? <Image source={{ uri: marketPhoto(item.photo) ?? undefined }} style={{ width: 64, height: 64, borderRadius: 14 }} contentFit="cover" /> : null}
+                <View style={{ flex: 1, marginLeft: 12 }}>
+                  <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 15.5, color: C.text }}>{item.title}</Text>
+                  <View style={[styles.row, { marginTop: 6, alignSelf: 'flex-start', backgroundColor: '#FFF4EA', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }]}>
+                    <Ionicons name="flash" size={12} color={C.accent} />
+                    <Text style={{ marginLeft: 4, fontFamily: F.heavy, fontSize: 11, color: C.accent }}>SPONSORISÉ APRÈS PAIEMENT</Text>
+                  </View>
+                </View>
+              </Card>
+            </FadeIn>
+          ) : null}
           <FadeIn>
             <Card style={{ padding: 18 }}>
-              {[
-                ['trending-up-outline', 'En tête des recherches et de l’accueil'],
-                ['megaphone-outline', 'Mention « Sponsorisé » bien visible'],
-                ['people-outline', 'Plus de clients vous contactent'],
-              ].map(([icon, label]) => (
+              {(isListing
+                ? [
+                    ['trending-up-outline', 'En tête du Marketplace et des recherches'],
+                    ['megaphone-outline', 'Mention « Sponsorisé » bien visible'],
+                    ['chatbubbles-outline', 'Plus d’acheteurs vous contactent'],
+                  ]
+                : [
+                    ['trending-up-outline', 'En tête des recherches et de l’accueil'],
+                    ['megaphone-outline', 'Mention « Sponsorisé » bien visible'],
+                    ['people-outline', 'Plus de clients vous contactent'],
+                  ]
+              ).map(([icon, label]) => (
                 <View key={label} style={[styles.row, { marginBottom: 10 }]}>
                   <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={20} color={C.accent} />
                   <Text style={{ marginLeft: 10, fontFamily: F.semibold, color: C.text }}>{label}</Text>

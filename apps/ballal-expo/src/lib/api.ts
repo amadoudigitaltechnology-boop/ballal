@@ -291,6 +291,7 @@ export async function startPayment(body: Record<string, unknown>): Promise<{ red
     country_not_supported: 'Le paiement en ligne n’est pas encore disponible dans votre pays. Contactez le support.',
     rate_limited: 'Trop de tentatives. Réessayez dans une heure.',
     already_paid: 'Ce paiement a déjà été effectué.',
+    listing_not_found: 'Cette annonce n’est plus en ligne : impossible de la booster.',
   };
   throw new Error(messages[code ?? ''] ?? 'Paiement indisponible pour le moment. Réessayez.');
 }

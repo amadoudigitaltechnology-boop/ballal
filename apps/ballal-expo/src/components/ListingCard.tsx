@@ -32,6 +32,12 @@ export function ListingCard({ item, width, photoHeight }: { item: Listing; width
             <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 10 }}>NEUF</Text>
           </View>
         ) : null}
+        {item.featured && item.status !== 'sold' ? (
+          <View style={{ position: 'absolute', right: 8, top: 8, flexDirection: 'row', alignItems: 'center', backgroundColor: C.accent, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 }}>
+            <Ionicons name="flash" size={10} color="#fff" />
+            <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 10, marginLeft: 2 }}>SPONSORISÉ</Text>
+          </View>
+        ) : null}
       </View>
       <View style={{ padding: 9 }}>
         <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 14, color: C.accent }}>

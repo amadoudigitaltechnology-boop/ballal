@@ -76,7 +76,7 @@ export default function ListingScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 130 }} overScrollMode="never" bounces={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: mine ? 200 : 130 }} overScrollMode="never" bounces={false}>
         <View style={{ height: W * 0.9, backgroundColor: C.field }}>
           <FlatList
             data={photos}
@@ -117,6 +117,12 @@ export default function ListingScreen() {
               </View>
             </View>
             <Text style={[styles.h2, { fontSize: 19, marginTop: 4 }]}>{item.title}</Text>
+            {item.featured ? (
+              <View style={[styles.row, { alignSelf: 'flex-start', marginTop: 6, backgroundColor: '#FFF4EA', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }]}>
+                <Ionicons name="flash" size={12} color={C.accent} />
+                <Text style={{ marginLeft: 4, fontFamily: F.heavy, fontSize: 11, color: C.accent }}>SPONSORISÉ</Text>
+              </View>
+            ) : null}
             <View style={[styles.row, { marginTop: 8, gap: 14, flexWrap: 'wrap' }]}>
               <Meta icon="location-outline" text={item.locationName || 'Conakry'} />
               <Meta icon="pricetag-outline" text={categoryLabel(item.category)} />
@@ -157,9 +163,19 @@ export default function ListingScreen() {
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, paddingBottom: Math.max(insets.bottom, 14), backgroundColor: 'rgba(243,246,253,0.96)' }}>
         {mine ? (
+          <View style={{ gap: 10 }}>
+          {item.status === 'active' ? (
+            <Button
+              label={item.featured ? 'Annonce boostée · prolonger' : 'Booster cette annonce'}
+              icon="rocket"
+              variant="accent"
+              onPress={() => router.push({ pathname: '/boost', params: { listing: item.id } })}
+            />
+          ) : null}
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Button label={item.status === 'sold' ? 'Remettre en vente' : 'Marquer vendu'} icon="checkmark-done" onPress={toggleSold} style={{ flex: 1 }} />
             <Button label="Supprimer" variant="danger" onPress={remove} style={{ flex: 0.6 }} />
+          </View>
           </View>
         ) : (
           <Button label="Contacter le vendeur" icon="chatbubble-ellipses" variant="accent" onPress={contact} loading={busy} />

@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
     return json(503, { error: "payment_not_configured" });
   }
 
-  let input: { verification_id?: string; purpose?: string; days?: number } = {};
+  let input: { verification_id?: string; listing_id?: string; purpose?: string; days?: number } = {};
   try {
     input = (await req.json()) ?? {};
   } catch { /* corps invalide */ }
@@ -51,7 +51,19 @@ Deno.serve(async (req) => {
   let amount: number;
   let description: string;
 
-  if (input.purpose === "boost") {
+  if (input.purpose === "listing_boost") {
+    // Boost d'une annonce du Marketplace : seul son vendeur peut la booster, et elle doit être en ligne.
+    const listingId = input.listing_id;
+    if (!listingId || !/^[0-9a-f-]{36}$/i.test(listingId)) return json(400, { error: "bad_request" });
+    const { data: l } = await supa.from("listings").select("id, seller_id, status, title").eq("id", listingId).maybeSingle();
+    if (!l || l.seller_id !== user.id || l.status !== "active") return json(404, { error: "listing_not_found" });
+    const { data: plans } = await supa.from("app_settings").select("value").eq("key", "listing_boost_plans").maybeSingle();
+    const plan = (Array.isArray(plans?.value) ? plans!.value : []).find((p: { days: number }) => p.days === Number(input.days));
+    if (!plan || !(Number(plan.price_gnf) > 0)) return json(400, { error: "bad_plan" });
+    amount = Number(plan.price_gnf);
+    description = `Boost annonce Ballal ${plan.days} jours`;
+    row = { user_id: user.id, purpose: "listing_boost", listing_id: listingId, boost_days: plan.days, amount_gnf: amount };
+  } else if (input.purpose === "boost") {
     // Sponsorisation : réservée aux pros ; le prix vient de la grille « boost_plans » des réglages.
     const { data: pro } = await supa.from("professional_profiles").select("user_id").eq("user_id", user.id).maybeSingle();
     if (!pro) return json(403, { error: "not_professional" });

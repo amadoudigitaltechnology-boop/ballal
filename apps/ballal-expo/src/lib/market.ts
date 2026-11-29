@@ -31,6 +31,7 @@ export type Listing = {
   status: 'active' | 'sold' | 'removed';
   views: number;
   createdAt: string;
+  featured: boolean;
 };
 
 function toListing(m: Record<string, any>): Listing {
@@ -49,6 +50,7 @@ function toListing(m: Record<string, any>): Listing {
     status: m.status,
     views: Number(m.views ?? 0),
     createdAt: m.created_at,
+    featured: !!m.featured,
   };
 }
 
