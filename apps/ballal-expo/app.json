@@ -47,7 +47,8 @@
         {
           "microphonePermission": "Ballal utilise le micro pour envoyer des messages vocaux."
         }
-      ]
+      ],
+      "./plugins/withFontScaleCap"
     ],
     "scheme": [
       "ballal",

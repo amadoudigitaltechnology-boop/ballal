@@ -60,8 +60,18 @@ export function Pressy({
 }) {
   const s = useState(() => new Animated.Value(1))[0];
   const to = (v: number) => Animated.spring(s, { toValue: v, useNativeDriver: true, speed: 40, bounciness: 6 }).start();
+  // Le placement (position absolue, marges, flex…) va sur la zone tactile : sinon, sur Android,
+  // un bouton flottant est dessiné hors de sa zone et ne réagit pas au toucher.
+  const flat = (StyleSheet.flatten(style) ?? {}) as ViewStyle & Record<string, unknown>;
+  const outer: Record<string, unknown> = {};
+  const inner: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(flat)) {
+    if (/^(position|top|left|right|bottom|zIndex|elevation|alignSelf|flex|flexGrow|flexShrink|flexBasis|margin.*)$/.test(k)) outer[k] = v;
+    else inner[k] = v;
+  }
   return (
     <Pressable
+      style={outer as ViewStyle}
       disabled={disabled}
       onPress={() => {
         Haptics.selectionAsync().catch(() => undefined);
@@ -69,7 +79,7 @@ export function Pressy({
       }}
       onPressIn={() => to(0.94)}
       onPressOut={() => to(1)}>
-      <Animated.View style={[style, { transform: [{ scale: s }] }]}>{children}</Animated.View>
+      <Animated.View style={[inner as ViewStyle, flat.flex != null ? { flex: 1 } : null, { transform: [{ scale: s }] }]}>{children}</Animated.View>
     </Pressable>
   );
 }
