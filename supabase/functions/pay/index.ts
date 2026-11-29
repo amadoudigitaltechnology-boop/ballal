@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
     return json(503, { error: "payment_not_configured" });
   }
 
-  let input: { verification_id?: string; listing_id?: string; purpose?: string; days?: number } = {};
+  let input: { verification_id?: string; listing_id?: string; purpose?: string; days?: number; budget?: number } = {};
   try {
     input = (await req.json()) ?? {};
   } catch { /* corps invalide */ }
@@ -57,12 +57,17 @@ Deno.serve(async (req) => {
     if (!listingId || !/^[0-9a-f-]{36}$/i.test(listingId)) return json(400, { error: "bad_request" });
     const { data: l } = await supa.from("listings").select("id, seller_id, status, title").eq("id", listingId).maybeSingle();
     if (!l || l.seller_id !== user.id || l.status !== "active") return json(404, { error: "listing_not_found" });
-    const { data: plans } = await supa.from("app_settings").select("value").eq("key", "listing_boost_plans").maybeSingle();
-    const plan = (Array.isArray(plans?.value) ? plans!.value : []).find((p: { days: number }) => p.days === Number(input.days));
-    if (!plan || !(Number(plan.price_gnf) > 0)) return json(400, { error: "bad_plan" });
-    amount = Number(plan.price_gnf);
-    description = `Boost annonce Ballal ${plan.days} jours`;
-    row = { user_id: user.id, purpose: "listing_boost", listing_id: listingId, boost_days: plan.days, amount_gnf: amount };
+    // Boost selon le budget : le vendeur choisit son montant, la durée se calcule au tarif journalier du serveur.
+    const { data: pr } = await supa.from("app_settings").select("value").eq("key", "listing_boost_pricing").maybeSingle();
+    const daily = Number(pr?.value?.daily_gnf) || 8571;
+    const min = Number(pr?.value?.min_gnf) || 20000;
+    const max = Number(pr?.value?.max_gnf) || 600000;
+    const budget = Math.round(Number(input.budget ?? (Number(input.days) > 0 ? Number(input.days) * daily : 0)));
+    if (!Number.isFinite(budget) || budget < min || budget > max) return json(400, { error: "bad_budget" });
+    const days = Math.min(90, Math.max(1, Math.floor(budget / daily)));
+    amount = budget;
+    description = `Boost annonce Ballal ${days} jours`;
+    row = { user_id: user.id, purpose: "listing_boost", listing_id: listingId, boost_days: days, amount_gnf: amount };
   } else if (input.purpose === "boost") {
     // Sponsorisation : réservée aux pros ; le prix vient de la grille « boost_plans » des réglages.
     const { data: pro } = await supa.from("professional_profiles").select("user_id").eq("user_id", user.id).maybeSingle();
@@ -132,7 +137,7 @@ Deno.serve(async (req) => {
     await supa.from("payments").update({ redirect_url: redirectUrl, provider_reference: reference, updated_at: new Date().toISOString() }).eq("id", pay.id);
     const environment = String(d?.environment ?? body?.environment ?? "inconnu");
     if (environment !== "live" && environment !== "production") console.warn("BALLAL_PAYMENT_NOT_LIVE geniuspay environment =", environment);
-    return json(200, { payment_id: pay.id, redirect_url: redirectUrl, amount: charged, currency, environment });
+    return json(200, { payment_id: pay.id, redirect_url: redirectUrl, amount: charged, currency, environment, days: row.boost_days ?? null });
   } catch (e) {
     console.error("geniuspay", String(e));
     await supa.from("payments").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", pay.id);

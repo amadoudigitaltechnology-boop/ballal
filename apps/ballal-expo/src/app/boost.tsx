@@ -29,6 +29,10 @@ export default function Boost() {
     return isWelcome || !router.canGoBack() ? router.replace('/') : router.back();
   };
   const [item, setItem] = useState<{ title: string; photo: string | null } | null>(null);
+  // Boost d'annonce selon le budget (comme une publicité) : durée = budget ÷ tarif journalier.
+  const [pricing, setPricing] = useState({ daily: 8571, min: 20000, max: 600000, budgets: [20000, 40000, 60000, 120000, 250000] });
+  const [budget, setBudget] = useState(60000);
+  const days = Math.max(1, Math.floor(budget / pricing.daily));
   const insets = useSafeAreaInsets();
   const { session } = useSession();
   const uid = session?.user.id ?? '';
@@ -41,10 +45,17 @@ export default function Boost() {
   const load = useCallback(async () => {
     if (listing) {
       const [{ data: s }, { data: l }] = await Promise.all([
-        supabase.from('app_settings').select('value').eq('key', 'listing_boost_plans').maybeSingle(),
+        supabase.from('app_settings').select('value').eq('key', 'listing_boost_pricing').maybeSingle(),
         supabase.from('listings').select('title, photos, featured_until').eq('id', listing).maybeSingle(),
       ]);
-      setPlans(Array.isArray(s?.value) ? (s!.value as Plan[]) : []);
+      const v = (s?.value ?? {}) as { daily_gnf?: number; min_gnf?: number; max_gnf?: number; budgets?: number[] };
+      setPricing((cur) => ({
+        daily: Number(v.daily_gnf) || cur.daily,
+        min: Number(v.min_gnf) || cur.min,
+        max: Number(v.max_gnf) || cur.max,
+        budgets: Array.isArray(v.budgets) && v.budgets.length ? v.budgets.map(Number) : cur.budgets,
+      }));
+      setPlans([]);
       setIsPro(true);
       setItem(l ? { title: l.title as string, photo: ((l.photos as string[]) ?? [])[0] ?? null } : null);
       setUntil(l?.featured_until && new Date(l.featured_until) > new Date() ? (l.featured_until as string) : null);
@@ -68,7 +79,7 @@ export default function Boost() {
   const pay = async () => {
     try {
       setBusy('Ouverture du paiement…');
-      const data = await startPayment(isListing ? { purpose: 'listing_boost', listing_id: listing, days: choice } : { purpose: 'boost', days: choice });
+      const data = await startPayment(isListing ? { purpose: 'listing_boost', listing_id: listing, budget } : { purpose: 'boost', days: choice });
       setBusy('Paiement en cours…');
       await WebBrowser.openAuthSessionAsync(data.redirect_url as string, RETURN_URL);
       setBusy('Vérification du paiement…');
@@ -78,7 +89,7 @@ export default function Boost() {
           await load();
           Alert.alert(
             isListing ? 'Annonce boostée' : 'Profil sponsorisé',
-            isListing ? `Votre article est en tête du Marketplace pendant ${choice} jours.` : `Votre profil est en tête des résultats pendant ${choice} jours.`,
+            isListing ? `Votre article est en tête du Marketplace pendant ${days} jours.` : `Votre profil est en tête des résultats pendant ${choice} jours.`,
           );
           if (isWelcome) leave();
           return;
@@ -175,6 +186,50 @@ export default function Boost() {
             </Card>
           </FadeIn>
 
+          {isListing ? (
+            <>
+              <Text style={{ fontFamily: F.bold, color: C.text }}>Choisissez votre budget</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                {pricing.budgets.map((b) => {
+                  const on = b === budget;
+                  return (
+                    <Pressable
+                      key={b}
+                      onPress={() => setBudget(b)}
+                      style={{ flexGrow: 1, minWidth: '30%', backgroundColor: on ? C.accent : '#fff', borderRadius: 16, paddingVertical: 12, paddingHorizontal: 10, borderWidth: 2, borderColor: on ? C.accent : C.border, alignItems: 'center' }}>
+                      <Text style={{ fontFamily: F.displayHeavy, fontSize: 14.5, color: on ? '#fff' : C.text }}>{gnf(b)}</Text>
+                      <Text style={{ fontFamily: F.semibold, fontSize: 11.5, color: on ? 'rgba(255,255,255,0.9)' : C.muted, marginTop: 2 }}>
+                        {Math.max(1, Math.floor(b / pricing.daily))} jours
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Card style={{ padding: 16, alignItems: 'center' }}>
+                <View style={[styles.row, { gap: 18 }]}>
+                  <Pressable
+                    onPress={() => setBudget((v) => Math.max(pricing.min, v - 10000))}
+                    style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.field, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name="remove" size={22} color={C.text} />
+                  </Pressable>
+                  <View style={{ alignItems: 'center', minWidth: 150 }}>
+                    <Text style={{ fontFamily: F.displayHeavy, fontSize: 24, color: C.text }}>{gnf(budget)}</Text>
+                    <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.accent, marginTop: 2 }}>{days} jours de visibilité</Text>
+                  </View>
+                  <Pressable
+                    onPress={() => setBudget((v) => Math.min(pricing.max, v + 10000))}
+                    style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.field, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name="add" size={22} color={C.text} />
+                  </Pressable>
+                </View>
+                <Text style={[styles.muted, { fontSize: 12, marginTop: 10, textAlign: 'center' }]}>
+                  Plus votre budget est élevé, plus votre annonce reste longtemps en tête.
+                </Text>
+              </Card>
+              <Button label={busy || `Booster pour ${gnf(budget)}`} icon="rocket" variant="accent" onPress={pay} loading={!!busy} style={{ marginTop: 6 }} />
+            </>
+          ) : (
+            <>
           <Text style={{ fontFamily: F.bold, color: C.text }}>Choisissez votre durée</Text>
           {plans.map((p, i) => {
             const on = p.days === choice;
@@ -202,6 +257,8 @@ export default function Boost() {
           })}
 
           <Button label={busy || `Payer ${selected ? gnf(selected.price_gnf) : ''}`} icon="lock-closed" variant="accent" onPress={pay} loading={!!busy} style={{ marginTop: 6 }} />
+            </>
+          )}
           <Text style={[styles.muted, { textAlign: 'center', fontSize: 12 }]}>Carte bancaire, ou Wave, Orange Money, MTN selon le pays. Paiement sécurisé par GeniusPay.</Text>
           {isWelcome ? (
             <Pressable onPress={leave} style={{ alignSelf: 'center', paddingVertical: 12, paddingHorizontal: 24 }}>
