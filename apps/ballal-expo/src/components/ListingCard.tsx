@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { timeAgo } from '@/lib/api';
@@ -15,7 +16,7 @@ import { Card, styles } from './ui';
 
 /** Carte d'article : photo carrée, prix en orange, titre, quartier et date. */
 export function ListingCard({ item, width, photoHeight }: { item: Listing; width: number; photoHeight?: number }) {
-  const url = marketPhoto(item.photos[0]);
+  const urls = item.photos.map((p) => marketPhoto(p)).filter((u): u is string => !!u);
   const { session } = useSession();
   const uid = session?.user.id;
   const favs = useFavorites(uid);
@@ -25,8 +26,8 @@ export function ListingCard({ item, width, photoHeight }: { item: Listing; width
   return (
     <Card onPress={() => router.push(`/market/${item.id}`)} style={{ width, padding: 0, overflow: 'hidden' }}>
       <View style={{ height: photoHeight ?? width, backgroundColor: C.field }}>
-        {url ? (
-          <Image source={url} style={{ flex: 1 }} contentFit="cover" transition={250} />
+        {urls.length ? (
+          <CyclingPhoto urls={urls} />
         ) : (
           <LinearGradient colors={['#E8F0FF', '#FFE7D3']} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="image-outline" size={30} color={C.muted} />
@@ -63,7 +64,7 @@ export function ListingCard({ item, width, photoHeight }: { item: Listing; width
           </View>
         ) : null}
       </View>
-      <View style={{ padding: 9 }}>
+      <View style={{ padding: 8 }}>
         <Text numberOfLines={1} style={{ fontFamily: F.semibold, fontSize: 12.5, color: C.text }}>
           {item.title}
         </Text>
@@ -85,7 +86,7 @@ export function ListingCard({ item, width, photoHeight }: { item: Listing; width
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
                 addToCart(item);
               }}
-              style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
+              style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="cart" size={16} color="#fff" />
             </Pressable>
           ) : null}
@@ -98,5 +99,35 @@ export function ListingCard({ item, width, photoHeight }: { item: Listing; width
         </View>
       </View>
     </Card>
+  );
+}
+
+/** Les photos d'un article défilent toutes seules, l'une après l'autre, avec un fondu. */
+function CyclingPhoto({ urls }: { urls: string[] }) {
+  const [i, setI] = useState(0);
+  const n = urls.length;
+  useEffect(() => {
+    if (n < 2) return;
+    // Décalage aléatoire pour que toutes les cartes ne changent pas en même temps.
+    let t: ReturnType<typeof setInterval> | undefined;
+    const start = setTimeout(() => {
+      t = setInterval(() => setI((v) => (v + 1) % n), 2800);
+    }, Math.random() * 1500);
+    return () => {
+      clearTimeout(start);
+      if (t) clearInterval(t);
+    };
+  }, [n]);
+  return (
+    <View style={{ flex: 1 }}>
+      <Image source={urls[i % n]} style={{ flex: 1 }} contentFit="cover" transition={450} />
+      {n > 1 ? (
+        <View style={{ position: 'absolute', bottom: 7, right: 8, flexDirection: 'row', gap: 3 }}>
+          {urls.slice(0, 6).map((_, k) => (
+            <View key={k} style={{ width: k === i % n ? 10 : 5, height: 5, borderRadius: 3, backgroundColor: k === i % n ? '#fff' : 'rgba(255,255,255,0.6)' }} />
+          ))}
+        </View>
+      ) : null}
+    </View>
   );
 }

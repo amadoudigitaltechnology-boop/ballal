@@ -5,7 +5,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Card, FadeIn, styles } from '@/components/ui';
+import { Card, FadeIn, ScreenHeader, styles } from '@/components/ui';
 import { dayLabel } from '@/lib/api';
 import { gnf, marketPhoto } from '@/lib/market';
 import { useSession } from '@/lib/session';
@@ -38,19 +38,14 @@ export default function Orders() {
   const shown = (orders ?? []).filter((o) => (tab === 'open' ? !['delivered', 'cancelled'].includes(o.status) : o.status === tab));
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 12, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: C.border }}>
-        <View style={styles.row}>
-          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/account'))} hitSlop={10} style={{ padding: 6 }}>
-            <Ionicons name="chevron-back" size={26} color={C.text} />
-          </Pressable>
-          <Text style={[styles.h2, { marginLeft: 4 }]}>{seller ? 'Commandes reçues' : 'Mes commandes'}</Text>
-        </View>
-        <View style={[styles.row, { gap: 8, paddingVertical: 12, paddingHorizontal: 4 }]}>
+      <ScreenHeader title={seller ? 'Commandes reçues' : 'Mes commandes'} subtitle={orders ? `${orders.length} commande${orders.length > 1 ? 's' : ''}` : undefined} onBack={() => (router.canGoBack() ? router.back() : router.replace('/account'))} />
+      <View style={{ backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: C.border, paddingHorizontal: 12 }}>
+        <View style={[styles.row, { gap: 8, paddingVertical: 10, paddingHorizontal: 4 }]}>
           {TABS.map((t) => {
             const on = t.key === tab;
             const n = (orders ?? []).filter((o) => (t.key === 'open' ? !['delivered', 'cancelled'].includes(o.status) : o.status === t.key)).length;
             return (
-              <Pressable key={t.key} onPress={() => setTab(t.key)} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: on ? C.accent : C.field }}>
+              <Pressable key={t.key} onPress={() => setTab(t.key)} style={{ flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: 999, backgroundColor: on ? C.accent : C.field }}>
                 <Text style={{ fontFamily: F.bold, fontSize: 13, color: on ? '#fff' : C.text }}>
                   {t.label}
                   {n ? ` (${n})` : ''}
@@ -70,12 +65,12 @@ export default function Orders() {
           </Text>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 30 }}>
+        <ScrollView contentContainerStyle={{ padding: 14, gap: 10, paddingBottom: insets.bottom + 30 }}>
           {shown.map((o, i) => {
             const url = marketPhoto(o.items[0]?.photo);
             return (
               <FadeIn key={o.id} index={i}>
-                <Card style={{ padding: 14 }} onPress={() => router.push(`/order/${o.id}`)}>
+                <Card style={{ padding: 12 }} onPress={() => router.push(`/order/${o.id}`)}>
                   <View style={styles.row}>
                     <Text style={{ flex: 1, fontFamily: F.display, fontSize: 15, color: C.text }}>Commande #{o.code}</Text>
                     <View style={{ backgroundColor: `${STATUS_COLOR[o.status]}18`, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
@@ -83,7 +78,7 @@ export default function Orders() {
                     </View>
                   </View>
                   <View style={[styles.row, { marginTop: 10 }]}>
-                    <View style={{ width: 54, height: 54, borderRadius: 14, backgroundColor: C.field, overflow: 'hidden' }}>
+                    <View style={{ width: 46, height: 46, borderRadius: 12, backgroundColor: C.field, overflow: 'hidden' }}>
                       {url ? <Image source={url} style={{ flex: 1 }} contentFit="cover" /> : null}
                     </View>
                     <View style={{ flex: 1, marginLeft: 12 }}>

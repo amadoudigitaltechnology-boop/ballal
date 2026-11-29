@@ -1,3 +1,4 @@
+import { usd } from './money';
 import * as Crypto from 'expo-crypto';
 
 import { supabase } from './supabase';
@@ -79,16 +80,11 @@ export function marketPhoto(path?: string | null): string | null {
   return supabase.storage.from('market').getPublicUrl(path).data.publicUrl;
 }
 
-/** Prix court pour les petites cartes : 4,5 M GNF. */
-export function gnfShort(n: number): string {
-  if (n >= 1_000_000) return `${(Math.round(n / 100_000) / 10).toLocaleString('fr-FR')} M GNF`;
-  return gnf(n);
-}
-
-/** Prix lisible : 4 500 000 GNF. */
+/** Prix lisible, toujours en dollars US (montant stocké en GNF). */
 export function gnf(n: number): string {
-  return `${Math.round(n).toLocaleString('fr-FR').replace(/ | /g, ' ')} GNF`;
+  return usd(n);
 }
+export const gnfShort = gnf;
 
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_BYTES = 5 * 1024 * 1024;

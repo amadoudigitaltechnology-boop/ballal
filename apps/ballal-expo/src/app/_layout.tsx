@@ -2,10 +2,11 @@ import { useFonts } from 'expo-font';
 import { Stack, useRootNavigationState, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { loadRates } from '@/lib/money';
 import { SessionProvider, useSession } from '@/lib/session';
 import { needsPassword } from '@/lib/supabase';
 import { C, fontAssets } from '@/lib/theme';
@@ -63,6 +64,7 @@ function Guard() {
       <Stack.Screen name="legal" options={{ animation: 'slide_from_bottom' }} />
       <Stack.Screen name="assistant" options={{ animation: 'slide_from_bottom' }} />
       <Stack.Screen name="boost" options={{ animation: 'fade_from_bottom' }} />
+      <Stack.Screen name="admin" options={{ animation: 'fade_from_bottom' }} />
       <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right', contentStyle: { backgroundColor: '#EEF3FC' } }} />
     </Stack>
   );
@@ -70,7 +72,16 @@ function Guard() {
 
 export default function RootLayout() {
   const [loaded, fontError] = useFonts(fontAssets);
-  const ok = loaded || !!fontError;
+  const [rates, setRates] = useState(false);
+  useEffect(() => {
+    // Taux du dollar chargé avant l'affichage (au plus 2,5 s d'attente).
+    const t = setTimeout(() => setRates(true), 2500);
+    loadRates()
+      .catch(() => undefined)
+      .finally(() => setRates(true));
+    return () => clearTimeout(t);
+  }, []);
+  const ok = (loaded || !!fontError) && rates;
   useEffect(() => {
     if (ok) SplashScreen.hide();
   }, [ok]);

@@ -1,0 +1,258 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { FadeIn, ScreenHeader, styles } from '@/components/ui';
+import { dayLabel } from '@/lib/api';
+import { flag } from '@/lib/geo';
+import { gnfPerUsd, loadRates, usd } from '@/lib/money';
+import { friendlyError, supabase } from '@/lib/supabase';
+import { C, F } from '@/lib/theme';
+
+type Dash = {
+  users: number;
+  users_7d: number;
+  users_today: number;
+  clients: number;
+  sellers: number;
+  pros_published: number;
+  verified: number;
+  listings_active: number;
+  listings_boosted: number;
+  pros_sponsored: number;
+  orders: number;
+  orders_pending: number;
+  orders_delivered: number;
+  orders_cancelled: number;
+  sales_gnf: number;
+  income_gnf: number;
+  income_month_gnf: number;
+  payments_ok: number;
+  recommendations_7d: number;
+  countries: { code: string; n: number }[];
+  top_sellers: { id: string; name: string | null; orders: number; sales: number }[];
+  recent_users: { id: string; name: string | null; country: string | null; city: string | null; district: string | null; created_at: string; pro: boolean; verified: boolean }[];
+  recent_payments: { id: string; name: string | null; purpose: string; status: string; amount_gnf: number; created_at: string }[];
+};
+
+const PURPOSE: Record<string, string> = { boost: 'Sponsorisation', listing_boost: 'Boost d’article', verification: 'Badge vérifié' };
+const PAY_COLOR: Record<string, string> = { success: C.success, pending: '#F59E0B', failed: C.danger };
+
+/** Tableau de bord de l'administrateur : utilisateurs, ventes, revenus, boosts, vérifications, recommandations. */
+export default function Admin() {
+  const insets = useSafeAreaInsets();
+  const [d, setD] = useState<Dash | null>(null);
+  const [err, setErr] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+  const [tab, setTab] = useState<'users' | 'payments' | 'sellers'>('users');
+  const [rate, setRate] = useState(String(gnfPerUsd()));
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.rpc('admin_dashboard');
+    if (error) setErr(friendlyError(error));
+    else setD(data as Dash);
+  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  const saveRate = async () => {
+    const v = Number(rate.replace(/\s/g, '').replace(',', '.'));
+    if (!(v >= 1000 && v <= 100000)) return Alert.alert('Taux', 'Indiquez un taux entre 1 000 et 100 000 GNF pour 1 $.');
+    const { error } = await supabase.rpc('admin_set_setting', { p_key: 'gnf_per_usd', p_value: v });
+    if (error) return Alert.alert('Bitiki', friendlyError(error));
+    await loadRates();
+    Alert.alert('Taux enregistré', `1 $ = ${v.toLocaleString('fr-FR')} GNF`);
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <ScreenHeader title="Tableau de bord" subtitle="Administration Bitiki" />
+      {!d ? (
+        err ? (
+          <Text style={[styles.muted, { textAlign: 'center', marginTop: 40, paddingHorizontal: 30 }]}>{err}</Text>
+        ) : (
+          <ActivityIndicator color={C.primary} style={{ marginTop: 40 }} />
+        )
+      ) : (
+        <ScrollView
+          contentContainerStyle={{ padding: 14, gap: 12, paddingBottom: insets.bottom + 30 }}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={async () => {
+                setRefreshing(true);
+                await load();
+                setRefreshing(false);
+              }}
+            />
+          }>
+          <FadeIn style={{ flexDirection: 'row', gap: 10 }}>
+            <Big label="Revenus Bitiki" value={usd(d.income_gnf)} sub={`Ce mois : ${usd(d.income_month_gnf)}`} color={C.success} icon="wallet" />
+            <Big label="Ventes livrées" value={usd(d.sales_gnf)} sub={`${d.orders_delivered} commande(s)`} color={C.accent} icon="bag-check" />
+          </FadeIn>
+
+          <Group title="Utilisateurs">
+            <Stat n={d.users} l="Inscrits" />
+            <Stat n={d.users_today} l="Aujourd’hui" />
+            <Stat n={d.users_7d} l="7 jours" />
+            <Stat n={d.clients} l="Clients" />
+            <Stat n={d.sellers} l="Vendeurs / pros" />
+            <Stat n={d.pros_published} l="Pros visibles" />
+          </Group>
+
+          <Group title="Commandes">
+            <Stat n={d.orders} l="Total" />
+            <Stat n={d.orders_pending} l="En cours" />
+            <Stat n={d.orders_delivered} l="Livrées" />
+            <Stat n={d.orders_cancelled} l="Annulées" />
+            <Stat n={d.listings_active} l="Articles en ligne" />
+            <Stat n={d.payments_ok} l="Paiements réussis" />
+          </Group>
+
+          <Group title="Boosts, badges et recommandations">
+            <Stat n={d.listings_boosted} l="Articles boostés" />
+            <Stat n={d.pros_sponsored} l="Pros sponsorisés" />
+            <Stat n={d.verified} l="Profils vérifiés" />
+            <Stat n={d.recommendations_7d} l="Recommandations 7 j" />
+          </Group>
+
+          {d.countries.length ? (
+            <View style={box}>
+              <Text style={title}>Pays des utilisateurs</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+                {d.countries.map((c) => (
+                  <View key={c.code} style={[styles.row, { backgroundColor: C.field, borderRadius: 999, paddingHorizontal: 10, height: 30 }]}>
+                    <Text style={{ fontSize: 15 }}>{flag(c.code)}</Text>
+                    <Text style={{ marginLeft: 6, fontFamily: F.bold, fontSize: 12.5, color: C.text }}>{c.n}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          ) : null}
+
+          <View style={box}>
+            <Text style={title}>Taux du dollar</Text>
+            <Text style={[styles.muted, { fontSize: 12, marginTop: 2 }]}>Tous les prix de l’application sont affichés en dollars avec ce taux.</Text>
+            <View style={[styles.row, { marginTop: 10, gap: 8 }]}>
+              <Text style={{ fontFamily: F.bold, color: C.text }}>1 $ =</Text>
+              <TextInput value={rate} onChangeText={setRate} keyboardType="decimal-pad" style={{ flex: 1, height: 40, borderRadius: 12, backgroundColor: C.field, paddingHorizontal: 12, fontFamily: F.bold, fontSize: 15, color: C.text }} />
+              <Text style={{ fontFamily: F.bold, color: C.text }}>GNF</Text>
+              <Pressable onPress={saveRate} style={{ height: 40, paddingHorizontal: 14, borderRadius: 12, backgroundColor: C.primary, justifyContent: 'center' }}>
+                <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 13 }}>Enregistrer</Text>
+              </Pressable>
+            </View>
+          </View>
+
+          <View style={[styles.row, { backgroundColor: '#E6ECF8', borderRadius: 999, padding: 3 }]}>
+            {([
+              ['users', 'Utilisateurs'],
+              ['payments', 'Paiements'],
+              ['sellers', 'Vendeurs'],
+            ] as const).map(([k, l]) => (
+              <Pressable key={k} onPress={() => setTab(k)} style={{ flex: 1, height: 32, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: tab === k ? '#fff' : 'transparent' }}>
+                <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: tab === k ? C.text : C.muted }}>{l}</Text>
+              </Pressable>
+            ))}
+          </View>
+
+          <View style={[box, { padding: 0, overflow: 'hidden' }]}>
+            {tab === 'users'
+              ? d.recent_users.map((u, i) => (
+                  <Line key={u.id} first={!i}>
+                    <Text style={{ fontSize: 18, width: 28 }}>{u.country ? flag(u.country) : ''}</Text>
+                    <View style={{ flex: 1 }}>
+                      <View style={styles.row}>
+                        <Text numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 13.5, color: C.text, flexShrink: 1 }}>{u.name || 'Sans nom'}</Text>
+                        {u.verified ? <Ionicons name="checkmark-circle" size={14} color={C.primary} style={{ marginLeft: 4 }} /> : null}
+                      </View>
+                      <Text numberOfLines={1} style={[styles.muted, { fontSize: 11.5 }]}>
+                        {[u.district, u.city].filter(Boolean).join(', ') || '—'} · {dayLabel(u.created_at)}
+                      </Text>
+                    </View>
+                    <Chip text={u.pro ? 'Pro' : 'Client'} color={u.pro ? C.accent : C.primary} />
+                  </Line>
+                ))
+              : tab === 'payments'
+                ? d.recent_payments.length
+                  ? d.recent_payments.map((p, i) => (
+                      <Line key={p.id} first={!i}>
+                        <View style={{ flex: 1 }}>
+                          <Text numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 13.5, color: C.text }}>{p.name || '—'}</Text>
+                          <Text numberOfLines={1} style={[styles.muted, { fontSize: 11.5 }]}>{PURPOSE[p.purpose] ?? p.purpose} · {dayLabel(p.created_at)}</Text>
+                        </View>
+                        <View style={{ alignItems: 'flex-end' }}>
+                          <Text style={{ fontFamily: F.display, fontSize: 13.5, color: C.text }}>{usd(p.amount_gnf)}</Text>
+                          <Text style={{ fontFamily: F.bold, fontSize: 11, color: PAY_COLOR[p.status] ?? C.muted }}>{p.status === 'success' ? 'Payé' : p.status === 'pending' ? 'En attente' : 'Échoué'}</Text>
+                        </View>
+                      </Line>
+                    ))
+                  : <Text style={[styles.muted, { padding: 14 }]}>Aucun paiement.</Text>
+                : d.top_sellers.length
+                  ? d.top_sellers.map((s, i) => (
+                      <Line key={s.id} first={!i}>
+                        <Text style={{ width: 24, fontFamily: F.heavy, color: i < 3 ? C.accent : C.muted }}>{i + 1}</Text>
+                        <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.bold, fontSize: 13.5, color: C.text }}>{s.name || '—'}</Text>
+                        <View style={{ alignItems: 'flex-end' }}>
+                          <Text style={{ fontFamily: F.display, fontSize: 13.5, color: C.success }}>{usd(s.sales)}</Text>
+                          <Text style={[styles.muted, { fontSize: 11 }]}>{s.orders} commande(s)</Text>
+                        </View>
+                      </Line>
+                    ))
+                  : <Text style={[styles.muted, { padding: 14 }]}>Aucune vente pour le moment.</Text>}
+          </View>
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+const box = { backgroundColor: '#fff', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: C.border };
+const title = { fontFamily: F.display, fontSize: 14.5, color: C.text };
+
+function Big({ label, value, sub, color, icon }: { label: string; value: string; sub: string; color: string; icon: keyof typeof Ionicons.glyphMap }) {
+  return (
+    <View style={[box, { flex: 1 }]}>
+      <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: `${color}18`, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={17} color={color} />
+      </View>
+      <Text style={[styles.muted, { fontSize: 12, marginTop: 8 }]}>{label}</Text>
+      <Text numberOfLines={1} style={{ fontFamily: F.displayHeavy, fontSize: 19, color: C.text }}>{value}</Text>
+      <Text numberOfLines={1} style={{ fontFamily: F.semibold, fontSize: 11.5, color }}>{sub}</Text>
+    </View>
+  );
+}
+
+function Group({ title: t, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View style={box}>
+      <Text style={title}>{t}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>{children}</View>
+    </View>
+  );
+}
+
+function Stat({ n, l }: { n: number; l: string }) {
+  return (
+    <View style={{ width: '33.33%', paddingVertical: 8 }}>
+      <Text style={{ fontFamily: F.displayHeavy, fontSize: 18, color: C.text }}>{Number(n).toLocaleString('fr-FR')}</Text>
+      <Text numberOfLines={1} style={[styles.muted, { fontSize: 11.5 }]}>{l}</Text>
+    </View>
+  );
+}
+
+function Line({ children, first }: { children: React.ReactNode; first: boolean }) {
+  return <View style={[styles.row, { paddingHorizontal: 12, paddingVertical: 10, gap: 8, borderTopWidth: first ? 0 : 1, borderTopColor: C.border }]}>{children}</View>;
+}
+
+function Chip({ text, color }: { text: string; color: string }) {
+  return (
+    <View style={{ backgroundColor: `${color}18`, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
+      <Text style={{ fontFamily: F.heavy, fontSize: 11, color }}>{text}</Text>
+    </View>
+  );
+}

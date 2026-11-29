@@ -2,17 +2,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Dimensions, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ListingCard } from '@/components/ListingCard';
-import { Button, FadeIn, styles } from '@/components/ui';
+import { Button, FadeIn, ScreenHeader, styles } from '@/components/ui';
 import type { Listing } from '@/lib/market';
 import { useSession } from '@/lib/session';
 import { useFavorites } from '@/lib/shop';
 import { supabase } from '@/lib/supabase';
 import { C } from '@/lib/theme';
 
-const COL = (Dimensions.get('window').width - 16 * 2 - 12) / 2;
+const COL = (Dimensions.get('window').width - 16 * 2 - 10) / 2;
 
 /** Mes favoris : les articles mis de côté avec le cœur. */
 export default function Favorites() {
@@ -59,15 +58,13 @@ export default function Favorites() {
 
   const shown = (items ?? []).filter((l) => favs.has(l.id));
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
-      <View style={[styles.row, { paddingHorizontal: 20, height: 56 }]}>
-        <Text style={[styles.h1, { flex: 1, fontSize: 26 }]}>Mes favoris</Text>
-      </View>
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <ScreenHeader title="Mes favoris" subtitle={shown.length ? `${shown.length} article${shown.length > 1 ? 's' : ''} mis de côté` : undefined} />
       {items === null ? (
         <ActivityIndicator color={C.primary} style={{ marginTop: 40 }} />
       ) : !shown.length ? (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30, paddingBottom: 120 }}>
-          <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: '#FFE4E6', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30, paddingBottom: 80 }}>
+          <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: '#FFE4E6', alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="heart-outline" size={46} color="#F43F5E" />
           </View>
           <Text style={[styles.h2, { marginTop: 14 }]}>Aucun favori pour l’instant</Text>
@@ -75,7 +72,7 @@ export default function Favorites() {
           <Button label="Parcourir les articles" icon="storefront" onPress={() => router.push('/market')} style={{ marginTop: 18, alignSelf: 'stretch' }} />
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120, flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {shown.map((l, i) => (
             <FadeIn key={l.id} index={i % 6}>
               <ListingCard item={l} width={COL} />
@@ -83,6 +80,6 @@ export default function Favorites() {
           ))}
         </ScrollView>
       )}
-    </SafeAreaView>
+    </View>
   );
 }

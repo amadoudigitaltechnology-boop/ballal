@@ -44,7 +44,7 @@ export const FAQ: Faq[] = [
   {
     id: 'pay',
     q: 'Quels moyens de paiement ?',
-    a: 'Les paiements passent par GeniusPay et sont facturés en FCFA : carte bancaire partout, et selon le pays Wave, Orange Money ou MTN (Sénégal, Côte d’Ivoire, Bénin, Cameroun, RD Congo, Congo, Gabon, Sierra Leone). En Guinée, le paiement se fait par carte. Bitiki ne voit jamais vos codes secrets.',
+    a: 'Les prix sont affichés en dollars. Les commandes se paient à la livraison ; les services Bitiki (boost, badge) passent par GeniusPay, convertis en monnaie locale : carte bancaire partout, et selon le pays Wave, Orange Money ou MTN (Sénégal, Côte d’Ivoire, Bénin, Cameroun, RD Congo, Congo, Gabon, Sierra Leone). En Guinée, le paiement se fait par carte. Bitiki ne voit jamais vos codes secrets.',
     tags: ['payer', 'paiement', 'orange', 'money', 'mtn', 'momo', 'wave', 'carte', 'prix', 'tarif', 'combien', 'coût', 'frais'],
   },
   {

@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, FadeIn, Input, styles } from '@/components/ui';
-import { CITIES, flag } from '@/lib/geo';
+import { flag } from '@/lib/geo';
 import { useSession } from '@/lib/session';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
@@ -114,7 +114,7 @@ export default function Setup() {
           <FadeIn key="s1" style={{ gap: 12 }}>
             <View>
               <Text style={[styles.h1, { fontSize: 28 }]}>Bienvenue sur Bitiki</Text>
-              <Text style={[styles.muted, { marginTop: 6 }]}>Quelques infos pour vous montrer les pros près de chez vous.</Text>
+              <Text style={[styles.muted, { marginTop: 6 }]}>Quelques infos pour vous montrer les produits et les pros près de chez vous.</Text>
             </View>
             <Text style={{ fontFamily: F.bold, marginTop: 4 }}>Nom complet</Text>
             <Input icon="person-outline" placeholder="Ex. : Mamadou Diallo" value={name} onChangeText={setName} autoCapitalize="words" />
@@ -132,23 +132,10 @@ export default function Setup() {
             </Pressable>
             {country ? (
               <FadeIn style={{ gap: 10 }}>
-                <Text style={{ fontFamily: F.bold, marginTop: 4 }}>Ville</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                  {(CITIES[country] ?? []).map((v) => {
-                    const on = city === v;
-                    return (
-                      <Pressable
-                        key={v}
-                        onPress={() => setCity(v)}
-                        style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, backgroundColor: on ? C.primary : C.field }}>
-                        <Text style={{ fontFamily: F.bold, fontSize: 13, color: on ? '#fff' : C.text }}>{v}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-                <Input icon="business-outline" placeholder="Ou tapez votre ville" value={city} onChangeText={setCity} autoCapitalize="words" />
-                <Text style={{ fontFamily: F.bold, marginTop: 4 }}>Quartier</Text>
-                <Input icon="location-outline" placeholder="Ex. : Kipé, Ratoma" value={district} onChangeText={setDistrict} autoCapitalize="words" />
+                <Text style={{ fontFamily: F.bold, marginTop: 4 }}>Mentionnez votre ville</Text>
+                <Input icon="business-outline" placeholder="Votre ville" value={city} onChangeText={setCity} autoCapitalize="words" />
+                <Text style={{ fontFamily: F.bold, marginTop: 4 }}>Mentionnez votre quartier</Text>
+                <Input icon="location-outline" placeholder="Votre quartier" value={district} onChangeText={setDistrict} autoCapitalize="words" />
               </FadeIn>
             ) : null}
             <Button label="Continuer" icon="arrow-forward" onPress={() => step1Ok && setStep(2)} style={{ marginTop: 8, opacity: step1Ok ? 1 : 0.5 }} />
@@ -159,8 +146,8 @@ export default function Setup() {
               <Text style={[styles.h1, { fontSize: 28 }]}>Vous êtes…</Text>
               <Text style={[styles.muted, { marginTop: 6 }]}>Vous pourrez changer plus tard.</Text>
             </View>
-            <RoleCard role={role} setRole={setRole} value="client" icon="search" title="Client" text="Je cherche des professionnels" />
-            <RoleCard role={role} setRole={setRole} value="professional" icon="construct" title="Professionnel" text="Je propose mes services et je vends sur le Marketplace" />
+            <RoleCard role={role} setRole={setRole} value="client" icon="bag-handle" title="Je suis client" text="J’achète des produits et je trouve des professionnels" />
+            <RoleCard role={role} setRole={setRole} value="professional" icon="storefront" title="Je suis vendeur ou professionnel" text="Je vends mes produits ou je propose mes services" />
             <Button label="Continuer" icon="arrow-forward" onPress={() => step2Ok && setStep(3)} style={{ marginTop: 8, opacity: step2Ok ? 1 : 0.5 }} />
           </FadeIn>
         ) : (

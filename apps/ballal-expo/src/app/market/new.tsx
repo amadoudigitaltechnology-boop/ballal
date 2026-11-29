@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, FadeIn, Pressy, styles, tap } from '@/components/ui';
 import { MARKET_CATEGORIES, createListing, gnf, uploadMarketPhoto } from '@/lib/market';
+import { usdToGnf } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import { friendlyError } from '@/lib/supabase';
 import { C, F, shadow } from '@/lib/theme';
@@ -73,8 +74,9 @@ export default function NewListing() {
     setPhotos((prev) => [...prev.filter((p) => p.uri === uri), ...prev.filter((p) => p.uri !== uri)]);
   };
 
-  const amount = Number(price.replace(/\D/g, '') || 0);
-  const oldAmount = Number(oldPrice.replace(/\D/g, '') || 0);
+  const dollars = (t: string) => Math.max(0, Number(t.replace(',', '.').replace(/[^0-9.]/g, '')) || 0);
+  const amount = usdToGnf(dollars(price));
+  const oldAmount = usdToGnf(dollars(oldPrice));
   const checks = [photos.length > 0, title.trim().length >= 3, amount > 0, !!category, description.trim().length >= 10];
   const progress = checks.filter(Boolean).length / checks.length;
 
@@ -82,7 +84,7 @@ export default function NewListing() {
     if (!session) return;
     if (photos.length === 0) return Alert.alert('Photos', 'Ajoutez au moins une photo de l’article.');
     if (title.trim().length < 3) return Alert.alert('Titre', 'Donnez un titre à votre article (3 caractères minimum).');
-    if (!amount) return Alert.alert('Prix', 'Indiquez le prix en GNF.');
+    if (!amount) return Alert.alert('Prix', 'Indiquez le prix en dollars.');
     if (!category) return Alert.alert('Catégorie', 'Choisissez une catégorie.');
     setBusy(true);
     try {
@@ -192,27 +194,27 @@ export default function NewListing() {
             <FieldLabel text="Prix" />
             <View style={[styles.row, { backgroundColor: C.field, borderRadius: 16, height: 58, paddingHorizontal: 16 }]}>
               <TextInput
-                value={price ? amount.toLocaleString('fr-FR').replace(/\s/g, ' ') : ''}
+                value={price}
                 onChangeText={setPrice}
                 placeholder="0"
                 placeholderTextColor="#94A3B8"
-                keyboardType="number-pad"
+                keyboardType="decimal-pad"
                 maxLength={18}
                 style={{ flex: 1, minWidth: 0, fontFamily: F.displayHeavy, fontSize: 24, color: C.text }}
               />
               <View style={{ backgroundColor: '#FFEDD5', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 }}>
-                <Text style={{ fontFamily: F.heavy, color: C.accent, fontSize: 13 }}>GNF</Text>
+                <Text style={{ fontFamily: F.heavy, color: C.accent, fontSize: 13 }}>USD $</Text>
               </View>
             </View>
             {amount ? <Text style={{ fontFamily: F.semibold, color: C.muted, fontSize: 12.5, marginTop: 6, marginLeft: 4 }}>Affiché : {gnf(amount)}</Text> : null}
             <FieldLabel text="Ancien prix (facultatif, pour afficher une promo)" />
             <View style={[styles.row, { backgroundColor: C.field, borderRadius: 16, height: 50, paddingHorizontal: 16 }]}>
               <TextInput
-                value={oldPrice ? oldAmount.toLocaleString('fr-FR').replace(/\s/g, ' ') : ''}
+                value={oldPrice}
                 onChangeText={setOldPrice}
-                placeholder="Ex. 230 000"
+                placeholder="Ex. 30"
                 placeholderTextColor="#94A3B8"
-                keyboardType="number-pad"
+                keyboardType="decimal-pad"
                 maxLength={18}
                 style={{ flex: 1, minWidth: 0, fontFamily: F.bold, fontSize: 17, color: C.text, textDecorationLine: oldAmount ? 'line-through' : 'none' }}
               />

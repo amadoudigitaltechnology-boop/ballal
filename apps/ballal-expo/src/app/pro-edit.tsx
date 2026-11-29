@@ -1,0 +1,332 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Crypto from 'expo-crypto';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { ProPhoto } from '@/components/ProTile';
+import { Button, FadeIn, ScreenHeader, styles } from '@/components/ui';
+import { categoryIcon, families, type Category } from '@/lib/api';
+import { useSession } from '@/lib/session';
+import { friendlyError, publicUrl, supabase } from '@/lib/supabase';
+import { C, F } from '@/lib/theme';
+
+const AVAIL = [
+  { key: 'available', label: 'Disponible', color: C.success },
+  { key: 'by_appointment', label: 'Sur rendez-vous', color: C.primary },
+  { key: 'busy', label: 'Occupé', color: '#F59E0B' },
+  { key: 'unavailable', label: 'Indisponible', color: C.muted },
+] as const;
+const MAX_PHOTOS = 8;
+const MAX_BYTES = 5 * 1024 * 1024;
+
+type Shot = { id?: string; path?: string; uri?: string; mime?: string | null };
+
+async function upload(uid: string, uri: string, mime?: string | null) {
+  const type = mime === 'image/png' || mime === 'image/webp' ? mime : 'image/jpeg';
+  const body = await (await fetch(uri)).arrayBuffer();
+  if (body.byteLength > MAX_BYTES) throw new Error('photo_too_big');
+  const path = `${uid}/${Crypto.randomUUID()}.${type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg'}`;
+  const { error } = await supabase.storage.from('pro-media').upload(path, body, { contentType: type, upsert: false });
+  if (error) throw error;
+  return path;
+}
+
+/** Mon profil professionnel : métier, présentation, photos de réalisations, contacts — visible dans l'onglet « Pros ». */
+export default function ProEdit() {
+  const insets = useSafeAreaInsets();
+  const { session, profile } = useSession();
+  const uid = session?.user.id ?? '';
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [cats, setCats] = useState<Category[]>([]);
+  const [name, setName] = useState('');
+  const [headline, setHeadline] = useState('');
+  const [about, setAbout] = useState('');
+  const [years, setYears] = useState('');
+  const [price, setPrice] = useState('');
+  const [avail, setAvail] = useState<string>('available');
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [phone, setPhone] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
+  const [showPhone, setShowPhone] = useState(true);
+  const [published, setPublished] = useState(true);
+  const [logo, setLogo] = useState<Shot | null>(null);
+  const [shots, setShots] = useState<Shot[]>([]);
+  const [removed, setRemoved] = useState<Shot[]>([]);
+
+  useEffect(() => {
+    if (!uid) return;
+    (async () => {
+      const [c, { data: p }, { data: pc }, { data: ct }, { data: pf }] = await Promise.all([
+        families().catch(() => [] as Category[]),
+        supabase.from('professional_profiles').select('display_name, headline, description, experience_years, price_hint, availability, is_published, logo_path').eq('user_id', uid).maybeSingle(),
+        supabase.from('professional_categories').select('category_id, is_primary').eq('professional_id', uid),
+        supabase.from('professional_contacts').select('phone, whatsapp, show_phone').eq('user_id', uid).maybeSingle(),
+        supabase.from('portfolio_items').select('id, storage_path').eq('professional_id', uid).order('created_at'),
+      ]);
+      setCats(c);
+      setName(p?.display_name || profile?.fullName || '');
+      setHeadline(p?.headline ?? '');
+      setAbout(p?.description ?? '');
+      setYears(p?.experience_years ? String(p.experience_years) : '');
+      setPrice(p?.price_hint ?? '');
+      setAvail(p?.availability ?? 'available');
+      setPublished(p ? !!p.is_published : true);
+      setLogo(p?.logo_path ? { path: p.logo_path } : null);
+      setChosen(((pc ?? []) as { category_id: string; is_primary: boolean }[]).sort((a, b) => Number(b.is_primary) - Number(a.is_primary)).map((x) => x.category_id));
+      setPhone(ct?.phone ?? '');
+      setWhatsapp(ct?.whatsapp ?? '');
+      setShowPhone(ct ? !!ct.show_phone : true);
+      setShots(((pf ?? []) as { id: string; storage_path: string }[]).map((x) => ({ id: x.id, path: x.storage_path })));
+      setLoading(false);
+    })().catch(() => setLoading(false));
+  }, [uid, profile?.fullName]);
+
+  const pick = async (multiple: boolean) => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert('Photos', 'Autorisez l’accès à vos photos.');
+      return [];
+    }
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: multiple,
+      selectionLimit: multiple ? Math.max(1, MAX_PHOTOS - shots.length) : 1,
+      allowsEditing: !multiple,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+    return res.canceled ? [] : res.assets;
+  };
+
+  const toggleCat = (id: string) =>
+    setChosen((v) => (v.includes(id) ? v.filter((x) => x !== id) : v.length >= 3 ? (Alert.alert('Métiers', '3 métiers maximum.'), v) : [...v, id]));
+
+  const save = async () => {
+    if (name.trim().length < 2) return Alert.alert('Profil', 'Indiquez votre nom ou celui de votre entreprise.');
+    if (!chosen.length) return Alert.alert('Profil', 'Choisissez au moins un métier.');
+    setBusy(true);
+    try {
+      let logoPath = logo?.path ?? null;
+      if (logo?.uri) logoPath = await upload(uid, logo.uri, logo.mime);
+      const row = {
+        user_id: uid,
+        display_name: name.trim(),
+        headline: headline.trim().slice(0, 80),
+        description: about.trim().slice(0, 1500) || null,
+        experience_years: Math.min(60, Number(years.replace(/\D/g, '')) || 0) || null,
+        price_hint: price.trim().slice(0, 60) || null,
+        availability: avail,
+        logo_path: logoPath,
+      };
+      const { error: e0 } = await supabase.from('professional_profiles').upsert(row, { onConflict: 'user_id' });
+      if (e0) throw e0;
+      await supabase.from('professional_categories').delete().eq('professional_id', uid);
+      const { error: e1 } = await supabase
+        .from('professional_categories')
+        .insert(chosen.map((id, i) => ({ professional_id: uid, category_id: id, is_primary: i === 0 })));
+      if (e1) throw e1;
+      const { error: e2 } = await supabase
+        .from('professional_contacts')
+        .upsert({ user_id: uid, phone: phone.trim() || null, whatsapp: whatsapp.trim() || null, show_phone: showPhone, show_whatsapp: !!whatsapp.trim() }, { onConflict: 'user_id' });
+      if (e2) throw e2;
+      for (const r of removed) {
+        if (r.id) await supabase.from('portfolio_items').delete().eq('id', r.id);
+        if (r.path) await supabase.storage.from('pro-media').remove([r.path]);
+      }
+      for (const s of shots.filter((x) => x.uri)) {
+        const path = await upload(uid, s.uri!, s.mime);
+        await supabase.from('portfolio_items').insert({ professional_id: uid, storage_path: path, media_type: 'image', title: headline.trim() || null });
+      }
+      // Publication en dernier : les métiers mettent à jour la recherche.
+      const { error: e3 } = await supabase.from('professional_profiles').update({ is_published: published }).eq('user_id', uid);
+      if (e3) throw e3;
+      Alert.alert('Profil enregistré', published ? 'Votre profil est visible dans l’onglet « Pros ».' : 'Votre profil est enregistré mais masqué.', [
+        { text: 'OK', onPress: () => (router.canGoBack() ? router.back() : router.replace('/pros')) },
+      ]);
+    } catch (e) {
+      Alert.alert('Bitiki', String((e as Error)?.message) === 'photo_too_big' ? 'Une photo dépasse 5 Mo.' : friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (loading)
+    return (
+      <View style={{ flex: 1, backgroundColor: C.bg }}>
+        <ScreenHeader title="Mon profil professionnel" />
+        <ActivityIndicator color={C.primary} style={{ marginTop: 40 }} />
+      </View>
+    );
+
+  const logoUri = logo?.uri ?? publicUrl('pro-media', logo?.path);
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <ScreenHeader title="Mon profil professionnel" subtitle="Visible par les clients dans « Pros »" />
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
+        <FadeIn>
+          <Box>
+            <View style={styles.row}>
+              <Pressable
+                onPress={async () => {
+                  const [a] = await pick(false);
+                  if (a) setLogo({ uri: a.uri, mime: a.mimeType });
+                }}>
+                {logoUri ? (
+                  <Image source={logoUri} style={{ width: 72, height: 72, borderRadius: 36 }} contentFit="cover" />
+                ) : (
+                  <ProPhoto path={null} name={name || 'Pro'} size={72} radius={36} />
+                )}
+                <View style={{ position: 'absolute', right: -2, bottom: -2, width: 26, height: 26, borderRadius: 13, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' }}>
+                  <Ionicons name="camera" size={13} color="#fff" />
+                </View>
+              </Pressable>
+              <View style={{ flex: 1, marginLeft: 14 }}>
+                <Label text="Nom affiché" />
+                <Field value={name} onChangeText={setName} placeholder="Ex. Diallo Plomberie" maxLength={60} />
+              </View>
+            </View>
+            <View style={[styles.row, { marginTop: 12, justifyContent: 'space-between' }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: F.bold, fontSize: 13.5, color: C.text }}>Visible dans « Pros »</Text>
+                <Text style={[styles.muted, { fontSize: 12 }]}>Les clients peuvent vous trouver et vous contacter</Text>
+              </View>
+              <Switch value={published} onValueChange={setPublished} trackColor={{ true: C.primary, false: C.border }} thumbColor="#fff" />
+            </View>
+          </Box>
+        </FadeIn>
+
+        <FadeIn index={1}>
+          <Box>
+            <Label text="Votre métier (jusqu’à 3)" />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
+              {cats.map((c) => {
+                const on = chosen.includes(c.id);
+                return (
+                  <Pressable
+                    key={c.id}
+                    onPress={() => toggleCat(c.id)}
+                    style={[styles.row, { paddingHorizontal: 10, height: 32, borderRadius: 999, backgroundColor: on ? C.primary : C.field }]}>
+                    <Ionicons name={categoryIcon(c.icon) as keyof typeof Ionicons.glyphMap} size={13} color={on ? '#fff' : C.muted} />
+                    <Text style={{ marginLeft: 5, fontFamily: F.bold, fontSize: 12, color: on ? '#fff' : C.text }}>{c.name}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Label text="Titre" />
+            <Field value={headline} onChangeText={setHeadline} placeholder="Ex. Plombier depuis 10 ans, dépannage rapide" maxLength={80} />
+            <Label text="Présentation" />
+            <Field value={about} onChangeText={setAbout} placeholder="Vos services, votre zone, vos horaires…" multiline maxLength={1500} />
+            <View style={[styles.row, { gap: 10 }]}>
+              <View style={{ flex: 1 }}>
+                <Label text="Années d’expérience" />
+                <Field value={years} onChangeText={setYears} placeholder="Ex. 5" keyboardType="number-pad" maxLength={2} />
+              </View>
+              <View style={{ flex: 1.4 }}>
+                <Label text="Tarif indicatif" />
+                <Field value={price} onChangeText={setPrice} placeholder="Ex. À partir de 10 $" maxLength={60} />
+              </View>
+            </View>
+            <Label text="Disponibilité" />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
+              {AVAIL.map((a) => {
+                const on = avail === a.key;
+                return (
+                  <Pressable key={a.key} onPress={() => setAvail(a.key)} style={[styles.row, { paddingHorizontal: 11, height: 32, borderRadius: 999, borderWidth: 1.5, borderColor: on ? a.color : C.border, backgroundColor: on ? `${a.color}14` : '#fff' }]}>
+                    <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: a.color }} />
+                    <Text style={{ marginLeft: 6, fontFamily: F.bold, fontSize: 12, color: C.text }}>{a.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Box>
+        </FadeIn>
+
+        <FadeIn index={2}>
+          <Box>
+            <View style={styles.row}>
+              <Text style={{ flex: 1, fontFamily: F.display, fontSize: 14.5, color: C.text }}>Photos de vos réalisations</Text>
+              <Text style={[styles.muted, { fontSize: 12 }]}>{shots.length}/{MAX_PHOTOS}</Text>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 10 }}>
+              {shots.length < MAX_PHOTOS ? (
+                <Pressable
+                  onPress={async () => {
+                    const assets = await pick(true);
+                    setShots((v) => [...v, ...assets.map((a) => ({ uri: a.uri, mime: a.mimeType }))].slice(0, MAX_PHOTOS));
+                  }}
+                  style={{ width: 84, height: 84, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.primary, alignItems: 'center', justifyContent: 'center', backgroundColor: C.primarySoft }}>
+                  <Ionicons name="images-outline" size={22} color={C.primary} />
+                  <Text style={{ fontFamily: F.bold, fontSize: 11, color: C.primary, marginTop: 3 }}>Ajouter</Text>
+                </Pressable>
+              ) : null}
+              {shots.map((s, i) => (
+                <View key={s.id ?? s.uri ?? i}>
+                  <Image source={s.uri ?? publicUrl('pro-media', s.path)} style={{ width: 84, height: 84, borderRadius: 14 }} contentFit="cover" />
+                  <Pressable
+                    hitSlop={6}
+                    onPress={() => {
+                      setShots((v) => v.filter((x) => x !== s));
+                      if (s.id) setRemoved((v) => [...v, s]);
+                    }}
+                    style={{ position: 'absolute', right: 4, top: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(15,23,42,0.65)', alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name="close" size={14} color="#fff" />
+                  </Pressable>
+                </View>
+              ))}
+            </ScrollView>
+          </Box>
+        </FadeIn>
+
+        <FadeIn index={3}>
+          <Box>
+            <Text style={{ fontFamily: F.display, fontSize: 14.5, color: C.text }}>Contacts</Text>
+            <Label text="Téléphone" />
+            <Field value={phone} onChangeText={setPhone} placeholder="+224 6xx xx xx xx" keyboardType="phone-pad" maxLength={20} />
+            <Label text="WhatsApp (facultatif)" />
+            <Field value={whatsapp} onChangeText={setWhatsapp} placeholder="+224 6xx xx xx xx" keyboardType="phone-pad" maxLength={20} />
+            <View style={[styles.row, { marginTop: 10, justifyContent: 'space-between' }]}>
+              <Text style={{ flex: 1, fontFamily: F.semibold, fontSize: 13, color: C.text }}>Afficher mon numéro aux clients</Text>
+              <Switch value={showPhone} onValueChange={setShowPhone} trackColor={{ true: C.primary, false: C.border }} thumbColor="#fff" />
+            </View>
+          </Box>
+        </FadeIn>
+
+        <Button label="Enregistrer mon profil" icon="checkmark-circle" variant="accent" onPress={save} loading={busy} />
+      </ScrollView>
+    </View>
+  );
+}
+
+function Box({ children }: { children: React.ReactNode }) {
+  return <View style={{ backgroundColor: '#fff', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: C.border }}>{children}</View>;
+}
+
+function Label({ text }: { text: string }) {
+  return <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.muted, marginTop: 10, marginBottom: 6 }}>{text}</Text>;
+}
+
+function Field(props: React.ComponentProps<typeof TextInput>) {
+  return (
+    <TextInput
+      placeholderTextColor="#94A3B8"
+      {...props}
+      style={{
+        backgroundColor: C.field,
+        borderRadius: 12,
+        paddingHorizontal: 12,
+        minHeight: 42,
+        paddingVertical: props.multiline ? 10 : 0,
+        textAlignVertical: props.multiline ? 'top' : 'center',
+        height: props.multiline ? 96 : 42,
+        fontFamily: F.body,
+        fontSize: 14,
+        color: C.text,
+      }}
+    />
+  );
+}

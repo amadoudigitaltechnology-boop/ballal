@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -15,6 +16,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { C, F, brandGradient, logo, people, radius, shadow } from '@/lib/theme';
 
@@ -123,7 +125,7 @@ export function Button({
         {!sm && icon ? <Ionicons name={icon} size={19} color={color} style={{ marginLeft: 8 }} /> : null}
       </View>
     );
-  const dims = sm ? { height: 46, paddingHorizontal: 14 } : null;
+  const dims = sm ? { height: 40, paddingHorizontal: 14 } : null;
   if (variant === 'outline' || variant === 'danger') {
     const color = variant === 'danger' ? C.danger : C.text;
     return (
@@ -255,13 +257,32 @@ export function Rise({ children, index = 0, style }: { children: ReactNode; inde
   );
 }
 
+/** En-tête des écrans secondaires : retour, titre, sous-titre et action à droite. Fin et blanc. */
+export function ScreenHeader({ title, subtitle, right, onBack }: { title: string; subtitle?: string; right?: ReactNode; onBack?: () => void }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ paddingTop: insets.top + 4, paddingHorizontal: 10, paddingBottom: 8, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: C.border }}>
+      <View style={[styles.row, { minHeight: 44 }]}>
+        <Pressy onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="chevron-back" size={24} color={C.text} />
+        </Pressy>
+        <View style={{ flex: 1, marginLeft: 2 }}>
+          <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 18, color: C.text, letterSpacing: -0.2 }}>{title}</Text>
+          {subtitle ? <Text numberOfLines={1} style={{ fontFamily: F.medium, fontSize: 12.5, color: C.muted }}>{subtitle}</Text> : null}
+        </View>
+        {right}
+      </View>
+    </View>
+  );
+}
+
 export const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   card: { backgroundColor: C.white, borderRadius: radius, padding: 14, ...shadow },
-  btn: { height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  btn: { height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   btnShadow: { shadowColor: C.primary, shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
   outline: { borderWidth: 1.2, borderColor: C.border, backgroundColor: C.white },
-  btnText: { fontFamily: F.bold, fontSize: 16 },
+  btnText: { fontFamily: F.bold, fontSize: 15 },
   input: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -270,7 +291,7 @@ export const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: 'transparent',
     paddingHorizontal: 16,
-    height: 52,
+    height: 48,
   },
   inputText: { flex: 1, fontFamily: F.body, fontSize: 15, color: C.text },
   h1: { fontFamily: F.displayHeavy, fontSize: 28, color: C.primaryDark, letterSpacing: -0.5 },

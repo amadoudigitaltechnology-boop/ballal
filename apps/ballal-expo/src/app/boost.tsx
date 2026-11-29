@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, FadeIn, styles } from '@/components/ui';
 import { startPayment } from '@/lib/api';
 import { marketPhoto } from '@/lib/market';
-import { useMoney } from '@/lib/money';
+import { gnfPerUsd, useMoney } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
@@ -30,8 +30,8 @@ export default function Boost() {
   };
   const [item, setItem] = useState<{ title: string; photo: string | null } | null>(null);
   // Boost d'annonce selon le budget (comme une publicité) : durée = budget ÷ tarif journalier.
-  const [pricing, setPricing] = useState({ daily: 8571, min: 20000, max: 600000, budgets: [20000, 40000, 60000, 120000, 250000] });
-  const [budget, setBudget] = useState(60000);
+  const [pricing, setPricing] = useState({ daily: 8800, min: 26400, max: 880000, budgets: [26400, 44000, 61600, 132000, 264000] });
+  const [budget, setBudget] = useState(61600);
   const days = Math.max(1, Math.floor(budget / pricing.daily));
   const insets = useSafeAreaInsets();
   const { session } = useSession();
@@ -208,7 +208,7 @@ export default function Boost() {
               <Card style={{ padding: 16, alignItems: 'center' }}>
                 <View style={[styles.row, { gap: 18 }]}>
                   <Pressable
-                    onPress={() => setBudget((v) => Math.max(pricing.min, v - 10000))}
+                    onPress={() => setBudget((v) => Math.max(pricing.min, v - gnfPerUsd()))}
                     style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.field, alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name="remove" size={22} color={C.text} />
                   </Pressable>
@@ -217,7 +217,7 @@ export default function Boost() {
                     <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.accent, marginTop: 2 }}>{days} jours de visibilité</Text>
                   </View>
                   <Pressable
-                    onPress={() => setBudget((v) => Math.min(pricing.max, v + 10000))}
+                    onPress={() => setBudget((v) => Math.min(pricing.max, v + gnfPerUsd()))}
                     style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.field, alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name="add" size={22} color={C.text} />
                   </Pressable>

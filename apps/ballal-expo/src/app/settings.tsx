@@ -1,14 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Card, FadeIn, Logo, Pressy, styles } from '@/components/ui';
+import { Card, FadeIn, Logo, Pressy, ScreenHeader, styles } from '@/components/ui';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
-import { C, F, brandGradient } from '@/lib/theme';
+import { C, F } from '@/lib/theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -18,19 +17,8 @@ export default function Settings() {
   const { signOut } = useSession();
   const sections: { title: string; rows: { icon: IconName; color: string; label: string; onPress: () => void }[] }[] = [
     {
-      title: 'Compte',
-      rows: [{ icon: 'person-circle-outline', color: C.accent, label: 'Mon profil', onPress: () => router.push('/profile') }],
-    },
-    {
-      title: 'Sécurité',
-      rows: [{ icon: 'lock-closed-outline', color: '#7C3AED', label: 'Mot de passe', onPress: () => router.push('/new-password') }],
-    },
-    {
       title: 'Aide',
-      rows: [
-        { icon: 'chatbubble-ellipses-outline', color: C.primary, label: 'Awa, assistante Bitiki', onPress: () => router.push('/assistant') },
-        { icon: 'help-buoy-outline', color: '#0E9F6E', label: 'Aide & questions fréquentes', onPress: () => router.push('/support') },
-      ],
+      rows: [{ icon: 'help-buoy-outline', color: '#0E9F6E', label: 'Aide & questions fréquentes', onPress: () => router.push('/support') }],
     },
     {
       title: 'Informations légales',
@@ -75,14 +63,7 @@ export default function Settings() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 6, paddingBottom: 22, paddingHorizontal: 12, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
-        <View style={styles.row}>
-          <Pressable onPress={() => router.back()} hitSlop={10} style={{ padding: 6 }}>
-            <Ionicons name="chevron-back" size={26} color="#fff" />
-          </Pressable>
-          <Text style={{ color: '#fff', fontFamily: F.displayHeavy, fontSize: 22, marginLeft: 4 }}>Paramètres</Text>
-        </View>
-      </LinearGradient>
+      <ScreenHeader title="Paramètres" />
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
         {sections.map((sec, si) => (
@@ -91,8 +72,8 @@ export default function Settings() {
             <Card style={{ padding: 6 }}>
               {sec.rows.map((r, i) => (
                 <View key={r.label}>
-                  <Pressy onPress={r.onPress} style={[styles.row, { padding: 10, borderRadius: 16 }]}>
-                    <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: r.color + '18', alignItems: 'center', justifyContent: 'center' }}>
+                  <Pressy onPress={r.onPress} style={[styles.row, { padding: 8, borderRadius: 14 }]}>
+                    <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: r.color + '18', alignItems: 'center', justifyContent: 'center' }}>
                       <Ionicons name={r.icon} size={20} color={r.color} />
                     </View>
                     <Text style={{ flex: 1, marginLeft: 12, fontFamily: F.semibold, fontSize: 14.5, color: C.text }}>{r.label}</Text>
@@ -105,12 +86,12 @@ export default function Settings() {
           </FadeIn>
         ))}
 
-        <Pressy onPress={logout} style={[styles.row, { marginTop: 24, justifyContent: 'center', backgroundColor: '#FEF2F2', borderRadius: 20, paddingVertical: 15, borderWidth: 1, borderColor: '#FECACA' }]}>
+        <Pressy onPress={logout} style={[styles.row, { marginTop: 24, justifyContent: 'center', backgroundColor: '#FEF2F2', borderRadius: 18, paddingVertical: 12, borderWidth: 1, borderColor: '#FECACA' }]}>
           <Ionicons name="log-out-outline" size={20} color={C.danger} />
           <Text style={{ marginLeft: 8, fontFamily: F.bold, fontSize: 15, color: C.danger }}>Se déconnecter</Text>
         </Pressy>
         <Pressable onPress={deleteAccount} style={{ alignSelf: 'center', marginTop: 14, padding: 8 }}>
-          <Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: C.muted, textDecorationLine: 'underline' }}>Supprimer mon compte</Text>
+          <Text style={{ fontFamily: F.semibold, fontSize: 12, color: '#94A3B8', textDecorationLine: 'underline' }}>Supprimer mon compte</Text>
         </Pressable>
 
         <View style={{ alignItems: 'center', marginTop: 28, opacity: 0.8 }}>

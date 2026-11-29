@@ -7,7 +7,7 @@ import { Animated, Platform, View, type ColorValue } from 'react-native';
 import { cartCount, useCart } from '@/lib/shop';
 import { C, F } from '@/lib/theme';
 
-type IconName = 'home' | 'grid' | 'cart' | 'heart' | 'person';
+type IconName = 'home' | 'grid' | 'cart' | 'construct' | 'person';
 
 /** Icône d'onglet épurée : l'icône se remplit et un petit trait apparaît au-dessus quand l'onglet est actif. */
 function TabIcon({ name, color, focused }: { name: IconName; color: ColorValue; focused: boolean }) {
@@ -22,13 +22,13 @@ function TabIcon({ name, color, focused }: { name: IconName; color: ColorValue; 
         style={{ position: 'absolute', top: -9, width: 22, height: 3, borderRadius: 2, backgroundColor: C.primary, opacity: v, transform: [{ scaleX: v }] }}
       />
       <Animated.View style={{ transform: [{ scale }] }}>
-        <Ionicons name={focused ? name : `${name}-outline`} size={24} color={color as string} />
+        <Ionicons name={focused ? name : `${name}-outline`} size={22} color={color as string} />
       </Animated.View>
     </View>
   );
 }
 
-/** Barre du bas blanche et flottante : Accueil · Recherche · Messages. Le profil est accessible en haut de l'accueil et dans Paramètres. */
+/** Barre du bas blanche et flottante : Accueil · Catégories · Pros · Panier · Compte. */
 export default function TabsLayout() {
   const cart = useCart();
   const n = cartCount(cart);
@@ -49,9 +49,9 @@ export default function TabsLayout() {
           left: 12,
           right: 12,
           bottom: Platform.OS === 'ios' ? 24 : 14,
-          height: 68,
-          borderRadius: 26,
-          paddingTop: 10,
+          height: 66,
+          borderRadius: 24,
+          paddingTop: 8,
           paddingBottom: 8,
           backgroundColor: '#FFFFFF',
           borderTopWidth: 0,
@@ -67,6 +67,7 @@ export default function TabsLayout() {
       }}>
       <Tabs.Screen name="index" options={{ title: 'Accueil', tabBarIcon: icon('home') }} />
       <Tabs.Screen name="categories" options={{ title: 'Catégories', tabBarIcon: icon('grid') }} />
+      <Tabs.Screen name="pros" options={{ title: 'Pros', tabBarIcon: icon('construct') }} />
       <Tabs.Screen
         name="cart"
         options={{
@@ -76,7 +77,7 @@ export default function TabsLayout() {
           tabBarBadgeStyle: { backgroundColor: C.accent, fontFamily: F.heavy, fontSize: 10 },
         }}
       />
-      <Tabs.Screen name="favorites" options={{ title: 'Favoris', tabBarIcon: icon('heart') }} />
+
       <Tabs.Screen name="account" options={{ title: 'Compte', tabBarIcon: icon('person') }} />
     </Tabs>
   );

@@ -30,8 +30,8 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/bitiki-logo.png",
-          "imageWidth": 240,
+          "image": "./assets/splash-bitiki.png",
+          "imageWidth": 260,
           "backgroundColor": "#FFFFFF"
         }
       ],

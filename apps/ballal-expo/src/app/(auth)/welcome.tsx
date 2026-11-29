@@ -10,9 +10,9 @@ import { C, F } from '@/lib/theme';
 const W = Dimensions.get('window').width;
 
 const slides = [
-  { photos: ['business'] as const, title: 'Trouvez facilement des services près de vous', text: 'Rapide · Fiable · Proche de vous' },
-  { photos: ['builder', 'doctor'] as const, title: 'Des professionnels de confiance', text: 'Plombiers, électriciens, maçons… Comparez les avis et discutez directement dans BITIKI.' },
-  { photos: ['beauty', 'chef', 'delivery'] as const, title: 'Tous les métiers, près de chez vous', text: 'Beauté, cuisine, santé, livraison… Créez votre compte et trouvez le bon pro en quelques secondes.' },
+  { photos: ['shopper'] as const, title: 'Achetez tout ce qu’il vous faut', text: 'Téléphones, mode, maison, beauté… livrés près de chez vous, paiement à la livraison.' },
+  { photos: ['builder', 'beauty'] as const, title: 'Trouvez le bon professionnel', text: 'Plombiers, électriciens, coiffeuses, mécaniciens… contactez-les directement.' },
+  { photos: ['delivery', 'bags'] as const, title: 'Vendez et proposez vos services', text: 'Ouvrez votre boutique Bitiki, publiez vos articles et recevez des commandes.' },
 ];
 
 /** Écrans de présentation : personnages détourés sur l'arche dégradée (première version). Écran fixe, sans défilement vertical. */

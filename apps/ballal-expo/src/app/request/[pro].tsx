@@ -107,7 +107,7 @@ export default function RequestScreen() {
           </View>
 
           <Text style={{ fontFamily: F.bold, color: C.text, marginTop: 4 }}>Budget (facultatif)</Text>
-          <Input icon="cash-outline" placeholder="Ex. : 500 000 GNF" value={budget} onChangeText={setBudget} keyboardType="number-pad" />
+          <Input icon="cash-outline" placeholder="Ex. : 50 $" value={budget} onChangeText={setBudget} />
 
           <Text style={{ fontFamily: F.bold, color: C.text, marginTop: 4 }}>Repère du lieu (facultatif)</Text>
           <Input icon="location-outline" placeholder="Ex. : Lambanyi, près du rond-point" value={address} onChangeText={setAddress} maxLength={200} />

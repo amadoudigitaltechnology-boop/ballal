@@ -1,44 +1,38 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
 
-import { useSession } from './session';
 import { supabase } from './supabase';
 
-const fmt = (n: number, unit: string) => `${Math.round(n).toLocaleString('fr-FR').replace(/\s/g, ' ')} ${unit}`;
-
 /**
- * Affichage des prix selon le pays de l'utilisateur.
- * Les prix sont fixés en GNF côté serveur ; pour les pays GeniusPay (dont la Guinée), ils sont convertis en FCFA
- * avec la même règle que le serveur : arrondi à la centaine supérieure, minimum 200.
+ * Tous les prix sont affichés en dollars US, pour tout le monde.
+ * Les montants restent stockés en GNF côté serveur ; la conversion en monnaie locale (GNF, FCFA)
+ * se fait en coulisses au moment du paiement. Taux réglable par l'admin (app_settings.gnf_per_usd).
  */
+let GNF_PER_USD = 8800;
+
+export function gnfPerUsd() {
+  return GNF_PER_USD;
+}
+
+/** Charge le taux du jour (appelé au démarrage de l'app). */
+export async function loadRates() {
+  const { data } = await supabase.from('app_settings').select('value').eq('key', 'gnf_per_usd').maybeSingle();
+  const r = Number(data?.value);
+  if (r > 100) GNF_PER_USD = r;
+}
+
+/** 25 $ · 12,50 $ */
+export function usd(gnf: number): string {
+  const v = Math.round((gnf / GNF_PER_USD) * 100) / 100;
+  const whole = Number.isInteger(v) || v >= 1000;
+  return `${(whole ? Math.round(v) : v).toLocaleString('fr-FR', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }).replace(/\s| /g, ' ')} $`;
+}
+
+/** Montant saisi en dollars → GNF à stocker. */
+export function usdToGnf(dollars: number): number {
+  return Math.round(dollars * GNF_PER_USD);
+}
+
+/** Conservé pour les écrans de paiement : même affichage en dollars. */
 export function useMoney() {
-  const { session } = useSession();
-  const uid = session?.user.id ?? '';
-  const [cur, setCur] = useState<{ xof: boolean; rate: number }>({ xof: false, rate: 15 });
-
-  useEffect(() => {
-    if (!uid) return;
-    let alive = true;
-    Promise.all([
-      supabase.from('profiles').select('country_code').eq('id', uid).maybeSingle(),
-      supabase.from('app_settings').select('key, value').in('key', ['gnf_per_xof', 'geniuspay_countries']),
-    ])
-      .then(([{ data: p }, { data: s }]) => {
-        if (!alive) return;
-        const country = (p?.country_code as string | null) ?? 'GN';
-        const get = (k: string) => s?.find((r) => r.key === k)?.value;
-        const list = get('geniuspay_countries');
-        const rate = Number(get('gnf_per_xof'));
-        setCur({ xof: Array.isArray(list) && list.includes(country), rate: rate > 0 ? rate : 15 });
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [uid]);
-
-  return useCallback(
-    (gnf: number, approx = false) =>
-      !cur.xof ? fmt(gnf, 'GNF') : fmt(approx ? gnf / cur.rate : Math.max(200, Math.ceil(gnf / cur.rate / 100) * 100), 'FCFA'),
-    [cur],
-  );
+  return useCallback((gnf: number, _approx = false) => usd(gnf), []);
 }

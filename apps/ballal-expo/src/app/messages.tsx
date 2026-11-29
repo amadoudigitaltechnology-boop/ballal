@@ -4,14 +4,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProPhoto } from '@/components/ProTile';
-import { Empty, FadeIn, Pressy, styles } from '@/components/ui';
+import { Empty, FadeIn, Pressy, ScreenHeader, styles } from '@/components/ui';
 import { conversations, timeAgo, type Conversation } from '@/lib/api';
 import { gnf, marketPhoto } from '@/lib/market';
 import { supabase } from '@/lib/supabase';
-import { C, F, brandGradient, shadow } from '@/lib/theme';
+import { C, F, brandGradient } from '@/lib/theme';
 
 function openChat(c: Conversation) {
   router.push({
@@ -37,6 +36,7 @@ function RingAvatar({ c, size = 54 }: { c: Conversation; size?: number }) {
 export default function Messages() {
   const [items, setItems] = useState<Conversation[] | null>(null);
   const [q, setQ] = useState('');
+  const [filter, setFilter] = useState<'all' | 'unread' | 'shop' | 'pro'>('all');
 
   const reload = useCallback(() => {
     conversations().then(setItems).catch(() => setItems((v) => v ?? []));
@@ -55,32 +55,43 @@ export default function Messages() {
     };
   }, [reload]);
 
-  const list = (items ?? []).filter((c) => c.otherName.toLowerCase().includes(q.trim().toLowerCase()));
+  const list = (items ?? [])
+    .filter((c) => c.otherName.toLowerCase().includes(q.trim().toLowerCase()))
+    .filter((c) => (filter === 'unread' ? c.unread > 0 : filter === 'shop' ? !!c.listingId : filter === 'pro' ? c.otherIsPro && !c.listingId : true));
   const unreadTotal = (items ?? []).reduce((n, c) => n + c.unread, 0);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
-      <View style={[styles.row, { paddingHorizontal: 20, paddingTop: 8 }]}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={10} style={{ padding: 4, marginLeft: -8, marginRight: 6 }}>
-          <Ionicons name="chevron-back" size={26} color={C.text} />
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.h1, { fontSize: 26 }]}>Messages</Text>
-          <Text style={[styles.muted, { fontSize: 13 }]}>
-            {unreadTotal ? `${unreadTotal} message${unreadTotal > 1 ? 's' : ''} non lu${unreadTotal > 1 ? 's' : ''}` : 'Vous êtes à jour'}
-          </Text>
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <ScreenHeader
+        title="Messages"
+        subtitle={unreadTotal ? `${unreadTotal} message${unreadTotal > 1 ? 's' : ''} non lu${unreadTotal > 1 ? 's' : ''}` : 'Vous êtes à jour'}
+      />
+      <View style={{ backgroundColor: '#fff', paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: C.border }}>
+        <View style={[styles.row, { marginHorizontal: 16, backgroundColor: C.field, borderRadius: 20, height: 40, paddingHorizontal: 14 }]}>
+          <Ionicons name="search" size={17} color={C.muted} />
+          <TextInput
+            value={q}
+            onChangeText={setQ}
+            placeholder="Rechercher une discussion"
+            placeholderTextColor="#94A3B8"
+            style={{ flex: 1, marginLeft: 8, fontFamily: F.body, fontSize: 14, color: C.text }}
+          />
         </View>
-      </View>
-
-      <View style={[styles.row, { marginHorizontal: 16, marginTop: 14, backgroundColor: '#fff', borderRadius: 22, height: 46, paddingHorizontal: 16, ...shadow }]}>
-        <Ionicons name="search" size={18} color={C.muted} />
-        <TextInput
-          value={q}
-          onChangeText={setQ}
-          placeholder="Rechercher une discussion"
-          placeholderTextColor="#94A3B8"
-          style={{ flex: 1, marginLeft: 10, fontFamily: F.body, fontSize: 14.5, color: C.text }}
-        />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingTop: 10 }}>
+          {([
+            ['all', 'Toutes'],
+            ['unread', `Non lues${unreadTotal ? ` (${unreadTotal})` : ''}`],
+            ['shop', 'Achats'],
+            ['pro', 'Professionnels'],
+          ] as const).map(([k, label]) => {
+            const on = filter === k;
+            return (
+              <Pressable key={k} onPress={() => setFilter(k)} style={{ paddingHorizontal: 13, height: 30, justifyContent: 'center', borderRadius: 999, backgroundColor: on ? C.primary : C.field }}>
+                <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: on ? '#fff' : C.text }}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       </View>
 
       {items === null ? (
@@ -90,9 +101,9 @@ export default function Messages() {
           data={list}
           keyExtractor={(c) => c.id}
           overScrollMode="never"
-          contentContainerStyle={{ paddingBottom: 110, paddingTop: 4 }}
+          contentContainerStyle={{ paddingBottom: 40, paddingTop: 4 }}
           ListHeaderComponent={
-            items.length > 1 && !q ? (
+            items.length > 1 && !q && filter === 'all' ? (
               <View>
                 <Text style={[styles.h3, { fontSize: 15, marginLeft: 20, marginTop: 14, marginBottom: 10 }]}>Récents</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} overScrollMode="never" contentContainerStyle={{ paddingHorizontal: 14, gap: 12 }}>
@@ -112,15 +123,15 @@ export default function Messages() {
             ) : undefined
           }
           ListEmptyComponent={
-            <Empty icon="chatbubbles-outline" title={q ? 'Aucun résultat' : 'Aucune conversation'} text={q ? undefined : 'Ouvrez la fiche d’un professionnel et touchez « Contacter ».'} />
+            <Empty icon="chatbubbles-outline" title={q ? 'Aucun résultat' : 'Aucune conversation'} text={q || filter !== 'all' ? undefined : 'Écrivez à un vendeur depuis un article, ou à un pro depuis sa fiche.'} />
           }
           renderItem={({ item, index }) => (
             <FadeIn index={index}>
-              <Pressy onPress={() => openChat(item)} style={[styles.row, { marginHorizontal: 14, marginTop: 8, padding: 12, backgroundColor: '#fff', borderRadius: 22, ...shadow }]}>
-                <RingAvatar c={item} size={50} />
+              <Pressy onPress={() => openChat(item)} style={[styles.row, { marginHorizontal: 12, marginTop: 6, paddingHorizontal: 10, paddingVertical: 9, backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: item.unread ? '#FFD7B5' : C.border }]}>
+                <RingAvatar c={item} size={44} />
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <View style={styles.row}>
-                    <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 15, color: C.text, flexShrink: 1 }}>
+                    <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 14, color: C.text, flexShrink: 1 }}>
                       {item.otherName}
                     </Text>
                     {item.otherIsPro ? (
@@ -141,7 +152,7 @@ export default function Messages() {
                       </Text>
                     </View>
                   ) : null}
-                  <Text numberOfLines={1} style={{ fontFamily: item.unread ? F.bold : F.body, fontSize: 13.5, color: item.unread ? C.text : C.muted, marginTop: 3 }}>
+                  <Text numberOfLines={1} style={{ fontFamily: item.unread ? F.bold : F.body, fontSize: 13, color: item.unread ? C.text : C.muted, marginTop: 2 }}>
                     {item.preview ?? 'Démarrez la discussion'}
                   </Text>
                 </View>
@@ -162,6 +173,6 @@ export default function Messages() {
           )}
         />
       )}
-    </SafeAreaView>
+    </View>
   );
 }
