@@ -63,7 +63,8 @@
         {
           "locationWhenInUsePermission": "Bitiki utilise votre position pour remplir votre adresse de livraison et vous montrer les vendeurs et pros proches."
         }
-      ]
+      ],
+      "expo-video"
     ],
     "scheme": [
       "ballal",

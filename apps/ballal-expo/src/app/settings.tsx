@@ -1,3 +1,4 @@
+import { setLang, t, useLang, type Lang } from '@/lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
@@ -90,6 +91,7 @@ export default function Settings() {
           </Card>
         </FadeIn>
         <NotifPrefs />
+        <LangRow />
         <DataSaverRow />
         {sections.map((sec, si) => (
           <FadeIn key={sec.title} index={si} style={{ marginTop: si === 0 ? 4 : 16 }}>
@@ -196,6 +198,33 @@ function DataSaverRow() {
           trackColor={{ true: C.primary, false: C.border }}
           thumbColor="#fff"
         />
+      </Card>
+    </FadeIn>
+  );
+}
+
+/** Langue de l'interface : français, anglais, portugais. */
+function LangRow() {
+  const lang = useLang();
+  const opts: { k: Lang; l: string }[] = [
+    { k: 'fr', l: 'Français' },
+    { k: 'en', l: 'English' },
+    { k: 'pt', l: 'Português' },
+  ];
+  return (
+    <FadeIn>
+      <Card style={{ padding: 14, marginBottom: 12, gap: 10 }}>
+        <View style={styles.row}>
+          <Ionicons name="language-outline" size={19} color={C.primary} />
+          <Text style={{ marginLeft: 10, fontFamily: F.bold, fontSize: 14, color: C.text }}>{t('language')}</Text>
+        </View>
+        <View style={[styles.row, { gap: 8 }]}>
+          {opts.map((o) => (
+            <Pressy key={o.k} onPress={() => setLang(o.k)} style={{ flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 12, backgroundColor: lang === o.k ? C.primary : C.field }}>
+              <Text style={{ fontFamily: F.bold, fontSize: 13, color: lang === o.k ? '#fff' : C.text }}>{o.l}</Text>
+            </Pressy>
+          ))}
+        </View>
       </Card>
     </FadeIn>
   );

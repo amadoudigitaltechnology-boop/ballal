@@ -10,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FadeIn, Pressy, styles } from '@/components/ui';
 import { IMMUTABLE_CACHE, optimizePhoto } from '@/lib/images';
+import { t, useLang } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { friendlyError, publicUrl, supabase } from '@/lib/supabase';
 import { C, F, brandGradient } from '@/lib/theme';
@@ -18,6 +19,7 @@ type Row = { icon: keyof typeof Ionicons.glyphMap; color: string; label: string;
 
 /** Mon compte : commandes, Espace vendeur, profil, paramètres et aide. */
 export default function Account() {
+  useLang();
   const { session, profile, signOut } = useSession();
   const isPro = !!profile?.roles.includes('professional');
   const name = profile?.fullName || 'Mon compte';
@@ -118,9 +120,10 @@ export default function Account() {
     {
       title: 'Compte',
       rows: [
-        { icon: 'gift-outline', color: C.accent, label: 'Inviter des amis', sub: 'Gagnez des jours de boost offerts', href: '/invite' },
-        { icon: 'lock-closed-outline', color: '#7C3AED', label: 'Mot de passe', href: '/new-password' },
-        { icon: 'settings-outline', color: '#475569', label: 'Paramètres', sub: 'Aide, informations légales', href: '/settings' },
+        { icon: 'gift-outline', color: C.accent, label: t('invite'), sub: t('inviteSub'), href: '/invite' },
+        { icon: 'star-outline', color: '#CA8A04', label: t('rewards'), sub: t('rewardsSub'), href: '/rewards' },
+        { icon: 'lock-closed-outline', color: '#7C3AED', label: t('password'), href: '/new-password' },
+        { icon: 'settings-outline', color: '#475569', label: t('settings'), sub: t('settingsSub'), href: '/settings' },
       ],
     },
   ];

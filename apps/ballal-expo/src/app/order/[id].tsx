@@ -154,6 +154,7 @@ export default function OrderDetail() {
           </Card>
         </FadeIn>
 
+        {isSeller && (o.status === 'confirmed' || o.status === 'shipping') ? <CourierPicker orderId={o.id} onDone={load} /> : null}
         {!isSeller && o.status === 'delivered' ? <ReviewBox orderId={o.id} sellerId={o.sellerId} /> : null}
         {next ? <Button label={next.label} icon="arrow-forward" variant="accent" loading={busy} onPress={() => go(next.status)} /> : null}
         {canCancel ? (
@@ -213,5 +214,69 @@ function ReviewBox({ orderId, sellerId }: { orderId: string; sellerId: string })
         </Pressable>
       </View>
     </Card>
+  );
+}
+
+/** Le vendeur confie la livraison à un livreur moto inscrit. */
+function CourierPicker({ orderId, onDone }: { orderId: string; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [list, setList] = useState<{ user_id: string; full_name: string; city: string; vehicle: string; phone: string }[]>([]);
+  const [current, setCurrent] = useState<{ name: string; fee: number } | null>(null);
+  const [fee, setFee] = useState('');
+  const [q, setQ] = useState('');
+  useEffect(() => {
+    supabase
+      .from('orders')
+      .select('courier_id, delivery_fee_gnf')
+      .eq('id', orderId)
+      .maybeSingle()
+      .then(async ({ data }) => {
+        if (!data?.courier_id) return setCurrent(null);
+        const c = await supabase.from('couriers').select('full_name').eq('user_id', data.courier_id).maybeSingle();
+        setCurrent({ name: c.data?.full_name ?? 'Livreur', fee: data.delivery_fee_gnf });
+      });
+  }, [orderId]);
+  const show = async () => {
+    setOpen(true);
+    const { data } = await supabase.from('couriers').select('user_id, full_name, city, vehicle, phone').eq('active', true).limit(100);
+    setList(data ?? []);
+  };
+  const pick = async (id: string) => {
+    const amount = Math.round(Number(fee.replace(/\s/g, '')) || 0);
+    const { error } = await supabase.rpc('assign_courier', { p_order: orderId, p_courier: id, p_fee_gnf: amount });
+    if (error) return Alert.alert('Bitiki', friendlyError(error));
+    setOpen(false);
+    Alert.alert('Livreur prévenu', 'Le livreur et l’acheteur ont reçu une notification.');
+    onDone();
+  };
+  const shown = list.filter((c) => !q || (c.city + ' ' + c.full_name).toLowerCase().includes(q.toLowerCase()));
+  const field = { height: 44, borderRadius: 12, backgroundColor: C.field, paddingHorizontal: 12, fontFamily: F.bold, fontSize: 14, color: C.text } as const;
+  return (
+    <View style={{ marginHorizontal: 16, marginTop: 12, backgroundColor: '#fff', borderRadius: 16, padding: 14, gap: 10, borderWidth: 1, borderColor: C.border }}>
+      <View style={styles.row}>
+        <Ionicons name="bicycle" size={20} color={C.primary} />
+        <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.display, fontSize: 15, color: C.text }}>
+          {current ? `Livreur : ${current.name}` : 'Livraison à moto'}
+        </Text>
+      </View>
+      {!open ? (
+        <Button label={current ? 'Changer de livreur' : 'Choisir un livreur'} icon="bicycle" variant="outline" onPress={show} />
+      ) : (
+        <>
+          <TextInput value={fee} onChangeText={setFee} placeholder="Prix de la course (GNF)" placeholderTextColor="#94A3B8" keyboardType="number-pad" style={field} />
+          <TextInput value={q} onChangeText={setQ} placeholder="Filtrer par ville ou nom" placeholderTextColor="#94A3B8" style={field} />
+          {shown.length ? (
+            shown.slice(0, 20).map((c) => (
+              <Pressable key={c.user_id} onPress={() => pick(c.user_id)} style={[styles.row, { paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.border }]}>
+                <Text style={{ flex: 1, fontFamily: F.bold, color: C.text }}>{c.full_name}</Text>
+                <Text style={[styles.muted, { fontSize: 12.5 }]}>{c.city} · {c.vehicle}</Text>
+              </Pressable>
+            ))
+          ) : (
+            <Text style={[styles.muted, { fontSize: 12.5 }]}>Aucun livreur disponible pour le moment.</Text>
+          )}
+        </>
+      )}
+    </View>
   );
 }

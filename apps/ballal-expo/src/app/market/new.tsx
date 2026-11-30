@@ -1,3 +1,4 @@
+import * as Crypto from 'expo-crypto';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -36,6 +37,18 @@ export default function NewListing() {
   const [place, setPlace] = useState('');
   const [description, setDescription] = useState('');
   const [writing, setWriting] = useState(false);
+  const [video, setVideo] = useState<{ uri: string; duration: number } | null>(null);
+  const [groupPrice, setGroupPrice] = useState('');
+  const [groupSize, setGroupSize] = useState('');
+  const pickVideo = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) return;
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], videoMaxDuration: 30, quality: 0.6 });
+    if (r.canceled || !r.assets[0]) return;
+    const a = r.assets[0];
+    if ((a.duration ?? 0) > 31000) return Alert.alert('Vidéo', 'Choisissez une vidéo de 30 secondes au plus.');
+    setVideo({ uri: a.uri, duration: a.duration ?? 0 });
+  };
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState('');
 
@@ -97,11 +110,29 @@ export default function NewListing() {
       }
       setStep('Publication…');
       const id = await createListing({ sellerId: session.user.id, title, description, priceGnf: amount, oldPriceGnf: oldAmount > amount ? oldAmount : null, category, condition, locationName: place, photos: paths });
+      // Vidéo (facultative) et achat groupé (facultatif).
+      const extra: Record<string, unknown> = {};
+      if (video) {
+        setStep('Envoi de la vidéo…');
+        const body = await (await fetch(video.uri)).arrayBuffer();
+        if (body.byteLength > 20 * 1024 * 1024) throw new Error('video_too_big');
+        const vpath = `${session.user.id}/${Crypto.randomUUID()}.mp4`;
+        const up = await supabase.storage.from('market').upload(vpath, body, { contentType: 'video/mp4', cacheControl: '31536000' });
+        if (up.error) throw up.error;
+        extra.video_path = vpath;
+      }
+      const gp = usdToGnf(dollars(groupPrice));
+      const gs = Number(groupSize);
+      if (gp > 0 && gp < amount && gs >= 2 && gs <= 20) {
+        extra.group_price_gnf = gp;
+        extra.group_size = gs;
+      }
+      if (Object.keys(extra).length) await supabase.from('listings').update(extra).eq('id', id);
       // Juste après la publication, on propose de booster l'annonce (bouton « Plus tard » disponible).
       router.replace({ pathname: '/boost', params: { listing: id, fresh: '1' } });
     } catch (e) {
       const m = (e as Error)?.message ?? '';
-      Alert.alert('Bitiki', m === 'photo_too_big' ? `Une photo dépasse ${MAX_MB} Mo.` : friendlyError(e));
+      Alert.alert('Bitiki', m === 'photo_too_big' ? `Une photo dépasse ${MAX_MB} Mo.` : m === 'video_too_big' ? 'La vidéo dépasse 20 Mo : filmez 30 secondes au plus.' : friendlyError(e));
     } finally {
       setBusy(false);
       setStep('');
@@ -283,6 +314,24 @@ export default function NewListing() {
                 </Pressable>
               ))}
             </ScrollView>
+          </Section>
+        </FadeIn>
+
+        {/* Vidéo et achat groupé */}
+        <FadeIn index={4}>
+          <Section icon="videocam" title="Vidéo et achat groupé (facultatif)">
+            <Pressable onPress={video ? () => setVideo(null) : pickVideo} style={[styles.row, { backgroundColor: C.field, borderRadius: 14, padding: 12 }]}>
+              <Ionicons name={video ? 'checkmark-circle' : 'videocam-outline'} size={22} color={video ? C.success : C.primary} />
+              <Text style={{ flex: 1, marginLeft: 10, fontFamily: F.bold, fontSize: 13.5, color: C.text }}>
+                {video ? `Vidéo ajoutée (${Math.round(video.duration / 1000)} s) · toucher pour retirer` : 'Ajouter une vidéo de 30 s (elle apparaît dans « Découvrir »)'}
+              </Text>
+            </Pressable>
+            <FieldLabel text="Prix groupé et nombre d’acheteurs" />
+            <View style={[styles.row, { gap: 8 }]}>
+              <TextInput value={groupPrice} onChangeText={setGroupPrice} placeholder={`Prix groupé (${currencyInfo().symbol})`} placeholderTextColor="#94A3B8" keyboardType="decimal-pad" style={{ flex: 1.4, height: 46, borderRadius: 14, backgroundColor: C.field, paddingHorizontal: 12, fontFamily: F.bold, fontSize: 14, color: C.text }} />
+              <TextInput value={groupSize} onChangeText={(t) => setGroupSize(t.replace(/\D/g, '').slice(0, 2))} placeholder="Acheteurs (2-20)" placeholderTextColor="#94A3B8" keyboardType="number-pad" style={{ flex: 1, height: 46, borderRadius: 14, backgroundColor: C.field, paddingHorizontal: 12, fontFamily: F.bold, fontSize: 14, color: C.text }} />
+            </View>
+            <Text style={[styles.muted, { fontSize: 12, marginTop: 6 }]}>Quand assez d’acheteurs rejoignent le groupe, chacun peut commander à ce prix pendant 48 h.</Text>
           </Section>
         </FadeIn>
 

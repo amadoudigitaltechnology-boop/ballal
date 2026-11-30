@@ -2,8 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Dimensions, FlatList, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Dimensions, FlatList, Modal, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ListingCard } from '@/components/ListingCard';
@@ -226,6 +227,7 @@ export default function ListingScreen() {
           </Text>
         </FadeIn>
 
+        <Extras listingId={item.id} mine={mine} />
         <Questions listingId={item.id} mine={mine} canAsk={!!session && !mine} />
         {same.length ? <Row title="Du même vendeur" items={same} /> : null}
         {similar.length ? <Row title="Produits similaires" items={similar} /> : null}
@@ -377,5 +379,85 @@ function Questions({ listingId, mine, canAsk }: { listingId: string; mine: boole
         </View>
       ))}
     </Card>
+  );
+}
+
+/** Vidéo de l'article et achat groupé. */
+function Extras({ listingId, mine }: { listingId: string; mine: boolean }) {
+  const [x, setX] = useState<{ video_path: string | null; group_price_gnf: number | null; group_size: number | null } | null>(null);
+  const [count, setCount] = useState(0);
+  const [joined, setJoined] = useState(false);
+  const [play, setPlay] = useState(false);
+  const { session } = useSession();
+  useEffect(() => {
+    supabase.from('listings').select('video_path, group_price_gnf, group_size').eq('id', listingId).maybeSingle().then(({ data }) => setX(data));
+    supabase
+      .from('group_members')
+      .select('user_id')
+      .eq('listing_id', listingId)
+      .then(({ data }) => {
+        setCount(data?.length ?? 0);
+        setJoined(!!data?.some((m) => m.user_id === session?.user.id));
+      });
+  }, [listingId, session]);
+  if (!x || (!x.video_path && !x.group_size)) return null;
+  const join = async () => {
+    const { data, error } = await supabase.rpc('join_group', { p_listing: listingId });
+    if (error) return Alert.alert('Bitiki', friendlyError(error));
+    const r = data as { count: number; size: number; complete: boolean };
+    if (r.complete) {
+      setCount(0);
+      setJoined(false);
+      Alert.alert('Groupe complet', 'Le prix groupé est débloqué pour vous pendant 48 h : ajoutez l’article au panier et commandez.');
+    } else {
+      setCount(r.count);
+      setJoined(true);
+      Alert.alert('Vous êtes dans le groupe', `${r.count}/${r.size} acheteurs. Partagez l’article pour compléter le groupe plus vite.`);
+    }
+  };
+  return (
+    <View style={{ marginHorizontal: 16, marginTop: 12, gap: 10 }}>
+      {x.video_path ? (
+        <Pressable onPress={() => setPlay(true)} style={[styles.row, { backgroundColor: '#0F172A', borderRadius: 16, padding: 14 }]}>
+          <Ionicons name="play-circle" size={30} color="#fff" />
+          <Text style={{ flex: 1, marginLeft: 10, color: '#fff', fontFamily: F.bold }}>Voir la vidéo de l’article</Text>
+        </Pressable>
+      ) : null}
+      {x.group_size && x.group_price_gnf ? (
+        <Card style={{ gap: 8 }}>
+          <View style={styles.row}>
+            <Ionicons name="people" size={20} color={C.accent} />
+            <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.display, fontSize: 15, color: C.text }}>Achat groupé : {gnf(x.group_price_gnf)}</Text>
+          </View>
+          <Text style={[styles.muted, { fontSize: 12.5 }]}>
+            {count}/{x.group_size} acheteurs. Quand le groupe est complet, chacun commande à ce prix pendant 48 h.
+          </Text>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: C.field, overflow: 'hidden' }}>
+            <View style={{ width: `${Math.min(100, (count / x.group_size) * 100)}%`, height: 6, backgroundColor: C.accent }} />
+          </View>
+          {!mine && session ? (
+            <Button label={joined ? 'Vous êtes dans le groupe' : 'Rejoindre le groupe'} icon="people" variant={joined ? 'outline' : 'accent'} onPress={joined ? () => {} : join} />
+          ) : null}
+        </Card>
+      ) : null}
+      {play && x.video_path ? <VideoModal path={x.video_path} onClose={() => setPlay(false)} /> : null}
+    </View>
+  );
+}
+
+function VideoModal({ path, onClose }: { path: string; onClose: () => void }) {
+  const player = useVideoPlayer(marketPhoto(path) ?? '', (p) => {
+    p.loop = true;
+    p.play();
+  });
+  return (
+    <Modal visible animationType="fade" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: '#000' }}>
+        <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls />
+        <Pressable onPress={onClose} style={{ position: 'absolute', top: 44, right: 16, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 20, padding: 8 }}>
+          <Ionicons name="close" size={24} color="#fff" />
+        </Pressable>
+      </View>
+    </Modal>
   );
 }

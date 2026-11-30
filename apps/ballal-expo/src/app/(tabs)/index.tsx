@@ -1,3 +1,4 @@
+import { t, useLang } from '@/lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
@@ -27,6 +28,7 @@ const FEED_CACHE = 'bitiki_feed_v1';
 
 /** Accueil Bitiki : les produits. Les professionnels ont leur propre espace (bouton « Professionnels » et onglet « Pros »). */
 export default function Home() {
+  useLang();
   useCurrency(); // re-rend quand la devise change
   const { session, profile } = useSession();
   const [items, setItems] = useState<Listing[] | null>(null);
@@ -83,6 +85,9 @@ export default function Home() {
         <View style={{ flex: 1 }}>
           <Logo height={32} />
         </View>
+        <Pressy onPress={() => router.push('/discover')} style={[headerBtn, { marginRight: 8 }]}>
+          <Ionicons name="play-circle-outline" size={20} color={C.text} />
+        </Pressy>
         <Pressy onPress={() => router.push('/messages')} style={headerBtn}>
           <Ionicons name="chatbubble-ellipses-outline" size={19} color={C.text} />
           {unread ? (
@@ -120,11 +125,11 @@ export default function Home() {
         <View style={[styles.row, { marginHorizontal: 16, marginTop: 4, backgroundColor: '#E6ECF8', borderRadius: 999, padding: 3 }]}>
           <View style={[styles.row, { flex: 1, justifyContent: 'center', height: 34, borderRadius: 999, backgroundColor: '#fff' }]}>
             <Ionicons name="bag-handle" size={15} color={C.accent} />
-            <Text style={{ marginLeft: 6, fontFamily: F.bold, fontSize: 13, color: C.text }}>Produits</Text>
+            <Text style={{ marginLeft: 6, fontFamily: F.bold, fontSize: 13, color: C.text }}>{t('products')}</Text>
           </View>
           <Pressable onPress={() => router.navigate('/pros')} style={[styles.row, { flex: 1, justifyContent: 'center', height: 34 }]}>
             <Ionicons name="construct-outline" size={15} color={C.muted} />
-            <Text style={{ marginLeft: 6, fontFamily: F.semibold, fontSize: 13, color: C.muted }}>Professionnels</Text>
+            <Text style={{ marginLeft: 6, fontFamily: F.semibold, fontSize: 13, color: C.muted }}>{t('professionals')}</Text>
           </Pressable>
         </View>
 
@@ -132,7 +137,7 @@ export default function Home() {
         <Pressy onPress={() => router.push('/market')} style={{ marginHorizontal: 16, marginTop: 10 }}>
           <View style={[styles.row, { backgroundColor: '#fff', height: 44, borderRadius: 22, paddingHorizontal: 16, borderWidth: 1, borderColor: C.border }]}>
             <Ionicons name="search" size={18} color={C.muted} />
-            <Text style={{ flex: 1, marginLeft: 10, color: '#94A3B8', fontFamily: F.body, fontSize: 14 }}>Rechercher sur Bitiki…</Text>
+            <Text style={{ flex: 1, marginLeft: 10, color: '#94A3B8', fontFamily: F.body, fontSize: 14 }}>{t('search')}</Text>
           </View>
         </Pressy>
 
@@ -365,12 +370,13 @@ function BannerSlide({ slide, active }: { slide: Slide; active: boolean }) {
 }
 
 function Section({ title, icon, onMore }: { title: string; icon: keyof typeof Ionicons.glyphMap; onMore: () => void }) {
+  useLang();
   return (
     <View style={[styles.row, { paddingHorizontal: 16, marginTop: 18, marginBottom: 8 }]}>
       <Ionicons name={icon} size={16} color={C.accent} />
       <Text style={{ flex: 1, marginLeft: 6, fontFamily: F.display, fontSize: 16, color: C.text }}>{title}</Text>
       <Pressable onPress={onMore} hitSlop={8} style={styles.row}>
-        <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.primary }}>Voir tout</Text>
+        <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.primary }}>{t('seeAll')}</Text>
         <Ionicons name="chevron-forward" size={14} color={C.primary} />
       </Pressable>
     </View>

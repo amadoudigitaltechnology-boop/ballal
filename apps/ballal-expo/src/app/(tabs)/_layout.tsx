@@ -1,3 +1,4 @@
+import { t, useLang } from '@/lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Tabs } from 'expo-router';
@@ -30,6 +31,7 @@ function TabIcon({ name, color, focused }: { name: IconName; color: ColorValue; 
 
 /** Barre du bas blanche et flottante : Accueil · Catégories · Pros · Panier · Compte. */
 export default function TabsLayout() {
+  useLang();
   const cart = useCart();
   const n = cartCount(cart);
   const icon = (name: IconName) => function TabBarIcon(p: { color: ColorValue; focused: boolean }) {
@@ -65,20 +67,20 @@ export default function TabsLayout() {
         },
         sceneStyle: { backgroundColor: C.bg },
       }}>
-      <Tabs.Screen name="index" options={{ title: 'Accueil', tabBarIcon: icon('home') }} />
-      <Tabs.Screen name="categories" options={{ title: 'Catégories', tabBarIcon: icon('grid') }} />
-      <Tabs.Screen name="pros" options={{ title: 'Pros', tabBarIcon: icon('construct') }} />
+      <Tabs.Screen name="index" options={{ title: t('home'), tabBarIcon: icon('home') }} />
+      <Tabs.Screen name="categories" options={{ title: t('categories'), tabBarIcon: icon('grid') }} />
+      <Tabs.Screen name="pros" options={{ title: t('pros'), tabBarIcon: icon('construct') }} />
       <Tabs.Screen
         name="cart"
         options={{
-          title: 'Panier',
+          title: t('cart'),
           tabBarIcon: icon('cart'),
           tabBarBadge: n ? (n > 99 ? '99+' : n) : undefined,
           tabBarBadgeStyle: { backgroundColor: C.accent, fontFamily: F.heavy, fontSize: 10 },
         }}
       />
 
-      <Tabs.Screen name="account" options={{ title: 'Compte', tabBarIcon: icon('person') }} />
+      <Tabs.Screen name="account" options={{ title: t('account'), tabBarIcon: icon('person') }} />
     </Tabs>
   );
 }
