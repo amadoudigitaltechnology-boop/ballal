@@ -212,13 +212,14 @@ export default function ListingScreen() {
         ) : null}
 
         <FadeIn index={2}>
-          <Card style={[styles.row, { marginHorizontal: 16, marginTop: 12 }]}>
+          <Card onPress={() => router.push(`/shop/${item.sellerId}`)} style={[styles.row, { marginHorizontal: 16, marginTop: 12 }]}>
             <ProPhoto path={item.sellerAvatar} name={item.sellerName} size={48} radius={24} />
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={[styles.muted, { fontSize: 12 }]}>Vendeur</Text>
               <Text style={{ fontFamily: F.display, fontSize: 15, color: C.text }}>{mine ? 'Vous' : item.sellerName}</Text>
             </View>
-            <Ionicons name="shield-checkmark-outline" size={20} color={C.success} />
+            <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.primary, marginRight: 2 }}>Boutique</Text>
+            <Ionicons name="chevron-forward" size={18} color={C.primary} />
           </Card>
           <Text style={[styles.muted, { fontSize: 12, marginHorizontal: 20, marginTop: 10 }]}>
             Conseil : rencontrez le vendeur dans un lieu public et vérifiez l’article avant de payer.

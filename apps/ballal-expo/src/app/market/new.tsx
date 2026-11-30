@@ -4,14 +4,14 @@ import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Dimensions, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Dimensions, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, FadeIn, Pressy, styles, tap } from '@/components/ui';
-import { MARKET_CATEGORIES, createListing, gnf, uploadMarketPhoto } from '@/lib/market';
+import { MARKET_CATEGORIES, categoryLabel, createListing, gnf, uploadMarketPhoto } from '@/lib/market';
 import { currencyInfo, usdToGnf, useCurrency } from '@/lib/money';
 import { useSession } from '@/lib/session';
-import { friendlyError } from '@/lib/supabase';
+import { friendlyError, supabase } from '@/lib/supabase';
 import { C, F, shadow } from '@/lib/theme';
 
 type Picked = { uri: string; mime?: string | null; size?: number | null };
@@ -35,6 +35,7 @@ export default function NewListing() {
   const [condition, setCondition] = useState<'new' | 'used'>('new');
   const [place, setPlace] = useState('');
   const [description, setDescription] = useState('');
+  const [writing, setWriting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState('');
 
@@ -288,7 +289,27 @@ export default function NewListing() {
         {/* Description */}
         <FadeIn index={4}>
           <Section icon="document-text" title="Description">
-            <FieldLabel text="Décrivez votre article" count={`${description.length}/2000`} first />
+            <View style={styles.row}>
+              <View style={{ flex: 1 }}>
+                <FieldLabel text="Décrivez votre article" count={`${description.length}/2000`} first />
+              </View>
+              <Pressable
+                onPress={async () => {
+                  if (title.trim().length < 3) return Alert.alert('Description', 'Écrivez d’abord le titre de l’article.');
+                  setWriting(true);
+                  const { data, error } = await supabase.functions.invoke('assistant', {
+                    body: { mode: 'describe', title, category: categoryLabel(category ?? ''), condition, notes: description },
+                  });
+                  setWriting(false);
+                  if (error || typeof data?.reply !== 'string') return Alert.alert('Description', 'La rédaction automatique est indisponible pour le moment.');
+                  setDescription(String(data.reply).slice(0, 2000));
+                }}
+                disabled={writing}
+                style={[styles.row, { backgroundColor: C.primarySoft, borderRadius: 999, paddingHorizontal: 10, height: 30, marginBottom: 6 }]}>
+                {writing ? <ActivityIndicator size="small" color={C.primary} /> : <Ionicons name="create-outline" size={14} color={C.primary} />}
+                <Text style={{ marginLeft: 5, fontFamily: F.bold, fontSize: 12, color: C.primary }}>Rédiger pour moi</Text>
+              </Pressable>
+            </View>
             <View style={{ backgroundColor: C.field, borderRadius: 16, padding: 14, minHeight: 130 }}>
               <TextInput
                 value={description}

@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ListingCard } from '@/components/ListingCard';
 import { Empty, FadeIn, Pressy, styles } from '@/components/ui';
 import { MARKET_CATEGORIES, marketFeed, type Listing } from '@/lib/market';
+import { currencyInfo, usdToGnf } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import { C, F, shadow } from '@/lib/theme';
 
@@ -26,7 +27,27 @@ export default function Market() {
   const [mine, setMine] = useState(params.mine === '1');
   const [items, setItems] = useState<Listing[] | null>(null);
   const [sort, setSort] = useState<'recent' | 'asc' | 'desc'>('recent');
-  const shown = items === null ? null : sort === 'recent' ? items : [...items].sort((a, b) => (sort === 'asc' ? a.priceGnf - b.priceGnf : b.priceGnf - a.priceGnf));
+  const [showFilters, setShowFilters] = useState(false);
+  const [fMin, setFMin] = useState('');
+  const [fMax, setFMax] = useState('');
+  const [fCond, setFCond] = useState<'all' | 'new' | 'used'>('all');
+  const [fCity, setFCity] = useState('');
+  const toG = (t: string) => (t.trim() ? usdToGnf(Number(t.replace(',', '.').replace(/[^0-9.]/g, '')) || 0) : null);
+  const minG = toG(fMin);
+  const maxG = toG(fMax);
+  const nFilters = [minG, maxG].filter((x) => x != null).length + (fCond !== 'all' ? 1 : 0) + (fCity.trim() ? 1 : 0);
+  // Filtres : prix (dans la devise affichée), état, ville.
+  const filtered =
+    items === null
+      ? null
+      : items.filter(
+          (l) =>
+            (minG == null || l.priceGnf >= minG) &&
+            (maxG == null || l.priceGnf <= maxG) &&
+            (fCond === 'all' || l.condition === fCond) &&
+            (!fCity.trim() || (l.locationName ?? '').toLowerCase().includes(fCity.trim().toLowerCase())),
+        );
+  const shown = filtered === null ? null : sort === 'recent' ? filtered : [...filtered].sort((a, b) => (sort === 'asc' ? a.priceGnf - b.priceGnf : b.priceGnf - a.priceGnf));
   const [refreshing, setRefreshing] = useState(false);
   const seq = useRef(0);
 
@@ -81,8 +102,45 @@ export default function Market() {
           placeholderTextColor="#94A3B8"
           style={{ flex: 1, marginLeft: 10, fontFamily: F.body, fontSize: 14.5, color: C.text }}
         />
+        <Pressable onPress={() => setShowFilters((v) => !v)} hitSlop={8} style={[styles.row, { paddingLeft: 10 }]}>
+          <Ionicons name="options-outline" size={20} color={nFilters ? C.accent : C.muted} />
+          {nFilters ? <Text style={{ marginLeft: 3, fontFamily: F.heavy, fontSize: 12, color: C.accent }}>{nFilters}</Text> : null}
+        </Pressable>
       </View>
       </LinearGradient>
+
+      {showFilters ? (
+        <View style={{ marginHorizontal: 16, marginTop: 10, backgroundColor: '#fff', borderRadius: 18, padding: 12, borderWidth: 1, borderColor: C.border, gap: 10 }}>
+          <View style={[styles.row, { gap: 8 }]}>
+            <TextInput value={fMin} onChangeText={setFMin} placeholder={`Prix min (${currencyInfo().symbol})`} placeholderTextColor="#94A3B8" keyboardType="decimal-pad" style={filterField} />
+            <TextInput value={fMax} onChangeText={setFMax} placeholder={`Prix max (${currencyInfo().symbol})`} placeholderTextColor="#94A3B8" keyboardType="decimal-pad" style={filterField} />
+          </View>
+          <View style={[styles.row, { gap: 6 }]}>
+            {([
+              ['all', 'Tous'],
+              ['new', 'Neuf'],
+              ['used', 'Occasion'],
+            ] as const).map(([k, l]) => (
+              <Pressable key={k} onPress={() => setFCond(k)} style={{ flex: 1, height: 34, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: fCond === k ? C.primary : C.field }}>
+                <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: fCond === k ? '#fff' : C.text }}>{l}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <TextInput value={fCity} onChangeText={setFCity} placeholder="Ville ou quartier (ex. Conakry, Kipé)" placeholderTextColor="#94A3B8" style={[filterField, { flex: 0 }]} />
+          {nFilters ? (
+            <Pressable
+              onPress={() => {
+                setFMin('');
+                setFMax('');
+                setFCond('all');
+                setFCity('');
+              }}
+              style={{ alignSelf: 'flex-end' }}>
+              <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.primary }}>Effacer les filtres</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
 
       {/* Catégories en icônes */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} overScrollMode="never" style={{ flexGrow: 0, marginTop: 14, minHeight: 86 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: 6 }}>
@@ -184,3 +242,5 @@ export default function Market() {
   );
 }
 
+
+const filterField = { flex: 1, height: 40, borderRadius: 12, backgroundColor: C.field, paddingHorizontal: 12, fontFamily: F.semibold, fontSize: 13.5, color: C.text } as const;

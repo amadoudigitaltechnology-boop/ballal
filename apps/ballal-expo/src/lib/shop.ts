@@ -174,13 +174,14 @@ export async function getOrder(id: string): Promise<Order | null> {
   return data ? toOrder(data) : null;
 }
 
-export async function placeOrder(items: CartItem[], address: string, phone: string, note: string) {
-  const { data, error } = await supabase.rpc('place_order', {
+export async function placeOrder(items: CartItem[], address: string, phone: string, note: string, promo?: string) {
+  const args = {
     p_items: items.map((i) => ({ listing_id: i.id, quantity: i.qty })),
     p_address: address,
     p_phone: phone,
     p_note: note || null,
-  });
+  };
+  const { data, error } = promo ? await supabase.rpc('place_order_promo', { ...args, p_promo: promo }) : await supabase.rpc('place_order', args);
   if (error) throw error;
   return data as { id: string; total_gnf: number }[];
 }
@@ -197,3 +198,9 @@ export async function sellerStats(): Promise<{ products: number; orders: number;
 }
 
 export const discount = (price: number, old?: number | null) => (old && old > price ? Math.round((1 - price / old) * 100) : 0);
+
+/** Code promo valable pour un des vendeurs du panier : { seller_id, percent, code } ou null. */
+export async function checkPromo(code: string, sellers: string[]) {
+  const { data } = await supabase.rpc('check_promo', { p_code: code, p_sellers: sellers });
+  return (data ?? null) as { seller_id: string; percent: number; code: string } | null;
+}

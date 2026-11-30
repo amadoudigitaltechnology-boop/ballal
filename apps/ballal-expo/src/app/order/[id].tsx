@@ -1,16 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Card, FadeIn, styles } from '@/components/ui';
+import { Stars } from '@/components/Stars';
 import { dayLabel } from '@/lib/api';
 import { gnf, marketPhoto } from '@/lib/market';
 import { useSession } from '@/lib/session';
 import { getOrder, ORDER_STEPS, setOrderStatus, statusLabel, type Order, type OrderStatus } from '@/lib/shop';
-import { friendlyError } from '@/lib/supabase';
+import { friendlyError, supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
 import { useCurrency } from '@/lib/money';
 
@@ -153,11 +154,64 @@ export default function OrderDetail() {
           </Card>
         </FadeIn>
 
+        {!isSeller && o.status === 'delivered' ? <ReviewBox orderId={o.id} sellerId={o.sellerId} /> : null}
         {next ? <Button label={next.label} icon="arrow-forward" variant="accent" loading={busy} onPress={() => go(next.status)} /> : null}
         {canCancel ? (
           <Button label="Annuler la commande" variant="danger" onPress={() => go('cancelled', 'Annuler cette commande ?')} />
         ) : null}
       </ScrollView>
     </View>
+  );
+}
+
+/** Avis de l'acheteur après la livraison : étoiles et commentaire, modifiables. */
+function ReviewBox({ orderId, sellerId }: { orderId: string; sellerId: string }) {
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState('');
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    supabase
+      .from('order_reviews')
+      .select('rating, comment')
+      .eq('order_id', orderId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) {
+          setRating(data.rating);
+          setComment(data.comment ?? '');
+          setDone(true);
+        }
+      });
+  }, [orderId]);
+  const send = async () => {
+    if (!rating) return Alert.alert('Avis', 'Choisissez une note de 1 à 5 étoiles.');
+    setBusy(true);
+    const { error } = await supabase.rpc('review_order', { p_order: orderId, p_rating: rating, p_comment: comment });
+    setBusy(false);
+    if (error) return Alert.alert('Bitiki', friendlyError(error));
+    setDone(true);
+    Alert.alert('Merci', 'Votre avis aide les autres acheteurs.');
+  };
+  return (
+    <Card style={{ padding: 14 }}>
+      <Text style={{ fontFamily: F.display, fontSize: 15, color: C.text }}>{done ? 'Votre avis' : 'Notez le vendeur'}</Text>
+      <Stars value={rating} size={30} onPick={setRating} />
+      <TextInput
+        value={comment}
+        onChangeText={setComment}
+        placeholder="Votre expérience (facultatif)"
+        placeholderTextColor="#94A3B8"
+        multiline
+        maxLength={600}
+        style={{ marginTop: 10, minHeight: 70, borderRadius: 12, backgroundColor: C.field, padding: 12, fontFamily: F.body, fontSize: 14, color: C.text, textAlignVertical: 'top' }}
+      />
+      <View style={[styles.row, { gap: 10, marginTop: 10 }]}>
+        <Button label={done ? 'Modifier mon avis' : 'Envoyer mon avis'} icon="star" variant="accent" loading={busy} onPress={send} style={{ flex: 1 }} />
+        <Pressable onPress={() => router.push(`/shop/${sellerId}`)} style={{ paddingHorizontal: 10 }}>
+          <Text style={{ fontFamily: F.bold, color: C.primary, fontSize: 13 }}>Boutique</Text>
+        </Pressable>
+      </View>
+    </Card>
   );
 }

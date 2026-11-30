@@ -9,7 +9,7 @@ import { SupportAvatar } from '@/components/SupportAvatar';
 import { ProTile } from '@/components/ProTile';
 import { FadeIn, Pressy, styles } from '@/components/ui';
 import { searchPros, type ProCard } from '@/lib/api';
-import { AGENT_NAME, bestAnswers, COMPANY, FAQ, looksLikeProSearch, smallTalk, type Faq } from '@/lib/knowledge';
+import { bestAnswers, COMPANY, FAQ, looksLikeProSearch, smallTalk, type Faq } from '@/lib/knowledge';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/session';
 import { C, F, brandGradient } from '@/lib/theme';
@@ -23,7 +23,7 @@ const SUGGESTIONS = ['Je cherche un plombier', 'Comment avoir le badge vérifié
 let seq = 0;
 const nid = () => `m${++seq}`;
 
-/** Awa, assistante Bitiki : répond aux questions sur l'application, Amadou Technology et son fondateur, et trouve des pros. */
+/** Chatbot Bitiki : répond aux questions sur l'application, Amadou Technology et son fondateur, et trouve des pros. */
 export default function Assistant() {
   const insets = useSafeAreaInsets();
   const { profile } = useSession();
@@ -34,7 +34,7 @@ export default function Assistant() {
     {
       id: 'welcome',
       from: 'bot',
-      text: `${new Date().getHours() >= 18 ? 'Bonsoir' : 'Bonjour'}${first ? ` ${first}` : ''} ! Je suis ${AGENT_NAME}, votre assistante Bitiki. Je peux vous aider à trouver un professionnel, à utiliser l’application ou à joindre notre équipe. Que puis-je faire pour vous ?`,
+      text: `${new Date().getHours() >= 18 ? 'Bonsoir' : 'Bonjour'}${first ? ` ${first}` : ''} ! Je suis le Chatbot Bitiki. Posez-moi toutes vos questions : l’application, vos achats et ventes, une description d’article à rédiger, ou autre chose. Que puis-je faire pour vous ?`,
       chips: SUGGESTIONS,
     },
   ]);
@@ -127,7 +127,7 @@ export default function Assistant() {
             <View style={{ position: 'absolute', right: 0, bottom: 1, width: 13, height: 13, borderRadius: 7, backgroundColor: '#22C55E', borderWidth: 2, borderColor: '#fff' }} />
           </View>
           <View style={{ marginLeft: 10 }}>
-            <Text style={{ fontFamily: F.heavy, color: '#fff', fontSize: 17 }}>{AGENT_NAME} · Assistante Bitiki</Text>
+            <Text style={{ fontFamily: F.heavy, color: '#fff', fontSize: 17 }}>Chatbot Bitiki</Text>
             <Text style={{ fontFamily: F.medium, color: 'rgba(255,255,255,0.85)', fontSize: 12.5 }}>{typing ? 'écrit…' : 'En ligne'}</Text>
           </View>
         </View>
@@ -193,7 +193,7 @@ export default function Assistant() {
         <TextInput
           value={text}
           onChangeText={setText}
-          placeholder={`Écrire à ${AGENT_NAME}…`}
+          placeholder="Écrire au Chatbot…"
           placeholderTextColor={C.muted}
           onSubmitEditing={() => ask(text)}
           returnKeyType="send"

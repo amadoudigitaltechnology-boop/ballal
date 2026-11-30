@@ -137,6 +137,8 @@ export default function Admin() {
           ) : null}
 
           <Campaign />
+          <Reports />
+          <Referrals />
 
           <View style={box}>
             <Text style={title}>Taux du dollar</Text>
@@ -291,6 +293,104 @@ function Campaign() {
       <Pressable onPress={send} disabled={busy || t.trim().length < 3 || b.trim().length < 3} style={{ marginTop: 10, height: 42, borderRadius: 12, backgroundColor: t.trim().length >= 3 && b.trim().length >= 3 ? C.accent : '#CBD5E1', alignItems: 'center', justifyContent: 'center' }}>
         {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontFamily: F.bold }}>Envoyer à tous</Text>}
       </Pressable>
+    </View>
+  );
+}
+
+const REASON: Record<string, string> = { fraud: 'Arnaque', inappropriate: 'Contenu choquant', spam: 'Spam / doublon', harassment: 'Harcèlement', fake_profile: 'Faux profil', other: 'Autre' };
+
+/** Signalements ouverts : classer ou suspendre le compte signalé. */
+function Reports() {
+  const [list, setList] = useState<{ id: string; reason: string; description: string | null; created_at: string; target_id: string; reporter: string | null; target: string | null }[] | null>(null);
+  const load = useCallback(() => {
+    supabase.rpc('admin_reports').then(({ data }) => setList((data ?? []) as never));
+  }, []);
+  useFocusEffect(load);
+  const act = (r: { id: string; target_id: string; target: string | null }) =>
+    Alert.alert('Signalement', r.target ?? 'Compte signalé', [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Classer sans suite',
+        onPress: async () => {
+          await supabase.rpc('admin_resolve_report', { p_report: r.id, p_status: 'rejected', p_resolution: 'Classé sans suite' });
+          load();
+        },
+      },
+      {
+        text: 'Suspendre le compte',
+        style: 'destructive',
+        onPress: async () => {
+          const { error } = await supabase.rpc('admin_set_user_status', { p_user: r.target_id, p_status: 'suspended', p_reason: 'Signalement confirmé' });
+          if (error) return Alert.alert('Bitiki', friendlyError(error));
+          await supabase.rpc('admin_resolve_report', { p_report: r.id, p_status: 'resolved', p_resolution: 'Compte suspendu' });
+          load();
+        },
+      },
+    ]);
+  return (
+    <View style={box}>
+      <Text style={title}>Signalements {list?.length ? `(${list.length})` : ''}</Text>
+      {!list ? (
+        <ActivityIndicator color={C.primary} style={{ marginTop: 10 }} />
+      ) : !list.length ? (
+        <Text style={[styles.muted, { fontSize: 12.5, marginTop: 4 }]}>Aucun signalement en attente.</Text>
+      ) : (
+        list.map((r) => (
+          <Pressable key={r.id} onPress={() => act(r)} style={[styles.row, { paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.border, marginTop: 6 }]}>
+            <Ionicons name="flag" size={16} color={C.danger} />
+            <View style={{ flex: 1, marginLeft: 8 }}>
+              <Text numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 13, color: C.text }}>{REASON[r.reason] ?? r.reason} · {r.target ?? '—'}</Text>
+              <Text numberOfLines={2} style={[styles.muted, { fontSize: 11.5 }]}>{r.description ?? ''} · par {r.reporter ?? '—'} · {dayLabel(r.created_at)}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={C.muted} />
+          </Pressable>
+        ))
+      )}
+    </View>
+  );
+}
+
+/** Classement des parrains : vous décidez de la récompense (jours de boost offerts). */
+function Referrals() {
+  const [list, setList] = useState<{ id: string; name: string | null; code: string | null; total: number; month: number; credit: number }[] | null>(null);
+  const load = useCallback(() => {
+    supabase.rpc('admin_referral_leaders').then(({ data }) => setList((data ?? []) as never));
+  }, []);
+  useFocusEffect(load);
+  const reward = (p: { id: string; name: string | null }) =>
+    Alert.alert('Récompenser', `Offrir des jours de boost à ${p.name ?? 'ce parrain'} ?`, [
+      { text: 'Annuler', style: 'cancel' },
+      ...[7, 15, 30].map((d) => ({
+        text: `${d} jours`,
+        onPress: async () => {
+          const { error } = await supabase.rpc('admin_grant_boost_days', { p_user: p.id, p_days: d });
+          if (error) return Alert.alert('Bitiki', friendlyError(error));
+          Alert.alert('Envoyé', `${d} jours de boost offerts, avec une notification.`);
+          load();
+        },
+      })),
+    ]);
+  return (
+    <View style={box}>
+      <Text style={title}>Meilleurs parrains</Text>
+      {!list ? (
+        <ActivityIndicator color={C.primary} style={{ marginTop: 10 }} />
+      ) : !list.length ? (
+        <Text style={[styles.muted, { fontSize: 12.5, marginTop: 4 }]}>Aucun parrainage pour le moment.</Text>
+      ) : (
+        list.map((p, i) => (
+          <View key={p.id} style={[styles.row, { paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.border, marginTop: 6 }]}>
+            <Text style={{ width: 22, fontFamily: F.heavy, color: i < 3 ? C.accent : C.muted }}>{i + 1}</Text>
+            <View style={{ flex: 1 }}>
+              <Text numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 13, color: C.text }}>{p.name ?? '—'} · {p.code ?? ''}</Text>
+              <Text style={[styles.muted, { fontSize: 11.5 }]}>{p.total} filleuls · {p.month} ce mois · {p.credit} j offerts</Text>
+            </View>
+            <Pressable onPress={() => reward(p)} style={{ paddingHorizontal: 10, height: 32, borderRadius: 10, backgroundColor: C.accentSoft, justifyContent: 'center' }}>
+              <Text style={{ fontFamily: F.bold, fontSize: 12, color: C.accent }}>Récompenser</Text>
+            </Pressable>
+          </View>
+        ))
+      )}
     </View>
   );
 }

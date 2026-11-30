@@ -159,7 +159,7 @@ export function looksLikeProSearch(question: string): string | null {
   return t ?? null;
 }
 
-export const AGENT_NAME = 'Awa';
+export const AGENT_NAME = 'Chatbot';
 
 const GREET = /^(bonjour|bonsoir|bjr|bsr|salut|slt|hello|hi|hey|coucou|cc|salam|salamalekoum|salam alaykoum|assalamou alaykoum|yo)\b/;
 

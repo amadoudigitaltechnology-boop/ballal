@@ -2,13 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Card, FadeIn, Input, styles } from '@/components/ui';
 import { gnf } from '@/lib/market';
 import { useSession } from '@/lib/session';
-import { cartCount, cartTotal, clearCart, placeOrder, useCart } from '@/lib/shop';
+import { cartCount, cartTotal, checkPromo, clearCart, placeOrder, useCart } from '@/lib/shop';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
 import { useCurrency } from '@/lib/money';
@@ -29,6 +29,14 @@ export default function Checkout() {
   const { session } = useSession();
   const [address, setAddress] = useState('');
   const [locating, setLocating] = useState(false);
+  const [code, setCode] = useState('');
+  const [promo, setPromo] = useState<{ seller_id: string; percent: number; code: string } | null>(null);
+  const discount = promo ? Math.floor(cart.filter((i) => i.sellerId === promo.seller_id).reduce((t, i) => t + i.priceGnf * i.qty, 0) * promo.percent / 100) : 0;
+  const applyCode = async () => {
+    const p = await checkPromo(code, [...new Set(cart.map((i) => i.sellerId))]);
+    if (!p) return Alert.alert('Code promo', 'Ce code n’est pas valable pour les articles de votre panier.');
+    setPromo(p);
+  };
   // Position GPS → adresse (quartier, ville) remplie automatiquement ; modifiable ensuite.
   const locate = async () => {
     setLocating(true);
@@ -69,7 +77,7 @@ export default function Checkout() {
     if (!/^\+?[0-9 ]{8,20}$/.test(phone.trim())) return Alert.alert('Bitiki', 'Indiquez un numéro de téléphone valide pour la livraison.');
     setBusy(true);
     try {
-      await placeOrder(cart, address.trim(), phone.trim(), note.trim());
+      await placeOrder(cart, address.trim(), phone.trim(), note.trim(), promo?.code);
       clearCart();
       Alert.alert(
         'Commande envoyée',
@@ -138,9 +146,31 @@ export default function Checkout() {
                 <Text style={{ fontFamily: F.bold, fontSize: 13.5, color: C.text }}>{gnf(i.priceGnf * i.qty)}</Text>
               </View>
             ))}
+            <View style={[styles.row, { gap: 8, marginTop: 6 }]}>
+              <TextInput
+                value={code}
+                onChangeText={(t) => {
+                  setCode(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16));
+                  setPromo(null);
+                }}
+                placeholder="Code promo"
+                placeholderTextColor="#94A3B8"
+                autoCapitalize="characters"
+                style={{ flex: 1, height: 40, borderRadius: 12, backgroundColor: C.field, paddingHorizontal: 12, fontFamily: F.bold, fontSize: 14, color: C.text }}
+              />
+              <Pressable onPress={applyCode} disabled={code.length < 3} style={{ height: 40, paddingHorizontal: 14, borderRadius: 12, justifyContent: 'center', backgroundColor: code.length >= 3 ? C.primary : '#CBD5E1' }}>
+                <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 13 }}>Appliquer</Text>
+              </Pressable>
+            </View>
+            {promo ? (
+              <View style={styles.row}>
+                <Text style={{ flex: 1, fontFamily: F.bold, fontSize: 13.5, color: C.success }}>Code {promo.code} (-{promo.percent} %)</Text>
+                <Text style={{ fontFamily: F.bold, fontSize: 13.5, color: C.success }}>-{gnf(discount)}</Text>
+              </View>
+            ) : null}
             <View style={[styles.row, { borderTopWidth: 1, borderTopColor: C.border, paddingTop: 10, marginTop: 4 }]}>
               <Text style={{ flex: 1, fontFamily: F.bold, fontSize: 15, color: C.text }}>Total ({cartCount(cart)} articles)</Text>
-              <Text style={{ fontFamily: F.displayHeavy, fontSize: 18, color: C.accent }}>{gnf(cartTotal(cart))}</Text>
+              <Text style={{ fontFamily: F.displayHeavy, fontSize: 18, color: C.accent }}>{gnf(cartTotal(cart) - discount)}</Text>
             </View>
             {sellers > 1 ? <Text style={[styles.muted, { fontSize: 12 }]}>Vos articles viennent de {sellers} vendeurs : une commande sera envoyée à chacun.</Text> : null}
           </Card>
