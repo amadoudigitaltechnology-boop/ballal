@@ -11,7 +11,7 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
 });
 
-const KNOWN = [/^\/$/, /^\/market\/[\w-]+$/, /^\/order\/[\w-]+$/, /^\/chat\/[\w-]+$/, /^\/invite$/, /^\/boost$/, /^\/pro-edit$/, /^\/orders$/, /^\/seller$/];
+const KNOWN = [/^\/$/, /^\/notifications$/, /^\/market\/[\w-]+$/, /^\/order\/[\w-]+$/, /^\/chat\/[\w-]+$/, /^\/invite$/, /^\/boost$/, /^\/pro-edit$/, /^\/orders$/, /^\/seller$/];
 
 /** Ouvre l'écran lié à la notification touchée (accueil si inconnu). */
 function openRoute(data: unknown) {

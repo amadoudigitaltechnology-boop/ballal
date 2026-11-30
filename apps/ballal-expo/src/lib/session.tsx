@@ -2,9 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { applyCountryCurrency } from './money';
 import { supabase } from './supabase';
 
-type Profile = { fullName: string | null; avatarPath: string | null; status: string; roles: string[] };
+type Profile = { fullName: string | null; avatarPath: string | null; status: string; roles: string[]; countryCode: string | null };
 
 type Ctx = {
   ready: boolean;
@@ -37,7 +38,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     let r: { data: { role: unknown }[] | null; error: unknown } = { data: null, error: null };
     for (let i = 0; i < 3; i++) {
       [p, r] = await Promise.all([
-        supabase.from('profiles').select('full_name, avatar_path, status').eq('id', uid).maybeSingle(),
+        supabase.from('profiles').select('full_name, avatar_path, status, country_code').eq('id', uid).maybeSingle(),
         supabase.from('user_roles').select('role').eq('user_id', uid),
       ]);
       if (!p.error && !r.error) break;
@@ -48,7 +49,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       avatarPath: (p.data?.avatar_path as string | null) ?? null,
       status: (p.data?.status as string | null) ?? 'active',
       roles: (r.data ?? []).map((x) => x.role as string),
+      countryCode: (p.data?.country_code as string | null) ?? null,
     });
+    // Devise du pays appliquée automatiquement, sauf si l'utilisateur en a choisi une dans Paramètres.
+    applyCountryCurrency((p.data?.country_code as string | null) ?? null);
   }, []);
 
   useEffect(() => {

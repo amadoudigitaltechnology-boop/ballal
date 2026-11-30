@@ -19,6 +19,8 @@ export const CURRENCIES: { code: CurrencyCode; label: string; symbol: string; fl
 ];
 
 const KEY = 'bitiki_currency_v1';
+/** « 1 » si la devise a été choisie à la main dans Paramètres (elle prime alors sur le pays). */
+const USER_KEY = 'bitiki_currency_user';
 // GNF pour 1 unité de chaque devise.
 let RATES: Record<CurrencyCode, number> = { USD: 8800, EUR: 9860, GNF: 1, XOF: 15.03, XAF: 15.03 };
 let CURRENT: CurrencyCode = 'USD';
@@ -55,10 +57,27 @@ export async function loadRates() {
   emit();
 }
 
-export async function setCurrency(code: CurrencyCode) {
+export async function setCurrency(code: CurrencyCode, byUser = true) {
   CURRENT = code;
   await AsyncStorage.setItem(KEY, code).catch(() => undefined);
+  if (byUser) await AsyncStorage.setItem(USER_KEY, '1').catch(() => undefined);
   emit();
+}
+
+const UEMOA = ['SN', 'CI', 'ML', 'BF', 'TG', 'BJ', 'NE', 'GW'];
+const CEMAC = ['CM', 'GA', 'CG', 'TD', 'CF', 'GQ'];
+/** Devise de la monnaie du pays (dollar pour les pays dont la monnaie n'est pas proposée). */
+export function currencyForCountry(country: string | null): CurrencyCode {
+  if (country === 'GN') return 'GNF';
+  if (country && UEMOA.includes(country)) return 'XOF';
+  if (country && CEMAC.includes(country)) return 'XAF';
+  return 'USD';
+}
+export async function applyCountryCurrency(country: string | null) {
+  if (!country) return;
+  if ((await AsyncStorage.getItem(USER_KEY).catch(() => null)) === '1') return;
+  const code = currencyForCountry(country);
+  if (code !== CURRENT) await setCurrency(code, false);
 }
 
 /** Re-rend l'écran quand la devise change. */

@@ -57,6 +57,12 @@
           "color": "#FF6A00",
           "defaultChannel": "activity"
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Bitiki utilise votre position pour remplir votre adresse de livraison et vous montrer les vendeurs et pros proches."
+        }
       ]
     ],
     "scheme": [

@@ -14,6 +14,8 @@ import { unreadMessages } from '@/lib/api';
 import { prefetch } from '@/lib/images';
 import { MARKET_CATEGORIES, marketFeed, marketPhoto, type Listing } from '@/lib/market';
 import { useSession } from '@/lib/session';
+import { sellerStats } from '@/lib/shop';
+import { supabase } from '@/lib/supabase';
 import { C, F, people, promo } from '@/lib/theme';
 import { useCurrency } from '@/lib/money';
 
@@ -26,9 +28,12 @@ const FEED_CACHE = 'bitiki_feed_v1';
 /** Accueil Bitiki : les produits. Les professionnels ont leur propre espace (bouton « Professionnels » et onglet « Pros »). */
 export default function Home() {
   useCurrency(); // re-rend quand la devise change
-  const { session } = useSession();
+  const { session, profile } = useSession();
   const [items, setItems] = useState<Listing[] | null>(null);
   const [unread, setUnread] = useState(0);
+  const [bell, setBell] = useState(0);
+  const [pending, setPending] = useState(0);
+  const isSeller = !!profile?.roles.includes('professional');
   const [refreshing, setRefreshing] = useState(false);
 
   // Affichage instantané : le dernier fil connu s'affiche tout de suite, puis il est rafraîchi.
@@ -44,8 +49,15 @@ export default function Home() {
   }, []);
 
   const load = useCallback(async () => {
-    const [list, n] = await Promise.all([marketFeed({ limit: 40 }).catch(() => null), unreadMessages().catch(() => 0)]);
+    const [list, n, b, st] = await Promise.all([
+      marketFeed({ limit: 40 }).catch(() => null),
+      unreadMessages().catch(() => 0),
+      supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null),
+      isSeller ? sellerStats().catch(() => null) : Promise.resolve(null),
+    ]);
     setUnread(n);
+    setBell(b.count ?? 0);
+    setPending(st?.pending ?? 0);
     if (!list) return;
     const active = list.filter((l) => l.status === 'active');
     setItems(active);
@@ -53,7 +65,7 @@ export default function Home() {
     prefetch(active.slice(0, 24).map((l) => marketPhoto(l.photos[0])));
     prefetch(active.filter((l) => l.featured || l.oldPriceGnf).flatMap((l) => l.photos.slice(1, 4).map((p) => marketPhoto(p))));
     AsyncStorage.setItem(FEED_CACHE, JSON.stringify(active.slice(0, 24))).catch(() => undefined);
-  }, []);
+  }, [isSeller]);
 
   useFocusEffect(
     useCallback(() => {
@@ -76,6 +88,14 @@ export default function Home() {
           {unread ? (
             <View style={badge}>
               <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 9 }}>{unread > 9 ? '9+' : unread}</Text>
+            </View>
+          ) : null}
+        </Pressy>
+        <Pressy onPress={() => router.push('/notifications')} style={[headerBtn, { marginLeft: 8 }]}>
+          <Ionicons name="notifications-outline" size={19} color={C.text} />
+          {bell ? (
+            <View style={badge}>
+              <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 9 }}>{bell > 9 ? '9+' : bell}</Text>
             </View>
           ) : null}
         </Pressy>
@@ -136,6 +156,18 @@ export default function Home() {
         </ScrollView>
 
         {/* À la une */}
+        {pending ? (
+          <Pressy onPress={() => router.push({ pathname: '/orders', params: { role: 'seller' } })} style={{ marginHorizontal: 16, marginTop: 14 }}>
+            <LinearGradient colors={['#FF9A3D', C.accent]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.row, { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11 }]}>
+              <Ionicons name="receipt" size={19} color="#fff" />
+              <Text style={{ flex: 1, marginLeft: 10, color: '#fff', fontFamily: F.bold, fontSize: 13.5 }}>
+                {pending} nouvelle{pending > 1 ? 's' : ''} commande{pending > 1 ? 's' : ''} à confirmer
+              </Text>
+              <Ionicons name="chevron-forward" size={18} color="#fff" />
+            </LinearGradient>
+          </Pressy>
+        ) : null}
+
         <Section title="À la une" icon="flame" onMore={() => router.push('/market')} />
         {items === null ? (
           <View style={{ height: 210 }} />

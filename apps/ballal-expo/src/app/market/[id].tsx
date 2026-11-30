@@ -3,13 +3,14 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Dimensions, FlatList, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Dimensions, FlatList, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ListingCard } from '@/components/ListingCard';
 import { ProPhoto } from '@/components/ProTile';
 import { Button, Card, Empty, FadeIn, styles } from '@/components/ui';
 import { timeAgo } from '@/lib/api';
-import { categoryLabel, contactSeller, deleteListing, getListing, gnf, marketPhoto, setListingStatus, type Listing } from '@/lib/market';
+import { categoryLabel, contactSeller, deleteListing, getListing, gnf, marketFeed, marketPhoto, setListingStatus, type Listing } from '@/lib/market';
 import { useSession } from '@/lib/session';
 import { addToCart, discount, toggleFavorite, useFavorites } from '@/lib/shop';
 import { friendlyError, supabase } from '@/lib/supabase';
@@ -30,8 +31,18 @@ export default function ListingScreen() {
   const [qty, setQty] = useState(1);
   const favs = useFavorites(session?.user.id);
 
+  const [same, setSame] = useState<Listing[]>([]);
+  const [similar, setSimilar] = useState<Listing[]>([]);
   useEffect(() => {
-    getListing(id).then(setItem).catch(() => setItem(null));
+    getListing(id)
+      .then((l) => {
+        setItem(l);
+        if (!l) return;
+        // « Du même vendeur » et « Produits similaires » (même catégorie, autres vendeurs).
+        marketFeed({ seller: l.sellerId, limit: 12 }).then((r) => setSame(r.filter((x) => x.id !== l.id && x.status === 'active'))).catch(() => undefined);
+        marketFeed({ category: l.category, limit: 20 }).then((r) => setSimilar(r.filter((x) => x.sellerId !== l.sellerId && x.status === 'active'))).catch(() => undefined);
+      })
+      .catch(() => setItem(null));
     supabase.rpc('record_listing_view', { p_listing: id }).then(() => undefined);
   }, [id]);
 
@@ -51,6 +62,33 @@ export default function ListingScreen() {
       setBusy(false);
     }
   };
+
+  const share = () => {
+    Share.share({
+      message: `${item.title} à ${gnf(item.priceGnf)} sur Bitiki.\n\nVoir l’article dans l’application Bitiki (code article : ${item.id.slice(0, 8).toUpperCase()}).\nTélécharger Bitiki : https://play.google.com/store/apps/details?id=com.amadoutechnology.ballal`,
+    }).catch(() => undefined);
+  };
+
+  const report = () =>
+    Alert.alert('Signaler cet article', 'Quel est le problème ?', [
+      ...([
+        ['fraud', 'Arnaque ou faux article'],
+        ['inappropriate', 'Contenu choquant'],
+        ['spam', 'Publicité ou doublon'],
+      ] as const).map(([reason, label]) => ({
+        text: label,
+        onPress: async () => {
+          const { error } = await supabase.rpc('report_content', {
+            p_target_type: 'user',
+            p_target_id: item.sellerId,
+            p_reason: reason,
+            p_description: `Article « ${item.title} » (${item.id})`,
+          });
+          Alert.alert('Bitiki', error ? friendlyError(error) : 'Merci. Notre équipe va examiner cet article.');
+        },
+      })),
+      { text: 'Annuler', style: 'cancel' as const },
+    ]);
 
   const toggleSold = async () => {
     const next = item.status === 'sold' ? 'active' : 'sold';
@@ -118,6 +156,11 @@ export default function ListingScreen() {
               <Ionicons name={favs.has(item.id) ? 'heart' : 'heart-outline'} size={22} color={favs.has(item.id) ? '#F43F5E' : C.text} />
             </Pressable>
           ) : null}
+          <Pressable
+            onPress={share}
+            style={{ position: 'absolute', top: insets.top + 8, right: !mine && session ? 62 : 14, backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: 20, padding: 8 }}>
+            <Ionicons name="share-social-outline" size={22} color={C.text} />
+          </Pressable>
         </View>
 
         <FadeIn>
@@ -181,6 +224,15 @@ export default function ListingScreen() {
             Conseil : rencontrez le vendeur dans un lieu public et vérifiez l’article avant de payer.
           </Text>
         </FadeIn>
+
+        {same.length ? <Row title="Du même vendeur" items={same} /> : null}
+        {similar.length ? <Row title="Produits similaires" items={similar} /> : null}
+        {!mine && session ? (
+          <Pressable onPress={report} style={[styles.row, { alignSelf: 'center', marginTop: 18, padding: 8 }]}>
+            <Ionicons name="flag-outline" size={15} color={C.muted} />
+            <Text style={{ marginLeft: 6, fontFamily: F.semibold, fontSize: 12.5, color: C.muted }}>Signaler cet article</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, paddingBottom: Math.max(insets.bottom, 14), backgroundColor: 'rgba(243,246,253,0.96)' }}>
@@ -242,6 +294,23 @@ function Meta({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: stri
     <View style={styles.row}>
       <Ionicons name={icon} size={14} color={C.muted} />
       <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: C.muted, marginLeft: 3 }}>{text}</Text>
+    </View>
+  );
+}
+
+/** Rangée horizontale de produits (même vendeur, similaires). */
+function Row({ title, items }: { title: string; items: Listing[] }) {
+  return (
+    <View style={{ marginTop: 18 }}>
+      <Text style={{ fontFamily: F.display, fontSize: 16, color: C.text, marginHorizontal: 16, marginBottom: 8 }}>{title}</Text>
+      <FlatList
+        horizontal
+        data={items.slice(0, 12)}
+        keyExtractor={(l) => l.id}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}
+        renderItem={({ item }) => <ListingCard item={item} width={W * 0.4}/>}
+      />
     </View>
   );
 }

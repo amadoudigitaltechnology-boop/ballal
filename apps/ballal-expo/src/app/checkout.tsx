@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Card, FadeIn, Input, styles } from '@/components/ui';
@@ -27,6 +28,24 @@ export default function Checkout() {
   const cart = useCart();
   const { session } = useSession();
   const [address, setAddress] = useState('');
+  const [locating, setLocating] = useState(false);
+  // Position GPS → adresse (quartier, ville) remplie automatiquement ; modifiable ensuite.
+  const locate = async () => {
+    setLocating(true);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') return Alert.alert('Localisation', 'Autorisez la localisation pour remplir votre adresse automatiquement.');
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const [g] = await Location.reverseGeocodeAsync({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
+      const parts = [g?.street && g?.streetNumber ? `${g.streetNumber} ${g.street}` : g?.street, g?.district ?? g?.subregion, g?.city].filter(Boolean);
+      if (parts.length) setAddress([...new Set(parts)].join(', '));
+      else Alert.alert('Localisation', 'Adresse introuvable ici : écrivez votre quartier et un repère.');
+    } catch {
+      Alert.alert('Localisation', 'Position indisponible. Activez le GPS puis réessayez.');
+    } finally {
+      setLocating(false);
+    }
+  };
   const [phone, setPhone] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -78,6 +97,10 @@ export default function Checkout() {
         <FadeIn>
           <Card style={{ padding: 16, gap: 10 }}>
             <Text style={{ fontFamily: F.display, fontSize: 15.5, color: C.text }}>Livraison</Text>
+            <Pressable onPress={locate} disabled={locating} style={[styles.row, { alignSelf: 'flex-start', backgroundColor: C.primarySoft, borderRadius: 999, paddingHorizontal: 12, height: 34 }]}>
+              {locating ? <ActivityIndicator size="small" color={C.primary} /> : <Ionicons name="navigate" size={15} color={C.primary} />}
+              <Text style={{ marginLeft: 6, fontFamily: F.bold, fontSize: 12.5, color: C.primary }}>Utiliser ma position</Text>
+            </Pressable>
             <Input label="Adresse de livraison" icon="location-outline" placeholder="Quartier, rue, repère (ex. Kipé, près de la pharmacie)" value={address} onChangeText={setAddress} maxLength={300} multiline />
             <Input label="Téléphone" hint="Le vendeur vous appelle pour la livraison." icon="call-outline" placeholder="Ex. 620 00 00 00" value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={20} />
             <Input label="Note pour le vendeur" hint="Facultatif" icon="create-outline" placeholder="Ex. livrer après 17 h" value={note} onChangeText={setNote} maxLength={500} />
