@@ -36,8 +36,8 @@ export const FAQ: Faq[] = [
   },
   {
     id: 'boost',
-    q: 'Comment sponsoriser mon profil ?',
-    a: 'Dans Paramètres > Mon profil, touchez « Sponsoriser ». Choisissez une durée et payez. Votre profil passe en tête des résultats et sur l’accueil avec la mention « Sponsorisé », pendant toute la durée choisie.',
+    q: 'Comment booster un article ou ma boutique ?',
+    a: 'Sur la fiche de votre article, touchez « Booster » ; pour la boutique, Compte > Espace vendeur > « Sponsoriser ma boutique ». Trois formules : Starter 5 jours à 4 $, Standard 9 jours à 8 $, Premium 15 jours à 20 $. Vous passez en tête avec la mention « Sponsorisé ».',
     tags: ['sponsoriser', 'sponsor', 'booster', 'boost', 'publicité', 'pub', 'visible', 'visibilité', 'clients', 'tête'],
     link: { label: 'Sponsoriser mon profil', href: '/boost' },
   },

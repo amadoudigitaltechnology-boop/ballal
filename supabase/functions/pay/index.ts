@@ -57,16 +57,26 @@ Deno.serve(async (req) => {
     if (!listingId || !/^[0-9a-f-]{36}$/i.test(listingId)) return json(400, { error: "bad_request" });
     const { data: l } = await supa.from("listings").select("id, seller_id, status, title").eq("id", listingId).maybeSingle();
     if (!l || l.seller_id !== user.id || l.status !== "active") return json(404, { error: "listing_not_found" });
-    // Boost selon le budget : le vendeur choisit son montant, la durée se calcule au tarif journalier du serveur.
-    const { data: pr } = await supa.from("app_settings").select("value").eq("key", "listing_boost_pricing").maybeSingle();
-    const daily = Number(pr?.value?.daily_gnf) || 8571;
-    const min = Number(pr?.value?.min_gnf) || 20000;
-    const max = Number(pr?.value?.max_gnf) || 600000;
-    const budget = Math.round(Number(input.budget ?? (Number(input.days) > 0 ? Number(input.days) * daily : 0)));
-    if (!Number.isFinite(budget) || budget < min || budget > max) return json(400, { error: "bad_budget" });
-    const days = Math.min(90, Math.max(1, Math.floor(budget / daily)));
-    amount = budget;
-    description = `Boost annonce Ballal ${days} jours`;
+    // Formules Starter / Standard / Premium (grille « boost_plans ») ; l'ancien boost au budget reste accepté pour les anciennes versions.
+    const { data: plans } = await supa.from("app_settings").select("value").eq("key", "boost_plans").maybeSingle();
+    const plan = input.budget == null
+      ? (Array.isArray(plans?.value) ? plans!.value : []).find((p: { days: number }) => p.days === Number(input.days))
+      : null;
+    let days: number;
+    if (plan && Number(plan.price_gnf) > 0) {
+      days = Number(plan.days);
+      amount = Number(plan.price_gnf);
+    } else {
+      const { data: pr } = await supa.from("app_settings").select("value").eq("key", "listing_boost_pricing").maybeSingle();
+      const daily = Number(pr?.value?.daily_gnf) || 8800;
+      const min = Number(pr?.value?.min_gnf) || 26400;
+      const max = Number(pr?.value?.max_gnf) || 880000;
+      const budget = Math.round(Number(input.budget));
+      if (!Number.isFinite(budget) || budget < min || budget > max) return json(400, { error: "bad_plan" });
+      days = Math.min(90, Math.max(1, Math.floor(budget / daily)));
+      amount = budget;
+    }
+    description = `Boost annonce Bitiki ${days} jours`;
     row = { user_id: user.id, purpose: "listing_boost", listing_id: listingId, boost_days: days, amount_gnf: amount };
   } else if (input.purpose === "boost") {
     // Sponsorisation : réservée aux pros ; le prix vient de la grille « boost_plans » des réglages.
@@ -76,7 +86,7 @@ Deno.serve(async (req) => {
     const plan = (Array.isArray(plans?.value) ? plans!.value : []).find((p: { days: number }) => p.days === Number(input.days));
     if (!plan || !(Number(plan.price_gnf) > 0)) return json(400, { error: "bad_plan" });
     amount = Number(plan.price_gnf);
-    description = `Sponsorisation Ballal ${plan.days} jours`;
+    description = `Sponsorisation Bitiki ${plan.days} jours`;
     row = { user_id: user.id, purpose: "boost", boost_days: plan.days, amount_gnf: amount };
   } else {
     const verificationId = input.verification_id;

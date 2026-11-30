@@ -10,13 +10,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, FadeIn, styles } from '@/components/ui';
 import { startPayment } from '@/lib/api';
 import { marketPhoto } from '@/lib/market';
-import { gnfPerUsd, useMoney } from '@/lib/money';
+import { useMoney } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
 
 const RETURN_URL = 'com.amadoutechnology.ballal://payment-return';
-type Plan = { days: number; price_gnf: number };
+type Plan = { name?: string; days: number; price_gnf: number };
 
 /** Sponsoriser son profil, ou booster une annonce du Marketplace (?listing=…) : en tête, avec la mention « Sponsorisé ». */
 export default function Boost() {
@@ -29,43 +29,29 @@ export default function Boost() {
     return isWelcome || !router.canGoBack() ? router.replace('/') : router.back();
   };
   const [item, setItem] = useState<{ title: string; photo: string | null } | null>(null);
-  // Boost d'annonce selon le budget (comme une publicité) : durée = budget ÷ tarif journalier.
-  const [pricing, setPricing] = useState({ daily: 8800, min: 26400, max: 880000, budgets: [26400, 44000, 61600, 132000, 264000] });
-  const [budget, setBudget] = useState(61600);
-  const days = Math.max(1, Math.floor(budget / pricing.daily));
   const insets = useSafeAreaInsets();
   const { session } = useSession();
   const uid = session?.user.id ?? '';
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [until, setUntil] = useState<string | null>(null);
   const [isPro, setIsPro] = useState(true);
-  const [choice, setChoice] = useState(7);
+  const [choice, setChoice] = useState(9);
   const [busy, setBusy] = useState('');
 
   const load = useCallback(async () => {
+    // Mêmes formules (Starter, Standard, Premium) pour booster une annonce ou sponsoriser sa boutique.
+    const { data: s } = await supabase.from('app_settings').select('value').eq('key', 'boost_plans').maybeSingle();
+    const list = Array.isArray(s?.value) ? (s!.value as Plan[]) : [];
     if (listing) {
-      const [{ data: s }, { data: l }] = await Promise.all([
-        supabase.from('app_settings').select('value').eq('key', 'listing_boost_pricing').maybeSingle(),
-        supabase.from('listings').select('title, photos, featured_until').eq('id', listing).maybeSingle(),
-      ]);
-      const v = (s?.value ?? {}) as { daily_gnf?: number; min_gnf?: number; max_gnf?: number; budgets?: number[] };
-      setPricing((cur) => ({
-        daily: Number(v.daily_gnf) || cur.daily,
-        min: Number(v.min_gnf) || cur.min,
-        max: Number(v.max_gnf) || cur.max,
-        budgets: Array.isArray(v.budgets) && v.budgets.length ? v.budgets.map(Number) : cur.budgets,
-      }));
-      setPlans([]);
+      const { data: l } = await supabase.from('listings').select('title, photos, featured_until').eq('id', listing).maybeSingle();
+      setPlans(list);
       setIsPro(true);
       setItem(l ? { title: l.title as string, photo: ((l.photos as string[]) ?? [])[0] ?? null } : null);
       setUntil(l?.featured_until && new Date(l.featured_until) > new Date() ? (l.featured_until as string) : null);
       return;
     }
-    const [{ data: s }, { data: p }] = await Promise.all([
-      supabase.from('app_settings').select('value').eq('key', 'boost_plans').maybeSingle(),
-      supabase.from('professional_profiles').select('featured_until').eq('user_id', uid).maybeSingle(),
-    ]);
-    setPlans(Array.isArray(s?.value) ? (s!.value as Plan[]) : []);
+    const { data: p } = await supabase.from('professional_profiles').select('featured_until').eq('user_id', uid).maybeSingle();
+    setPlans(list);
     setIsPro(!!p);
     setUntil(p?.featured_until && new Date(p.featured_until) > new Date() ? p.featured_until : null);
   }, [uid, listing]);
@@ -77,9 +63,10 @@ export default function Boost() {
   );
 
   const pay = async () => {
+    if (!plans?.some((p) => p.days === choice)) return;
     try {
       setBusy('Ouverture du paiement…');
-      const data = await startPayment(isListing ? { purpose: 'listing_boost', listing_id: listing, budget } : { purpose: 'boost', days: choice });
+      const data = await startPayment(isListing ? { purpose: 'listing_boost', listing_id: listing, days: choice } : { purpose: 'boost', days: choice });
       setBusy('Paiement en cours…');
       await WebBrowser.openAuthSessionAsync(data.redirect_url as string, RETURN_URL);
       setBusy('Vérification du paiement…');
@@ -89,7 +76,7 @@ export default function Boost() {
           await load();
           Alert.alert(
             isListing ? 'Annonce boostée' : 'Profil sponsorisé',
-            isListing ? `Votre article est en tête du Marketplace pendant ${days} jours.` : `Votre profil est en tête des résultats pendant ${choice} jours.`,
+            isListing ? `Votre article est en tête du Marketplace pendant ${choice} jours.` : `Votre profil est en tête des résultats pendant ${choice} jours.`,
           );
           if (isWelcome) leave();
           return;
@@ -186,51 +173,7 @@ export default function Boost() {
             </Card>
           </FadeIn>
 
-          {isListing ? (
-            <>
-              <Text style={{ fontFamily: F.bold, color: C.text }}>Choisissez votre budget</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                {pricing.budgets.map((b) => {
-                  const on = b === budget;
-                  return (
-                    <Pressable
-                      key={b}
-                      onPress={() => setBudget(b)}
-                      style={{ flexGrow: 1, minWidth: '30%', backgroundColor: on ? C.accent : '#fff', borderRadius: 16, paddingVertical: 12, paddingHorizontal: 10, borderWidth: 2, borderColor: on ? C.accent : C.border, alignItems: 'center' }}>
-                      <Text style={{ fontFamily: F.displayHeavy, fontSize: 14.5, color: on ? '#fff' : C.text }}>{gnf(b)}</Text>
-                      <Text style={{ fontFamily: F.semibold, fontSize: 11.5, color: on ? 'rgba(255,255,255,0.9)' : C.muted, marginTop: 2 }}>
-                        {Math.max(1, Math.floor(b / pricing.daily))} jours
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              <Card style={{ padding: 16, alignItems: 'center' }}>
-                <View style={[styles.row, { gap: 18 }]}>
-                  <Pressable
-                    onPress={() => setBudget((v) => Math.max(pricing.min, v - gnfPerUsd()))}
-                    style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.field, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name="remove" size={22} color={C.text} />
-                  </Pressable>
-                  <View style={{ alignItems: 'center', minWidth: 150 }}>
-                    <Text style={{ fontFamily: F.displayHeavy, fontSize: 24, color: C.text }}>{gnf(budget)}</Text>
-                    <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.accent, marginTop: 2 }}>{days} jours de visibilité</Text>
-                  </View>
-                  <Pressable
-                    onPress={() => setBudget((v) => Math.min(pricing.max, v + gnfPerUsd()))}
-                    style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.field, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name="add" size={22} color={C.text} />
-                  </Pressable>
-                </View>
-                <Text style={[styles.muted, { fontSize: 12, marginTop: 10, textAlign: 'center' }]}>
-                  Plus votre budget est élevé, plus votre annonce reste longtemps en tête.
-                </Text>
-              </Card>
-              <Button label={busy || `Booster pour ${gnf(budget)}`} icon="rocket" variant="accent" onPress={pay} loading={!!busy} style={{ marginTop: 6 }} />
-            </>
-          ) : (
-            <>
-          <Text style={{ fontFamily: F.bold, color: C.text }}>Choisissez votre durée</Text>
+          <Text style={{ fontFamily: F.bold, color: C.text }}>Choisissez votre formule</Text>
           {plans.map((p, i) => {
             const on = p.days === choice;
             return (
@@ -242,10 +185,10 @@ export default function Boost() {
                     {on ? <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: C.accent }} /> : null}
                   </View>
                   <View style={{ flex: 1, marginLeft: 12 }}>
-                    <Text style={{ fontFamily: F.display, fontSize: 16, color: C.text }}>{p.days} jours</Text>
-                    <Text style={[styles.muted, { fontSize: 12.5 }]}>{gnf(p.price_gnf / p.days, true)} par jour</Text>
+                    <Text style={{ fontFamily: F.display, fontSize: 16, color: C.text }}>{p.name ?? `${p.days} jours`}</Text>
+                    <Text style={[styles.muted, { fontSize: 12.5 }]}>{p.days} jours de visibilité</Text>
                   </View>
-                  {p.days === 7 ? (
+                  {p.days === 9 ? (
                     <View style={{ backgroundColor: C.accentSoft, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, marginRight: 8 }}>
                       <Text style={{ color: C.accent, fontFamily: F.heavy, fontSize: 10.5 }}>POPULAIRE</Text>
                     </View>
@@ -257,8 +200,6 @@ export default function Boost() {
           })}
 
           <Button label={busy || `Payer ${selected ? gnf(selected.price_gnf) : ''}`} icon="lock-closed" variant="accent" onPress={pay} loading={!!busy} style={{ marginTop: 6 }} />
-            </>
-          )}
           <Text style={[styles.muted, { textAlign: 'center', fontSize: 12 }]}>Carte bancaire, ou Wave, Orange Money, MTN selon le pays. Paiement sécurisé par GeniusPay.</Text>
           {isWelcome ? (
             <Pressable onPress={leave} style={{ alignSelf: 'center', paddingVertical: 12, paddingHorizontal: 24 }}>
