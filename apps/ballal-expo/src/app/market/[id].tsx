@@ -2,8 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Dimensions, FlatList, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Dimensions, FlatList, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ListingCard } from '@/components/ListingCard';
@@ -226,6 +226,7 @@ export default function ListingScreen() {
           </Text>
         </FadeIn>
 
+        <Questions listingId={item.id} mine={mine} canAsk={!!session && !mine} />
         {same.length ? <Row title="Du même vendeur" items={same} /> : null}
         {similar.length ? <Row title="Produits similaires" items={similar} /> : null}
         {!mine && session ? (
@@ -313,5 +314,68 @@ function Row({ title, items }: { title: string; items: Listing[] }) {
         renderItem={({ item }) => <ListingCard item={item} width={W * 0.4}/>}
       />
     </View>
+  );
+}
+
+type Q = { id: string; question: string; answer: string | null; created_at: string };
+/** Questions publiques : l'acheteur demande, le vendeur répond, tout le monde voit. */
+function Questions({ listingId, mine, canAsk }: { listingId: string; mine: boolean; canAsk: boolean }) {
+  const [list, setList] = useState<Q[]>([]);
+  const [text, setText] = useState('');
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const load = useCallback(() => {
+    supabase
+      .from('listing_questions')
+      .select('id, question, answer, created_at')
+      .eq('listing_id', listingId)
+      .order('created_at', { ascending: false })
+      .limit(20)
+      .then(({ data }) => setList((data ?? []) as Q[]));
+  }, [listingId]);
+  useEffect(load, [load]);
+  const ask = async () => {
+    if (text.trim().length < 3) return;
+    const { error } = await supabase.rpc('ask_question', { p_listing: listingId, p_question: text.trim() });
+    if (error) return Alert.alert('Bitiki', friendlyError(error));
+    setText('');
+    load();
+  };
+  const answer = async (id: string) => {
+    const a = (answers[id] ?? '').trim();
+    if (!a) return;
+    const { error } = await supabase.rpc('answer_question', { p_question: id, p_answer: a });
+    if (error) return Alert.alert('Bitiki', friendlyError(error));
+    load();
+  };
+  if (!list.length && !canAsk) return null;
+  return (
+    <Card style={{ marginHorizontal: 16, marginTop: 12, gap: 10 }}>
+      <Text style={styles.h3}>Questions {list.length ? `(${list.length})` : ''}</Text>
+      {canAsk ? (
+        <View style={[styles.row, { gap: 8 }]}>
+          <TextInput value={text} onChangeText={setText} placeholder="Poser une question au vendeur" placeholderTextColor="#94A3B8" maxLength={400} style={{ flex: 1, height: 40, borderRadius: 12, backgroundColor: C.field, paddingHorizontal: 12, fontFamily: F.body, fontSize: 13.5, color: C.text }} />
+          <Pressable onPress={ask} style={{ height: 40, width: 44, borderRadius: 12, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="send" size={16} color="#fff" />
+          </Pressable>
+        </View>
+      ) : null}
+      {list.map((q) => (
+        <View key={q.id} style={{ borderTopWidth: 1, borderTopColor: C.border, paddingTop: 8 }}>
+          <Text style={{ fontFamily: F.bold, fontSize: 13.5, color: C.text }}>Q : {q.question}</Text>
+          {q.answer ? (
+            <Text style={{ fontFamily: F.medium, fontSize: 13, color: '#475569', marginTop: 3 }}>R : {q.answer}</Text>
+          ) : mine ? (
+            <View style={[styles.row, { gap: 6, marginTop: 6 }]}>
+              <TextInput value={answers[q.id] ?? ''} onChangeText={(t) => setAnswers((v) => ({ ...v, [q.id]: t }))} placeholder="Votre réponse" placeholderTextColor="#94A3B8" maxLength={600} style={{ flex: 1, height: 36, borderRadius: 10, backgroundColor: C.field, paddingHorizontal: 10, fontFamily: F.body, fontSize: 13, color: C.text }} />
+              <Pressable onPress={() => answer(q.id)} style={{ height: 36, paddingHorizontal: 12, borderRadius: 10, backgroundColor: C.accent, justifyContent: 'center' }}>
+                <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 12 }}>Répondre</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Text style={[styles.muted, { fontSize: 12, marginTop: 3 }]}>En attente de réponse du vendeur</Text>
+          )}
+        </View>
+      ))}
+    </Card>
   );
 }

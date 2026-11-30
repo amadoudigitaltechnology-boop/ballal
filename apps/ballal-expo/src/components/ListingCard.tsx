@@ -13,7 +13,7 @@ import { addToCart, discount, toggleFavorite, useFavorites } from '@/lib/shop';
 import { C, F } from '@/lib/theme';
 
 import { Card, styles } from './ui';
-import { prefetch } from '@/lib/images';
+import { dataSaver, prefetch } from '@/lib/images';
 import { useCurrency } from '@/lib/money';
 
 /** Carte d'article : photo carrée, prix en orange, titre, quartier et date. */
@@ -110,7 +110,7 @@ function CyclingPhoto({ urls }: { urls: string[] }) {
   const [i, setI] = useState(0);
   const n = urls.length;
   useEffect(() => {
-    if (n < 2) return;
+    if (n < 2 || dataSaver()) return;
     // Décalage aléatoire pour que toutes les cartes ne changent pas en même temps.
     let t: ReturnType<typeof setInterval> | undefined;
     const start = setTimeout(() => {

@@ -1,14 +1,17 @@
+import * as ImageManipulator from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Dimensions, FlatList, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Dimensions, FlatList, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ListingCard } from '@/components/ListingCard';
 import { Empty, FadeIn, Pressy, styles } from '@/components/ui';
 import { MARKET_CATEGORIES, marketFeed, type Listing } from '@/lib/market';
 import { currencyInfo, usdToGnf } from '@/lib/money';
+import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/session';
 import { C, F, shadow } from '@/lib/theme';
 
@@ -28,6 +31,33 @@ export default function Market() {
   const [items, setItems] = useState<Listing[] | null>(null);
   const [sort, setSort] = useState<'recent' | 'asc' | 'desc'>('recent');
   const [showFilters, setShowFilters] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  // Recherche par photo : appareil photo ou galerie → mots-clés → résultats.
+  const photoSearch = () =>
+    Alert.alert('Recherche par photo', 'Trouvez des articles qui ressemblent à votre photo.', [
+      { text: 'Prendre une photo', onPress: () => runPhoto(true) },
+      { text: 'Choisir dans la galerie', onPress: () => runPhoto(false) },
+      { text: 'Annuler', style: 'cancel' },
+    ]);
+  const runPhoto = async (camera: boolean) => {
+    const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) return Alert.alert('Photo', 'Autorisez l’accès pour rechercher par photo.');
+    const res = camera ? await ImagePicker.launchCameraAsync({ quality: 0.6 }) : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.6 });
+    if (res.canceled || !res.assets[0]) return;
+    setScanning(true);
+    try {
+      const small = await ImageManipulator.manipulateAsync(res.assets[0].uri, [{ resize: { width: 512 } }], { compress: 0.6, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+      const { data, error } = await supabase.functions.invoke('assistant', { body: { mode: 'image', image: small.base64 } });
+      const words = !error && typeof data?.reply === 'string' ? (data.reply as string).trim() : '';
+      if (!words) return Alert.alert('Recherche par photo', 'Indisponible pour le moment. Écrivez votre recherche.');
+      setCat(null);
+      setQ(words);
+    } catch {
+      Alert.alert('Recherche par photo', 'Indisponible pour le moment.');
+    } finally {
+      setScanning(false);
+    }
+  };
   const [fMin, setFMin] = useState('');
   const [fMax, setFMax] = useState('');
   const [fCond, setFCond] = useState<'all' | 'new' | 'used'>('all');
@@ -102,6 +132,9 @@ export default function Market() {
           placeholderTextColor="#94A3B8"
           style={{ flex: 1, marginLeft: 10, fontFamily: F.body, fontSize: 14.5, color: C.text }}
         />
+        <Pressable onPress={photoSearch} disabled={scanning} hitSlop={8} style={{ paddingLeft: 10 }}>
+          {scanning ? <ActivityIndicator size="small" color={C.accent} /> : <Ionicons name="camera-outline" size={21} color={C.muted} />}
+        </Pressable>
         <Pressable onPress={() => setShowFilters((v) => !v)} hitSlop={8} style={[styles.row, { paddingLeft: 10 }]}>
           <Ionicons name="options-outline" size={20} color={nFilters ? C.accent : C.muted} />
           {nFilters ? <Text style={{ marginLeft: 3, fontFamily: F.heavy, fontSize: 12, color: C.accent }}>{nFilters}</Text> : null}

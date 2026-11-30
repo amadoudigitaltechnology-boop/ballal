@@ -2,6 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
+
+import { dataSaver, setDataSaver } from '@/lib/images';
 import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -88,6 +90,7 @@ export default function Settings() {
           </Card>
         </FadeIn>
         <NotifPrefs />
+        <DataSaverRow />
         {sections.map((sec, si) => (
           <FadeIn key={sec.title} index={si} style={{ marginTop: si === 0 ? 4 : 16 }}>
             <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.muted, letterSpacing: 0.6, marginLeft: 6, marginBottom: 8 }}>{sec.title.toUpperCase()}</Text>
@@ -166,6 +169,33 @@ function NotifPrefs() {
             <Switch value={p[r.k]} onValueChange={() => toggle(r.k)} trackColor={{ true: C.primary, false: C.border }} thumbColor="#fff" />
           </View>
         ))}
+      </Card>
+    </FadeIn>
+  );
+}
+
+/** Mode économie de données : moins de téléchargements quand internet est lent ou cher. */
+function DataSaverRow() {
+  const [on, setOn] = useState(dataSaver());
+  return (
+    <FadeIn>
+      <Card style={[styles.row, { padding: 14, marginBottom: 18 }]}>
+        <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: '#0E9F6E18', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="cellular-outline" size={19} color="#0E9F6E" />
+        </View>
+        <View style={{ flex: 1, marginLeft: 12 }}>
+          <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.text }}>Économie de données</Text>
+          <Text style={{ fontFamily: F.medium, fontSize: 12, color: C.muted }}>Photos chargées seulement quand vous les regardez</Text>
+        </View>
+        <Switch
+          value={on}
+          onValueChange={(v) => {
+            setOn(v);
+            setDataSaver(v);
+          }}
+          trackColor={{ true: C.primary, false: C.border }}
+          thumbColor="#fff"
+        />
       </Card>
     </FadeIn>
   );

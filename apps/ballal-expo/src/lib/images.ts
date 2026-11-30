@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Platform } from 'react-native';
@@ -27,7 +28,19 @@ export async function optimizePhoto(uri: string, max = 1280): Promise<{ uri: str
 export const IMMUTABLE_CACHE = '31536000';
 
 /** Précharge des images en arrière-plan (mémoire + disque) pour un affichage instantané. */
+/** Mode économie de données : pas de préchargement ni de défilement automatique des photos. */
+let DATA_SAVER = false;
+AsyncStorage.getItem('bitiki_data_saver').then((v) => {
+  DATA_SAVER = v === '1';
+});
+export const dataSaver = () => DATA_SAVER;
+export async function setDataSaver(on: boolean) {
+  DATA_SAVER = on;
+  await AsyncStorage.setItem('bitiki_data_saver', on ? '1' : '0').catch(() => undefined);
+}
+
 export function prefetch(urls: (string | null | undefined)[]) {
+  if (DATA_SAVER) return;
   const list = urls.filter((u): u is string => !!u);
   if (list.length) Image.prefetch(list, 'memory-disk').catch(() => undefined);
 }
