@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card, FadeIn, Logo, Pressy, ScreenHeader, styles } from '@/components/ui';
@@ -86,6 +87,7 @@ export default function Settings() {
             })}
           </Card>
         </FadeIn>
+        <NotifPrefs />
         {sections.map((sec, si) => (
           <FadeIn key={sec.title} index={si} style={{ marginTop: si === 0 ? 4 : 16 }}>
             <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.muted, letterSpacing: 0.6, marginLeft: 6, marginBottom: 8 }}>{sec.title.toUpperCase()}</Text>
@@ -120,5 +122,51 @@ export default function Settings() {
         </View>
       </ScrollView>
     </View>
+  );
+}
+
+/** Notifications : promos et nouveautés, messages, commandes et compte. */
+function NotifPrefs() {
+  const { session } = useSession();
+  const uid = session?.user.id;
+  const [p, setP] = useState<{ notify_product: boolean; notify_messages: boolean; notify_account: boolean } | null>(null);
+  useEffect(() => {
+    if (!uid) return;
+    supabase
+      .from('user_preferences')
+      .select('notify_product, notify_messages, notify_account')
+      .eq('user_id', uid)
+      .maybeSingle()
+      .then(({ data }) => setP(data ?? { notify_product: true, notify_messages: true, notify_account: true }));
+  }, [uid]);
+  if (!p || !uid) return null;
+  const toggle = (k: keyof typeof p) => {
+    const next = { ...p, [k]: !p[k] };
+    setP(next);
+    supabase.from('user_preferences').update({ [k]: next[k] }).eq('user_id', uid).then(() => undefined);
+  };
+  const rows: { k: keyof typeof p; label: string; sub: string; icon: keyof typeof Ionicons.glyphMap; color: string }[] = [
+    { k: 'notify_product', label: 'Promos et nouveautés', sub: 'Nouvelles collections, réductions', icon: 'pricetags-outline', color: C.accent },
+    { k: 'notify_messages', label: 'Messages', sub: 'Vendeurs et professionnels', icon: 'chatbubble-ellipses-outline', color: '#0E9F6E' },
+    { k: 'notify_account', label: 'Commandes et compte', sub: 'Suivi, parrainage, sécurité', icon: 'receipt-outline', color: C.primary },
+  ];
+  return (
+    <FadeIn>
+      <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.muted, marginBottom: 8, marginLeft: 4, textTransform: 'uppercase', letterSpacing: 0.6 }}>Notifications</Text>
+      <Card style={{ padding: 6, marginBottom: 18 }}>
+        {rows.map((r, i) => (
+          <View key={r.k} style={[styles.row, { padding: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.border }]}>
+            <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: r.color + '18', alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name={r.icon} size={19} color={r.color} />
+            </View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.text }}>{r.label}</Text>
+              <Text style={{ fontFamily: F.medium, fontSize: 12, color: C.muted }}>{r.sub}</Text>
+            </View>
+            <Switch value={p[r.k]} onValueChange={() => toggle(r.k)} trackColor={{ true: C.primary, false: C.border }} thumbColor="#fff" />
+          </View>
+        ))}
+      </Card>
+    </FadeIn>
   );
 }

@@ -34,6 +34,7 @@ export default function Setup() {
   const [name, setName] = useState(profile?.fullName ?? (session?.user.user_metadata?.full_name as string) ?? '');
   const [role, setRole] = useState<'client' | 'professional' | null>(null);
   const [accepted, setAccepted] = useState(false);
+  const [refCode, setRefCode] = useState('');
   const [source, setSource] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
@@ -78,6 +79,11 @@ export default function Setup() {
       ]);
       const e3 = (await supabase.rpc('activate_role', { p_role: role })).error;
       if (e3) throw e3;
+      // Code de parrainage (facultatif) : un code erroné ne bloque pas l'inscription.
+      if (refCode.trim()) {
+        const r = await supabase.rpc('apply_referral_code', { p_code: refCode.trim() });
+        if (r.error) Alert.alert('Code de parrainage', 'Ce code n’est pas valide. Vous pourrez le saisir plus tard dans Compte > Inviter des amis.');
+      }
       setDone(true);
       Animated.spring(scale, { toValue: 1, useNativeDriver: true, bounciness: 12 }).start();
       // On ferme la fenêtre de succès AVANT de changer d'écran (sinon plantage Android).
@@ -170,6 +176,10 @@ export default function Setup() {
                   </Pressable>
                 );
               })}
+            </View>
+            <View>
+              <Text style={{ fontFamily: F.bold, marginBottom: 6 }}>Code de parrainage (facultatif)</Text>
+              <Input icon="gift-outline" placeholder="Ex. BTK7F2A9" value={refCode} onChangeText={(t) => setRefCode(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8))} autoCapitalize="characters" />
             </View>
             <Pressable onPress={() => setAccepted(!accepted)} style={[styles.row, { marginTop: 6 }]}>
               <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: accepted ? C.primary : C.border, backgroundColor: accepted ? C.primary : '#fff', alignItems: 'center', justifyContent: 'center' }}>

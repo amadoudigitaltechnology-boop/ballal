@@ -17,7 +17,8 @@
         "backgroundColor": "#FFFFFF"
       },
       "allowBackup": false,
-      "versionCode": 1
+      "versionCode": 1,
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -48,7 +49,15 @@
           "microphonePermission": "Ballal utilise le micro pour envoyer des messages vocaux."
         }
       ],
-      "./plugins/withFontScaleCap"
+      "./plugins/withFontScaleCap",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#FF6A00",
+          "defaultChannel": "activity"
+        }
+      ]
     ],
     "scheme": [
       "ballal",

@@ -136,6 +136,8 @@ export default function Admin() {
             </View>
           ) : null}
 
+          <Campaign />
+
           <View style={box}>
             <Text style={title}>Taux du dollar</Text>
             <Text style={[styles.muted, { fontSize: 12, marginTop: 2 }]}>Tous les prix de l’application sont affichés en dollars avec ce taux.</Text>
@@ -254,6 +256,41 @@ function Chip({ text, color }: { text: string; color: string }) {
   return (
     <View style={{ backgroundColor: `${color}18`, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
       <Text style={{ fontFamily: F.heavy, fontSize: 11, color }}>{text}</Text>
+    </View>
+  );
+}
+
+/** Envoyer une notification (promo, nouvelle collection) à tous les utilisateurs qui les acceptent. */
+function Campaign() {
+  const [t, setT] = useState('');
+  const [b, setB] = useState('');
+  const [busy, setBusy] = useState(false);
+  const send = () =>
+    Alert.alert('Envoyer à tous', 'Cette notification sera envoyée à tous les utilisateurs qui acceptent les promos.', [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Envoyer',
+        onPress: async () => {
+          setBusy(true);
+          const { data, error } = await supabase.rpc('admin_send_campaign', { p_title: t, p_body: b });
+          setBusy(false);
+          if (error) return Alert.alert('Bitiki', String(error.message).includes('rate') ? '3 envois par jour au maximum.' : friendlyError(error));
+          setT('');
+          setB('');
+          Alert.alert('Envoyé', `${Number(data).toLocaleString('fr-FR')} personnes vont recevoir la notification.`);
+        },
+      },
+    ]);
+  const field = { height: 42, borderRadius: 12, backgroundColor: C.field, paddingHorizontal: 12, fontFamily: F.semibold, fontSize: 14, color: C.text } as const;
+  return (
+    <View style={box}>
+      <Text style={title}>Envoyer une notification</Text>
+      <Text style={[styles.muted, { fontSize: 12, marginTop: 2 }]}>Nouvelle collection, promo du week-end… Une promo automatique part aussi chaque jour à 18 h s’il y a des nouveautés.</Text>
+      <TextInput value={t} onChangeText={setT} placeholder="Titre, ex. Soldes du week-end" placeholderTextColor="#94A3B8" maxLength={80} style={[field, { marginTop: 10 }]} />
+      <TextInput value={b} onChangeText={setB} placeholder="Message, ex. Jusqu’à -40 % sur la mode" placeholderTextColor="#94A3B8" maxLength={200} multiline style={[field, { marginTop: 8, height: 70, paddingTop: 10, textAlignVertical: 'top' }]} />
+      <Pressable onPress={send} disabled={busy || t.trim().length < 3 || b.trim().length < 3} style={{ marginTop: 10, height: 42, borderRadius: 12, backgroundColor: t.trim().length >= 3 && b.trim().length >= 3 ? C.accent : '#CBD5E1', alignItems: 'center', justifyContent: 'center' }}>
+        {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontFamily: F.bold }}>Envoyer à tous</Text>}
+      </Pressable>
     </View>
   );
 }

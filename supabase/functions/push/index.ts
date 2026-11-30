@@ -1,4 +1,4 @@
-// BALLAL — envoi des notifications push (Firebase Cloud Messaging, API HTTP v1).
+// BITIKI — envoi des notifications push (Firebase Cloud Messaging, API HTTP v1).
 // Appelée par la base à chaque notification créée : { notification_id }.
 // Sécurité : seul l'appel de la base (en-tête secret x-ballal-hook) est accepté ; la fonction relit
 // la notification en base (clé service) et ne l'envoie qu'une fois, si elle a moins de 10 minutes.
@@ -50,7 +50,12 @@ async function accessToken(sa: ServiceAccount): Promise<string> {
 function routeFor(n: { type: string; entity_type: string | null; entity_id: string | null }): string {
   if (n.entity_type === "conversation" && n.entity_id) return `/chat/${n.entity_id}`;
   if (n.entity_type === "service_request" && n.entity_id) return `/requests/${n.entity_id}`;
-  if (n.entity_type === "professional" && n.entity_id) return `/pro-dashboard`;
+  if (n.entity_type === "professional" && n.entity_id) return `/pro-edit`;
+  if (n.entity_type === "listing" && n.entity_id) return `/market/${n.entity_id}`;
+  if (n.entity_type === "order" && n.entity_id) return `/order/${n.entity_id}`;
+  if (n.entity_type === "promo") return "/";
+  if (n.entity_type === "referral") return "/invite";
+  if (n.entity_type === "boost") return "/boost";
   return "/notifications";
 }
 
@@ -136,8 +141,8 @@ Deno.serve(async (req) => {
           android: {
             priority: "HIGH",
             notification: {
-              channel_id: n.type === "new_message" ? "messages" : "activity",
-              color: "#1A56DB",
+              channel_id: n.type === "new_message" ? "messages" : n.type === "product" ? "promos" : "activity",
+              color: "#FF6A00",
               notification_count: unread ?? 1,
               tag: n.entity_id ?? n.id,
             },

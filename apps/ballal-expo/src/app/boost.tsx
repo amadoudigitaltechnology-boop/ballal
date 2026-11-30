@@ -37,8 +37,10 @@ export default function Boost() {
   const [isPro, setIsPro] = useState(true);
   const [choice, setChoice] = useState(9);
   const [busy, setBusy] = useState('');
+  const [credit, setCredit] = useState(0);
 
   const load = useCallback(async () => {
+    supabase.rpc('my_referral').then(({ data }) => setCredit(Number((data as { credit_days?: number } | null)?.credit_days) || 0));
     // Mêmes formules (Starter, Standard, Premium) pour booster une annonce ou sponsoriser sa boutique.
     const { data: s } = await supabase.from('app_settings').select('value').eq('key', 'boost_plans').maybeSingle();
     const list = Array.isArray(s?.value) ? (s!.value as Plan[]) : [];
@@ -173,6 +175,24 @@ export default function Boost() {
             </Card>
           </FadeIn>
 
+          {credit > 0 ? (
+            <Pressable
+              onPress={async () => {
+                const { error } = await supabase.rpc('use_boost_credit', { p_listing: isListing ? listing : null, p_days: credit });
+                if (error) return Alert.alert('Bitiki', String(error.message).includes('target_not_found') ? 'Publiez d’abord votre profil professionnel.' : 'Impossible d’utiliser vos jours offerts.');
+                Alert.alert('C’est fait', `${credit} jours de boost offerts appliqués.`);
+                setCredit(0);
+                load();
+              }}
+              style={[styles.row, { backgroundColor: '#ECFDF3', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: '#A7F3D0' }]}>
+              <Ionicons name="gift" size={22} color={C.success} />
+              <View style={{ flex: 1, marginLeft: 10 }}>
+                <Text style={{ fontFamily: F.bold, color: C.text }}>{credit} jours offerts par vos parrainages</Text>
+                <Text style={[styles.muted, { fontSize: 12 }]}>Touchez pour les utiliser gratuitement</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={C.success} />
+            </Pressable>
+          ) : null}
           <Text style={{ fontFamily: F.bold, color: C.text }}>Choisissez votre formule</Text>
           {plans.map((p, i) => {
             const on = p.days === choice;

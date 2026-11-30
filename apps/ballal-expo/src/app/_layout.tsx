@@ -7,6 +7,7 @@ import { Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { loadRates } from '@/lib/money';
+import { usePush } from '@/lib/push';
 import { SessionProvider, useSession } from '@/lib/session';
 import { needsPassword } from '@/lib/supabase';
 import { C, fontAssets } from '@/lib/theme';
@@ -22,6 +23,8 @@ function Guard() {
   const router = useRouter();
   const nav = useRootNavigationState();
   const navReady = !!nav?.key;
+  // Notifications push : seulement une fois connecté et l'inscription terminée.
+  usePush(ready && navReady && session && !needsSetup ? session.user.id : undefined);
 
   useEffect(() => {
     // On attend que la navigation soit montée avant toute redirection.
@@ -65,6 +68,7 @@ function Guard() {
       <Stack.Screen name="assistant" options={{ animation: 'slide_from_bottom' }} />
       <Stack.Screen name="boost" options={{ animation: 'fade_from_bottom' }} />
       <Stack.Screen name="admin" options={{ animation: 'fade_from_bottom' }} />
+      <Stack.Screen name="invite" options={{ animation: 'fade_from_bottom' }} />
       <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right', contentStyle: { backgroundColor: '#EEF3FC' } }} />
     </Stack>
   );

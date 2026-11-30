@@ -116,6 +116,7 @@ export default function Account() {
     {
       title: 'Compte',
       rows: [
+        { icon: 'gift-outline', color: C.accent, label: 'Inviter des amis', sub: 'Gagnez des jours de boost offerts', href: '/invite' },
         { icon: 'lock-closed-outline', color: '#7C3AED', label: 'Mot de passe', href: '/new-password' },
         { icon: 'settings-outline', color: '#475569', label: 'Paramètres', sub: 'Aide, informations légales', href: '/settings' },
       ],
