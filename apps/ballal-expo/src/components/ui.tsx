@@ -159,7 +159,8 @@ export function Input({
       style={[
         styles.input,
         props.multiline && { height: undefined, minHeight: 84, alignItems: 'flex-start', paddingVertical: 12 },
-        focus && { borderColor: C.primary, backgroundColor: '#fff', shadowColor: C.primary, shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+        // Au focus, seule la couleur de bordure change : modifier l'ombre (elevation) fait perdre le clavier sur Android.
+        focus && { borderColor: C.primary },
         style as StyleProp<ViewStyle>,
       ]}>
       {icon ? <Ionicons name={icon} size={19} color={focus ? C.primary : C.muted} style={{ marginRight: 10, marginTop: props.multiline ? 2 : 0 }} /> : null}
