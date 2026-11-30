@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Card, FadeIn, Input, styles } from '@/components/ui';
 import { startPayment } from '@/lib/api';
+import { optimizePhoto } from '@/lib/images';
 import { useMoney } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import { friendlyError, supabase } from '@/lib/supabase';
@@ -75,10 +76,11 @@ export default function Verification() {
         // Photo de la pièce d'identité : facultative.
         let path: string | null = null;
         if (photo) {
-          const body = await (await fetch(photo.uri)).arrayBuffer();
+          const opt = await optimizePhoto(photo.uri, 1600);
+          const body = await (await fetch(opt.uri)).arrayBuffer();
           if (body.byteLength > 5 * 1024 * 1024) throw new Error('Photo trop lourde (5 Mo maximum).');
-          const type = photo.mime === 'image/png' ? 'image/png' : 'image/jpeg';
-          path = `${uid}/${Crypto.randomUUID()}.${type === 'image/png' ? 'png' : 'jpg'}`;
+          const type = 'image/jpeg';
+          path = `${uid}/${Crypto.randomUUID()}.jpg`;
           const up = await supabase.storage.from('verification-docs').upload(path, body, { contentType: type });
           if (up.error) throw up.error;
         }

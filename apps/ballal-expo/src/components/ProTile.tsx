@@ -13,7 +13,7 @@ import { Card, FadeIn, Stars, styles } from './ui';
 export function ProPhoto({ path, name, size, radius = 14 }: { path: string | null; name: string; size: number; radius?: number }) {
   const url = publicUrl('pro-media', path);
   const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
-  if (url) return <Image source={url} style={{ width: size, height: size, borderRadius: radius }} contentFit="cover" transition={250} />;
+  if (url) return <Image source={url} cachePolicy="memory-disk" style={{ width: size, height: size, borderRadius: radius }} contentFit="cover" transition={250} />;
   return (
     <LinearGradient colors={[C.primary, C.primaryDark]} style={{ width: size, height: size, borderRadius: radius, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: size / 3.2 }}>{initials}</Text>
@@ -119,7 +119,7 @@ export function ProCardBig({ pro, width, height }: { pro: ProCard; width: number
     <Card onPress={() => router.push(`/pro/${pro.id}`)} style={{ width, height, padding: 0, overflow: 'hidden' }}>
       <View style={{ flex: 1, minHeight: 60 }}>
         {url ? (
-          <Image source={url} style={{ flex: 1 }} contentFit="cover" contentPosition="top" transition={250} />
+          <Image source={url} cachePolicy="memory-disk" style={{ flex: 1 }} contentFit="cover" contentPosition="top" transition={250} />
         ) : (
           <LinearGradient colors={brandGradient} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: '#fff', fontFamily: F.displayHeavy, fontSize: 38 }}>{initials}</Text>

@@ -1,3 +1,4 @@
+import { IMMUTABLE_CACHE, optimizePhoto } from './images';
 import { usd } from './money';
 import * as Crypto from 'expo-crypto';
 
@@ -90,14 +91,14 @@ const ALLOWED = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_BYTES = 5 * 1024 * 1024;
 
 /** Envoie une photo dans le dossier du vendeur (type et taille vérifiés ici ET par le serveur). */
-export async function uploadMarketPhoto(uid: string, uri: string, mime?: string | null, size?: number | null): Promise<string> {
+export async function uploadMarketPhoto(uid: string, rawUri: string, rawMime?: string | null, _size?: number | null): Promise<string> {
+  const { uri, mime } = await optimizePhoto(rawUri);
   const type = mime && ALLOWED.includes(mime) ? mime : 'image/jpeg';
-  if (size && size > MAX_BYTES) throw new Error('photo_too_big');
   const body = await (await fetch(uri)).arrayBuffer();
   if (body.byteLength > MAX_BYTES) throw new Error('photo_too_big');
   const ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';
   const path = `${uid}/${Crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage.from('market').upload(path, body, { contentType: type, upsert: false });
+  const { error } = await supabase.storage.from('market').upload(path, body, { contentType: type, upsert: false, cacheControl: IMMUTABLE_CACHE });
   if (error) throw error;
   return path;
 }

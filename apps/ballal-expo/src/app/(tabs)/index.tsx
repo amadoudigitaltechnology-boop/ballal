@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
@@ -10,7 +11,8 @@ import { ChatbotButton } from '@/components/ChatbotButton';
 import { ListingCard } from '@/components/ListingCard';
 import { FadeIn, Logo, Pressy, styles } from '@/components/ui';
 import { unreadMessages } from '@/lib/api';
-import { MARKET_CATEGORIES, marketFeed, type Listing } from '@/lib/market';
+import { prefetch } from '@/lib/images';
+import { MARKET_CATEGORIES, marketFeed, marketPhoto, type Listing } from '@/lib/market';
 import { useSession } from '@/lib/session';
 import { C, F, people, promo } from '@/lib/theme';
 import { useCurrency } from '@/lib/money';
@@ -19,6 +21,7 @@ const W = Dimensions.get('window').width;
 const COL = (W - 16 * 2 - 10) / 2;
 const BANNER_W = W - 32;
 const BANNER_H = 128;
+const FEED_CACHE = 'bitiki_feed_v1';
 
 /** Accueil Bitiki : les produits. Les professionnels ont leur propre espace (bouton « Professionnels » et onglet « Pros »). */
 export default function Home() {
@@ -28,10 +31,28 @@ export default function Home() {
   const [unread, setUnread] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
+  // Affichage instantané : le dernier fil connu s'affiche tout de suite, puis il est rafraîchi.
+  useEffect(() => {
+    AsyncStorage.getItem(FEED_CACHE)
+      .then((raw) => {
+        if (!raw) return;
+        const cached = JSON.parse(raw) as Listing[];
+        setItems((cur) => cur ?? cached);
+        prefetch(cached.slice(0, 16).map((l) => marketPhoto(l.photos[0])));
+      })
+      .catch(() => undefined);
+  }, []);
+
   const load = useCallback(async () => {
-    const [list, n] = await Promise.all([marketFeed({ limit: 40 }).catch(() => [] as Listing[]), unreadMessages().catch(() => 0)]);
-    setItems(list.filter((l) => l.status === 'active'));
+    const [list, n] = await Promise.all([marketFeed({ limit: 40 }).catch(() => null), unreadMessages().catch(() => 0)]);
     setUnread(n);
+    if (!list) return;
+    const active = list.filter((l) => l.status === 'active');
+    setItems(active);
+    // Photos préchargées en arrière-plan : elles apparaissent sans attente au défilement.
+    prefetch(active.slice(0, 24).map((l) => marketPhoto(l.photos[0])));
+    prefetch(active.filter((l) => l.featured || l.oldPriceGnf).flatMap((l) => l.photos.slice(1, 4).map((p) => marketPhoto(p))));
+    AsyncStorage.setItem(FEED_CACHE, JSON.stringify(active.slice(0, 24))).catch(() => undefined);
   }, []);
 
   useFocusEffect(

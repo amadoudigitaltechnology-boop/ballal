@@ -13,6 +13,7 @@ import { addToCart, discount, toggleFavorite, useFavorites } from '@/lib/shop';
 import { C, F } from '@/lib/theme';
 
 import { Card, styles } from './ui';
+import { prefetch } from '@/lib/images';
 import { useCurrency } from '@/lib/money';
 
 /** Carte d'article : photo carrée, prix en orange, titre, quartier et date. */
@@ -120,9 +121,14 @@ function CyclingPhoto({ urls }: { urls: string[] }) {
       if (t) clearInterval(t);
     };
   }, [n]);
+  // Les photos suivantes sont chargées à l'avance : le défilement est fluide, sans écran vide.
+  const key = urls.slice(1, 6).join('|');
+  useEffect(() => {
+    if (key) prefetch(key.split('|'));
+  }, [key]);
   return (
     <View style={{ flex: 1 }}>
-      <Image source={urls[i % n]} style={{ flex: 1 }} contentFit="cover" transition={450} />
+      <Image source={urls[i % n]} cachePolicy="memory-disk" recyclingKey={urls[0]} style={{ flex: 1 }} contentFit="cover" transition={i ? 400 : 120} />
       {n > 1 ? (
         <View style={{ position: 'absolute', bottom: 7, right: 8, flexDirection: 'row', gap: 3 }}>
           {urls.slice(0, 6).map((_, k) => (

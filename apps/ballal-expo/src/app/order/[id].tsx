@@ -114,7 +114,7 @@ export default function OrderDetail() {
               return (
                 <Pressable key={i} onPress={() => it.listingId && router.push(`/market/${it.listingId}`)} style={styles.row}>
                   <View style={{ width: 52, height: 52, borderRadius: 12, backgroundColor: C.field, overflow: 'hidden' }}>
-                    {url ? <Image source={url} style={{ flex: 1 }} contentFit="cover" /> : null}
+                    {url ? <Image source={url} cachePolicy="memory-disk" style={{ flex: 1 }} contentFit="cover" /> : null}
                   </View>
                   <View style={{ flex: 1, marginLeft: 12 }}>
                     <Text numberOfLines={2} style={{ fontFamily: F.semibold, fontSize: 13.5, color: C.text }}>{it.title}</Text>

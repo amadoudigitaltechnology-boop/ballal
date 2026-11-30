@@ -423,7 +423,7 @@ function AttachmentImage({ path }: { path: string }) {
     };
   }, [path]);
   return url ? (
-    <Image source={url} style={{ width: 220, height: 220, borderRadius: 14 }} contentFit="cover" transition={250} />
+    <Image source={url} cachePolicy="memory-disk" style={{ width: 220, height: 220, borderRadius: 14 }} contentFit="cover" transition={250} />
   ) : (
     <View style={{ width: 220, height: 220, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.06)', alignItems: 'center', justifyContent: 'center' }}>
       <ActivityIndicator color={C.primary} />

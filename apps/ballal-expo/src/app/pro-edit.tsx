@@ -11,6 +11,7 @@ import { ProPhoto } from '@/components/ProTile';
 import { Button, FadeIn, ScreenHeader, styles } from '@/components/ui';
 import { categoryIcon } from '@/lib/api';
 import { intlPhone } from '@/lib/geo';
+import { IMMUTABLE_CACHE, optimizePhoto } from '@/lib/images';
 import { useSession } from '@/lib/session';
 import { friendlyError, publicUrl, supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
@@ -27,12 +28,12 @@ const MAX_BYTES = 5 * 1024 * 1024;
 
 type Shot = { id?: string; path?: string; uri?: string; mime?: string | null };
 
-async function upload(uid: string, uri: string, mime?: string | null) {
-  const type = mime === 'image/png' || mime === 'image/webp' ? mime : 'image/jpeg';
+async function upload(uid: string, rawUri: string, _mime?: string | null) {
+  const { uri, mime: type } = await optimizePhoto(rawUri);
   const body = await (await fetch(uri)).arrayBuffer();
   if (body.byteLength > MAX_BYTES) throw new Error('photo_too_big');
   const path = `${uid}/${Crypto.randomUUID()}.${type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg'}`;
-  const { error } = await supabase.storage.from('pro-media').upload(path, body, { contentType: type, upsert: false });
+  const { error } = await supabase.storage.from('pro-media').upload(path, body, { contentType: type, upsert: false, cacheControl: IMMUTABLE_CACHE });
   if (error) throw error;
   return path;
 }
@@ -195,7 +196,7 @@ export default function ProEdit() {
                   if (a) setLogo({ uri: a.uri, mime: a.mimeType });
                 }}>
                 {logoUri ? (
-                  <Image source={logoUri} style={{ width: 72, height: 72, borderRadius: 36 }} contentFit="cover" />
+                  <Image source={logoUri} cachePolicy="memory-disk" style={{ width: 72, height: 72, borderRadius: 36 }} contentFit="cover" />
                 ) : (
                   <ProPhoto path={null} name={name || 'Pro'} size={72} radius={36} />
                 )}

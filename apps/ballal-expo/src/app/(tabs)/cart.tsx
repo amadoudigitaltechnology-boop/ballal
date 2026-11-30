@@ -62,7 +62,7 @@ export default function Cart() {
                 <FadeIn key={i.id} index={idx}>
                   <View style={{ backgroundColor: '#fff', borderRadius: 18, padding: 10, borderWidth: 1, borderColor: C.border, flexDirection: 'row' }}>
                     <Pressable onPress={() => router.push(`/market/${i.id}`)} style={{ width: 88, height: 88, borderRadius: 14, backgroundColor: C.field, overflow: 'hidden' }}>
-                      {url ? <Image source={url} style={{ flex: 1 }} contentFit="cover" transition={200} /> : <Ionicons name="image-outline" size={26} color={C.muted} style={{ margin: 31 }} />}
+                      {url ? <Image source={url} cachePolicy="memory-disk" style={{ flex: 1 }} contentFit="cover" transition={200} /> : <Ionicons name="image-outline" size={26} color={C.muted} style={{ margin: 31 }} />}
                     </Pressable>
                     <View style={{ flex: 1, marginLeft: 12, justifyContent: 'space-between' }}>
                       <View style={[styles.row, { alignItems: 'flex-start' }]}>

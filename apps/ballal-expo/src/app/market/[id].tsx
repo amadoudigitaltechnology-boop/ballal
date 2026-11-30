@@ -93,7 +93,7 @@ export default function ListingScreen() {
             renderItem={({ item: p }) => {
               const url = marketPhoto(p);
               return url ? (
-                <Image source={url} style={{ width: W, height: W * 0.9 }} contentFit="cover" transition={250} />
+                <Image source={url} cachePolicy="memory-disk" style={{ width: W, height: W * 0.9 }} contentFit="cover" transition={250} />
               ) : (
                 <LinearGradient colors={['#E8F0FF', '#FFE7D3']} style={{ width: W, height: W * 0.9, alignItems: 'center', justifyContent: 'center' }}>
                   <Ionicons name="image-outline" size={48} color={C.muted} />

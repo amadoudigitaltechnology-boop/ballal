@@ -9,6 +9,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'rea
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FadeIn, Pressy, styles } from '@/components/ui';
+import { IMMUTABLE_CACHE, optimizePhoto } from '@/lib/images';
 import { useSession } from '@/lib/session';
 import { friendlyError, publicUrl, supabase } from '@/lib/supabase';
 import { C, F, brandGradient } from '@/lib/theme';
@@ -65,11 +66,12 @@ export default function Account() {
     const a = res.assets[0];
     setBusy(kind);
     try {
-      const body = await (await fetch(a.uri)).arrayBuffer();
+      const opt = await optimizePhoto(a.uri, kind === 'avatar' ? 600 : 1280);
+      const body = await (await fetch(opt.uri)).arrayBuffer();
       if (body.byteLength > 5 * 1024 * 1024) throw new Error('Photo trop lourde (5 Mo maximum).');
-      const type = a.mimeType === 'image/png' ? 'image/png' : 'image/jpeg';
-      const path = `${uid}/${kind}-${Crypto.randomUUID()}.${type === 'image/png' ? 'png' : 'jpg'}`;
-      const up = await supabase.storage.from('avatars').upload(path, body, { contentType: type });
+      const type = 'image/jpeg';
+      const path = `${uid}/${kind}-${Crypto.randomUUID()}.jpg`;
+      const up = await supabase.storage.from('avatars').upload(path, body, { contentType: type, cacheControl: IMMUTABLE_CACHE });
       if (up.error) throw up.error;
       const col = kind === 'avatar' ? 'avatar_path' : 'cover_path';
       const { error } = await supabase.from('profiles').update({ [col]: path }).eq('id', uid);
@@ -131,7 +133,7 @@ export default function Account() {
           <View style={{ margin: 16, marginBottom: 12, backgroundColor: '#fff', borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: C.border }}>
             <Pressable onPress={() => editPhoto('cover')} style={{ height: 128 }}>
               {coverUrl ? (
-                <Image source={coverUrl} style={{ flex: 1 }} contentFit="cover" transition={250} />
+                <Image source={coverUrl} cachePolicy="memory-disk" style={{ flex: 1 }} contentFit="cover" transition={250} />
               ) : (
                 <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }}>
                   <View style={{ position: 'absolute', right: -30, top: -50, width: 170, height: 170, borderRadius: 85, backgroundColor: 'rgba(255,255,255,0.08)' }} />
@@ -147,7 +149,7 @@ export default function Account() {
               <Pressable onPress={() => editPhoto('avatar')} style={{ marginTop: -42, alignSelf: 'flex-start' }}>
                 <View style={{ width: 84, height: 84, borderRadius: 42, borderWidth: 4, borderColor: '#fff', backgroundColor: C.primarySoft, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
                   {avatarUrl ? (
-                    <Image source={avatarUrl} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={250} />
+                    <Image source={avatarUrl} cachePolicy="memory-disk" style={{ width: '100%', height: '100%' }} contentFit="cover" transition={250} />
                   ) : (
                     <Text style={{ color: C.primary, fontFamily: F.displayHeavy, fontSize: 30 }}>{name.charAt(0).toUpperCase()}</Text>
                   )}

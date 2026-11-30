@@ -81,7 +81,7 @@ export default function Orders() {
                   </View>
                   <View style={[styles.row, { marginTop: 10 }]}>
                     <View style={{ width: 46, height: 46, borderRadius: 12, backgroundColor: C.field, overflow: 'hidden' }}>
-                      {url ? <Image source={url} style={{ flex: 1 }} contentFit="cover" /> : null}
+                      {url ? <Image source={url} cachePolicy="memory-disk" style={{ flex: 1 }} contentFit="cover" /> : null}
                     </View>
                     <View style={{ flex: 1, marginLeft: 12 }}>
                       <Text numberOfLines={1} style={{ fontFamily: F.semibold, fontSize: 13.5, color: C.text }}>
