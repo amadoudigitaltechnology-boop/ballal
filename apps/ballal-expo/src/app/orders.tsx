@@ -11,6 +11,7 @@ import { gnf, marketPhoto } from '@/lib/market';
 import { useSession } from '@/lib/session';
 import { myOrders, statusLabel, type Order } from '@/lib/shop';
 import { C, F } from '@/lib/theme';
+import { useCurrency } from '@/lib/money';
 
 const TABS = [
   { key: 'open', label: 'En cours' },
@@ -22,6 +23,7 @@ export const STATUS_COLOR: Record<string, string> = { pending: C.accent, confirm
 
 /** Mes commandes (acheteur) ou Commandes reçues (vendeur, ?role=seller). */
 export default function Orders() {
+  useCurrency(); // re-rend quand la devise change
   const insets = useSafeAreaInsets();
   const { role } = useLocalSearchParams<{ role?: string }>();
   const seller = role === 'seller';

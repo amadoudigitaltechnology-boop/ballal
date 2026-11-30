@@ -1,8 +1,8 @@
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Animated, Text, View } from 'react-native';
 
+import { SupportAvatar } from '@/components/SupportAvatar';
 import { Pressy } from '@/components/ui';
 import { C, F } from '@/lib/theme';
 
@@ -36,7 +36,7 @@ export function ChatbotButton() {
               transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.7] }) }],
             }}
           />
-          <Image source={require('../../assets/agent.png')} style={{ width: 30, height: 30, borderRadius: 15 }} />
+          <SupportAvatar size={30} />
           <View style={{ position: 'absolute', right: -1, bottom: -1, width: 10, height: 10, borderRadius: 5, backgroundColor: '#22C55E', borderWidth: 2, borderColor: '#EEF3FF' }} />
         </View>
         <Text style={{ marginLeft: 7, fontFamily: F.bold, fontSize: 13, color: C.primary }}>Chatbot</Text>

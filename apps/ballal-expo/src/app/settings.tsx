@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card, FadeIn, Logo, Pressy, ScreenHeader, styles } from '@/components/ui';
+import { CURRENCIES, setCurrency, usd, useCurrency } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
@@ -14,6 +15,7 @@ type IconName = keyof typeof Ionicons.glyphMap;
 /** Paramètres : sections regroupées, icônes colorées, déconnexion confirmée en bas. */
 export default function Settings() {
   const insets = useSafeAreaInsets();
+  const cur = useCurrency();
   const { signOut } = useSession();
   const sections: { title: string; rows: { icon: IconName; color: string; label: string; onPress: () => void }[] }[] = [
     {
@@ -66,6 +68,24 @@ export default function Settings() {
       <ScreenHeader title="Paramètres" />
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
+        <FadeIn>
+          <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.muted, marginBottom: 8, marginLeft: 4, textTransform: 'uppercase', letterSpacing: 0.6 }}>Devise d’affichage</Text>
+          <Card style={{ padding: 6, marginBottom: 18 }}>
+            {CURRENCIES.map((c, i) => {
+              const on = c.code === cur;
+              return (
+                <Pressy key={c.code} onPress={() => setCurrency(c.code)} style={[styles.row, { padding: 9, borderRadius: 14, backgroundColor: on ? C.primarySoft : 'transparent', marginTop: i ? 2 : 0 }]}>
+                  <Text style={{ fontSize: 20, width: 32, textAlign: 'center' }}>{c.flag}</Text>
+                  <View style={{ flex: 1, marginLeft: 8 }}>
+                    <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.text }}>{c.label}</Text>
+                    <Text style={{ fontFamily: F.medium, fontSize: 12, color: C.muted }}>Exemple : {usd(88000, c.code)}</Text>
+                  </View>
+                  <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={21} color={on ? C.primary : '#CBD5E1'} />
+                </Pressy>
+              );
+            })}
+          </Card>
+        </FadeIn>
         {sections.map((sec, si) => (
           <FadeIn key={sec.title} index={si} style={{ marginTop: si === 0 ? 4 : 16 }}>
             <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.muted, letterSpacing: 0.6, marginLeft: 6, marginBottom: 8 }}>{sec.title.toUpperCase()}</Text>

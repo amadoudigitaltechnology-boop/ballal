@@ -27,3 +27,21 @@ export const CITIES: Record<string, string[]> = {
   GW: ['Bissau', 'Bafatá', 'Gabú'],
   CV: ['Praia', 'Mindelo', 'Santa Maria'],
 };
+
+/** Indicatifs téléphoniques des pays couverts. */
+export const DIAL: Record<string, string> = {
+  GN: '224', SN: '221', CI: '225', ML: '223', BF: '226', CD: '243', CG: '242', CM: '237', GA: '241', BJ: '229',
+  TG: '228', NE: '227', NG: '234', GH: '233', SL: '232', LR: '231', GM: '220', GW: '245', CV: '238', AO: '244',
+  MA: '212', FR: '33', BE: '32', US: '1', CA: '1',
+};
+
+/** « 620 65 76 93 » → « +224620657693 » (format international exigé par la base). Vide si invalide. */
+export function intlPhone(raw: string, country?: string | null): string {
+  const t = raw.trim();
+  if (!t) return '';
+  let d = t.replace(/[^\d+]/g, '');
+  if (d.startsWith('00')) d = `+${d.slice(2)}`;
+  if (!d.startsWith('+')) d = `+${DIAL[country ?? 'GN'] ?? '224'}${d.replace(/^0+/, '')}`;
+  d = `+${d.slice(1).replace(/\D/g, '')}`;
+  return /^\+\d{8,15}$/.test(d) ? d : '';
+}

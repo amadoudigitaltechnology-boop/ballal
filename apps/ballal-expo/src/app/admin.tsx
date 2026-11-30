@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FadeIn, ScreenHeader, styles } from '@/components/ui';
 import { dayLabel } from '@/lib/api';
 import { flag } from '@/lib/geo';
-import { gnfPerUsd, loadRates, usd } from '@/lib/money';
+import { gnfPerUsd, loadRates, usd, useCurrency } from '@/lib/money';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
 
@@ -42,6 +42,7 @@ const PAY_COLOR: Record<string, string> = { success: C.success, pending: '#F59E0
 
 /** Tableau de bord de l'administrateur : utilisateurs, ventes, revenus, boosts, vérifications, recommandations. */
 export default function Admin() {
+  useCurrency(); // re-rend quand la devise change
   const insets = useSafeAreaInsets();
   const [d, setD] = useState<Dash | null>(null);
   const [err, setErr] = useState('');

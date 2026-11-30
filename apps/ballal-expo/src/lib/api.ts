@@ -146,7 +146,7 @@ export function categoryIcon(code: string | null): string {
     home: 'home',
     computer: 'laptop',
     local_shipping: 'car',
-    face: 'sparkles',
+    face: 'rose',
     school: 'school',
     palette: 'color-palette',
     business_center: 'briefcase',

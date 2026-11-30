@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, FadeIn, Pressy, styles, tap } from '@/components/ui';
 import { MARKET_CATEGORIES, createListing, gnf, uploadMarketPhoto } from '@/lib/market';
-import { usdToGnf } from '@/lib/money';
+import { currencyInfo, usdToGnf, useCurrency } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import { friendlyError } from '@/lib/supabase';
 import { C, F, shadow } from '@/lib/theme';
@@ -23,6 +23,7 @@ const COMMUNES = ['Kaloum', 'Dixinn', 'Matam', 'Ratoma', 'Matoto', 'Kipé', 'Lam
 
 /** Publier un article : photos (jusqu'à 6, galerie ou appareil photo), titre, prix, catégorie, état, quartier, description. */
 export default function NewListing() {
+  useCurrency(); // re-rend quand la devise change
   const insets = useSafeAreaInsets();
   const { session, profile } = useSession();
   const isPro = !!profile?.roles.includes('professional');
@@ -84,7 +85,7 @@ export default function NewListing() {
     if (!session) return;
     if (photos.length === 0) return Alert.alert('Photos', 'Ajoutez au moins une photo de l’article.');
     if (title.trim().length < 3) return Alert.alert('Titre', 'Donnez un titre à votre article (3 caractères minimum).');
-    if (!amount) return Alert.alert('Prix', 'Indiquez le prix en dollars.');
+    if (!amount) return Alert.alert('Prix', 'Indiquez le prix.');
     if (!category) return Alert.alert('Catégorie', 'Choisissez une catégorie.');
     setBusy(true);
     try {
@@ -203,7 +204,7 @@ export default function NewListing() {
                 style={{ flex: 1, minWidth: 0, fontFamily: F.displayHeavy, fontSize: 24, color: C.text }}
               />
               <View style={{ backgroundColor: '#FFEDD5', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 }}>
-                <Text style={{ fontFamily: F.heavy, color: C.accent, fontSize: 13 }}>USD $</Text>
+                <Text style={{ fontFamily: F.heavy, color: C.accent, fontSize: 13 }}>{currencyInfo().symbol}</Text>
               </View>
             </View>
             {amount ? <Text style={{ fontFamily: F.semibold, color: C.muted, fontSize: 12.5, marginTop: 6, marginLeft: 4 }}>Affiché : {gnf(amount)}</Text> : null}
@@ -248,7 +249,7 @@ export default function NewListing() {
 
         {/* État + quartier */}
         <FadeIn index={3}>
-          <Section icon="sparkles" title="État et lieu">
+          <Section icon="pricetag" title="État et lieu">
             <View style={{ flexDirection: 'row', gap: 10 }}>
               {(
                 [

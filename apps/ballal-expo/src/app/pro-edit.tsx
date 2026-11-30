@@ -9,7 +9,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ProPhoto } from '@/components/ProTile';
 import { Button, FadeIn, ScreenHeader, styles } from '@/components/ui';
-import { categoryIcon, families, type Category } from '@/lib/api';
+import { categoryIcon } from '@/lib/api';
+import { intlPhone } from '@/lib/geo';
 import { useSession } from '@/lib/session';
 import { friendlyError, publicUrl, supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
@@ -21,6 +22,7 @@ const AVAIL = [
   { key: 'unavailable', label: 'Indisponible', color: C.muted },
 ] as const;
 const MAX_PHOTOS = 8;
+type Cat = { id: string; name: string; parent_id: string | null; icon: string | null; sort_order: number };
 const MAX_BYTES = 5 * 1024 * 1024;
 
 type Shot = { id?: string; path?: string; uri?: string; mime?: string | null };
@@ -42,7 +44,10 @@ export default function ProEdit() {
   const uid = session?.user.id ?? '';
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [cats, setCats] = useState<Category[]>([]);
+  const [cats, setCats] = useState<Cat[]>([]);
+  const [other, setOther] = useState('');
+  const [showOther, setShowOther] = useState(false);
+  const [country, setCountry] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [headline, setHeadline] = useState('');
   const [about, setAbout] = useState('');
@@ -61,14 +66,19 @@ export default function ProEdit() {
   useEffect(() => {
     if (!uid) return;
     (async () => {
-      const [c, { data: p }, { data: pc }, { data: ct }, { data: pf }] = await Promise.all([
-        families().catch(() => [] as Category[]),
-        supabase.from('professional_profiles').select('display_name, headline, description, experience_years, price_hint, availability, is_published, logo_path').eq('user_id', uid).maybeSingle(),
+      const [{ data: c }, { data: p }, { data: pc }, { data: ct }, { data: pf }, { data: me }] = await Promise.all([
+        supabase.from('categories').select('id, name, parent_id, icon, sort_order').eq('is_active', true).order('sort_order'),
+        supabase.from('professional_profiles').select('display_name, headline, description, experience_years, price_hint, availability, is_published, logo_path, skills').eq('user_id', uid).maybeSingle(),
         supabase.from('professional_categories').select('category_id, is_primary').eq('professional_id', uid),
         supabase.from('professional_contacts').select('phone, whatsapp, show_phone').eq('user_id', uid).maybeSingle(),
         supabase.from('portfolio_items').select('id, storage_path').eq('professional_id', uid).order('created_at'),
+        supabase.from('profiles').select('country_code').eq('id', uid).maybeSingle(),
       ]);
-      setCats(c);
+      setCats((c ?? []) as Cat[]);
+      setCountry(me?.country_code ?? null);
+      const sk = ((p?.skills as string[] | null) ?? [])[0] ?? '';
+      setOther(sk);
+      setShowOther(!!sk);
       setName(p?.display_name || profile?.fullName || '');
       setHeadline(p?.headline ?? '');
       setAbout(p?.description ?? '');
@@ -108,7 +118,12 @@ export default function ProEdit() {
 
   const save = async () => {
     if (name.trim().length < 2) return Alert.alert('Profil', 'Indiquez votre nom ou celui de votre entreprise.');
-    if (!chosen.length) return Alert.alert('Profil', 'Choisissez au moins un métier.');
+    const otherTrade = showOther ? other.trim().slice(0, 60) : '';
+    if (!chosen.length && otherTrade.length < 2) return Alert.alert('Profil', 'Choisissez votre métier ou écrivez-le dans « Autre métier ».');
+    const tel = intlPhone(phone, country);
+    const wa = intlPhone(whatsapp, country);
+    if (phone.trim() && !tel) return Alert.alert('Profil', 'Le numéro de téléphone ne semble pas valide.');
+    if (whatsapp.trim() && !wa) return Alert.alert('Profil', 'Le numéro WhatsApp ne semble pas valide.');
     setBusy(true);
     try {
       let logoPath = logo?.path ?? null;
@@ -116,7 +131,8 @@ export default function ProEdit() {
       const row = {
         user_id: uid,
         display_name: name.trim(),
-        headline: headline.trim().slice(0, 80),
+        headline: (headline.trim() || otherTrade).slice(0, 80),
+        skills: otherTrade ? [otherTrade] : [],
         description: about.trim().slice(0, 1500) || null,
         experience_years: Math.min(60, Number(years.replace(/\D/g, '')) || 0) || null,
         price_hint: price.trim().slice(0, 60) || null,
@@ -126,13 +142,15 @@ export default function ProEdit() {
       const { error: e0 } = await supabase.from('professional_profiles').upsert(row, { onConflict: 'user_id' });
       if (e0) throw e0;
       await supabase.from('professional_categories').delete().eq('professional_id', uid);
-      const { error: e1 } = await supabase
-        .from('professional_categories')
-        .insert(chosen.map((id, i) => ({ professional_id: uid, category_id: id, is_primary: i === 0 })));
-      if (e1) throw e1;
+      if (chosen.length) {
+        const { error: e1 } = await supabase
+          .from('professional_categories')
+          .insert(chosen.map((id, i) => ({ professional_id: uid, category_id: id, is_primary: i === 0 })));
+        if (e1) throw e1;
+      }
       const { error: e2 } = await supabase
         .from('professional_contacts')
-        .upsert({ user_id: uid, phone: phone.trim() || null, whatsapp: whatsapp.trim() || null, show_phone: showPhone, show_whatsapp: !!whatsapp.trim() }, { onConflict: 'user_id' });
+        .upsert({ user_id: uid, phone: tel || null, whatsapp: wa || null, show_phone: showPhone, show_whatsapp: !!wa }, { onConflict: 'user_id' });
       if (e2) throw e2;
       for (const r of removed) {
         if (r.id) await supabase.from('portfolio_items').delete().eq('id', r.id);
@@ -203,20 +221,41 @@ export default function ProEdit() {
         <FadeIn index={1}>
           <Box>
             <Label text="Votre métier (jusqu’à 3)" />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
-              {cats.map((c) => {
-                const on = chosen.includes(c.id);
+            {cats
+              .filter((f) => !f.parent_id)
+              .map((f) => {
+                const subs = cats.filter((c) => c.parent_id === f.id);
+                if (!subs.length) return null;
                 return (
-                  <Pressable
-                    key={c.id}
-                    onPress={() => toggleCat(c.id)}
-                    style={[styles.row, { paddingHorizontal: 10, height: 32, borderRadius: 999, backgroundColor: on ? C.primary : C.field }]}>
-                    <Ionicons name={categoryIcon(c.icon) as keyof typeof Ionicons.glyphMap} size={13} color={on ? '#fff' : C.muted} />
-                    <Text style={{ marginLeft: 5, fontFamily: F.bold, fontSize: 12, color: on ? '#fff' : C.text }}>{c.name}</Text>
-                  </Pressable>
+                  <View key={f.id} style={{ marginBottom: 10 }}>
+                    <View style={[styles.row, { marginBottom: 6 }]}>
+                      <Ionicons name={categoryIcon(f.icon) as keyof typeof Ionicons.glyphMap} size={14} color={C.accent} />
+                      <Text style={{ marginLeft: 6, fontFamily: F.bold, fontSize: 12.5, color: C.text }}>{f.name}</Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                      {subs.map((c) => {
+                        const on = chosen.includes(c.id);
+                        return (
+                          <Pressable key={c.id} onPress={() => toggleCat(c.id)} style={{ paddingHorizontal: 11, height: 32, justifyContent: 'center', borderRadius: 999, backgroundColor: on ? C.primary : C.field }}>
+                            <Text style={{ fontFamily: F.semibold, fontSize: 12, color: on ? '#fff' : C.text }}>{c.name}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
                 );
               })}
-            </View>
+            <Pressable
+              onPress={() => setShowOther((v) => !v)}
+              style={[styles.row, { alignSelf: 'flex-start', paddingHorizontal: 12, height: 34, borderRadius: 999, borderWidth: 1.5, borderStyle: 'dashed', borderColor: showOther ? C.accent : C.border, backgroundColor: showOther ? C.accentSoft : '#fff' }]}>
+              <Ionicons name={showOther ? 'checkmark-circle' : 'add-circle-outline'} size={16} color={C.accent} />
+              <Text style={{ marginLeft: 6, fontFamily: F.bold, fontSize: 12.5, color: C.text }}>Autre métier</Text>
+            </Pressable>
+            {showOther ? (
+              <View style={{ marginTop: 8 }}>
+                <Field value={other} onChangeText={setOther} placeholder="Précisez votre métier (ex. tapissier, vitrier, forgeron…)" maxLength={60} autoFocus />
+              </View>
+            ) : null}
             <Label text="Titre" />
             <Field value={headline} onChangeText={setHeadline} placeholder="Ex. Plombier depuis 10 ans, dépannage rapide" maxLength={80} />
             <Label text="Présentation" />

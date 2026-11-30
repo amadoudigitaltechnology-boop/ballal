@@ -10,6 +10,7 @@ import { useSession } from '@/lib/session';
 import { cartCount, cartTotal, clearCart, placeOrder, useCart } from '@/lib/shop';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
+import { useCurrency } from '@/lib/money';
 
 const ERRORS: Record<string, string> = {
   listing_unavailable: 'Un article n’est plus disponible. Retirez-le du panier puis réessayez.',
@@ -21,6 +22,7 @@ const ERRORS: Record<string, string> = {
 
 /** Validation de la commande : adresse, téléphone, mode de paiement (à la livraison). */
 export default function Checkout() {
+  useCurrency(); // re-rend quand la devise change
   const insets = useSafeAreaInsets();
   const cart = useCart();
   const { session } = useSession();
@@ -76,9 +78,9 @@ export default function Checkout() {
         <FadeIn>
           <Card style={{ padding: 16, gap: 10 }}>
             <Text style={{ fontFamily: F.display, fontSize: 15.5, color: C.text }}>Livraison</Text>
-            <Input icon="location-outline" placeholder="Quartier, rue, repère (ex. : Kipé, près de la pharmacie)" value={address} onChangeText={setAddress} maxLength={300} />
-            <Input icon="call-outline" placeholder="Téléphone (ex. : 620 00 00 00)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={20} />
-            <Input icon="create-outline" placeholder="Note pour le vendeur (facultatif)" value={note} onChangeText={setNote} maxLength={500} />
+            <Input label="Adresse de livraison" icon="location-outline" placeholder="Quartier, rue, repère (ex. Kipé, près de la pharmacie)" value={address} onChangeText={setAddress} maxLength={300} multiline />
+            <Input label="Téléphone" hint="Le vendeur vous appelle pour la livraison." icon="call-outline" placeholder="Ex. 620 00 00 00" value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={20} />
+            <Input label="Note pour le vendeur" hint="Facultatif" icon="create-outline" placeholder="Ex. livrer après 17 h" value={note} onChangeText={setNote} maxLength={500} />
           </Card>
         </FadeIn>
         <FadeIn index={1}>

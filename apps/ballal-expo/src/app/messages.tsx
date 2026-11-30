@@ -11,6 +11,7 @@ import { conversations, timeAgo, type Conversation } from '@/lib/api';
 import { gnf, marketPhoto } from '@/lib/market';
 import { supabase } from '@/lib/supabase';
 import { C, F, brandGradient } from '@/lib/theme';
+import { useCurrency } from '@/lib/money';
 
 function openChat(c: Conversation) {
   router.push({
@@ -34,6 +35,7 @@ function RingAvatar({ c, size = 54 }: { c: Conversation; size?: number }) {
 
 /** Messagerie : recherche, contacts récents, conversations en temps réel. */
 export default function Messages() {
+  useCurrency(); // re-rend quand la devise change
   const [items, setItems] = useState<Conversation[] | null>(null);
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<'all' | 'unread' | 'shop' | 'pro'>('all');

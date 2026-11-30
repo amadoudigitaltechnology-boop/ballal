@@ -12,9 +12,11 @@ import { useSession } from '@/lib/session';
 import { getOrder, ORDER_STEPS, setOrderStatus, statusLabel, type Order, type OrderStatus } from '@/lib/shop';
 import { friendlyError } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
+import { useCurrency } from '@/lib/money';
 
 /** Détail d'une commande : suivi en étapes, articles, livraison, actions vendeur / acheteur. */
 export default function OrderDetail() {
+  useCurrency(); // re-rend quand la devise change
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useSession();

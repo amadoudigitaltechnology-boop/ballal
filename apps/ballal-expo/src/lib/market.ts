@@ -9,7 +9,7 @@ export const MARKET_CATEGORIES = [
   { key: 'fashion', label: 'Mode', icon: 'shirt' },
   { key: 'home', label: 'Maison', icon: 'bed' },
   { key: 'vehicles', label: 'Véhicules', icon: 'car-sport' },
-  { key: 'beauty', label: 'Beauté', icon: 'sparkles' },
+  { key: 'beauty', label: 'Beauté', icon: 'rose' },
   { key: 'food', label: 'Alimentation', icon: 'restaurant' },
   { key: 'other', label: 'Autres', icon: 'cube' },
 ] as const;

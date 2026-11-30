@@ -14,11 +14,13 @@ import { useSession } from '@/lib/session';
 import { addToCart, discount, toggleFavorite, useFavorites } from '@/lib/shop';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
+import { useCurrency } from '@/lib/money';
 
 const W = Dimensions.get('window').width;
 
 /** Fiche d'un article : photos à faire glisser, prix, état, vendeur, description, contact. */
 export default function ListingScreen() {
+  useCurrency(); // re-rend quand la devise change
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { session } = useSession();

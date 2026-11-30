@@ -15,12 +15,14 @@ import { gnf, marketPhoto } from '@/lib/market';
 import { useSession } from '@/lib/session';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { C, F, brandGradient } from '@/lib/theme';
+import { useCurrency } from '@/lib/money';
 
 const QUICK = ['Bonjour', 'Êtes-vous disponible ?', 'Quel est votre tarif ?', 'Où êtes-vous situé ?'];
 const QUICK_ITEM = ['Bonjour', 'Toujours disponible ?', 'Dernier prix ?', 'On se voit où ?'];
 
 /** Discussion en temps réel : bulles animées, accusés de lecture, « écrit… », envoi instantané. */
 export default function Chat() {
+  useCurrency(); // re-rend quand la devise change
   const p = useLocalSearchParams<{ id: string; name?: string; avatar?: string; pro?: string; other?: string }>();
   const id = p.id;
   const insets = useSafeAreaInsets();

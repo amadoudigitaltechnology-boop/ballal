@@ -13,9 +13,11 @@ import { addToCart, discount, toggleFavorite, useFavorites } from '@/lib/shop';
 import { C, F } from '@/lib/theme';
 
 import { Card, styles } from './ui';
+import { useCurrency } from '@/lib/money';
 
 /** Carte d'article : photo carrée, prix en orange, titre, quartier et date. */
 export function ListingCard({ item, width, photoHeight }: { item: Listing; width: number; photoHeight?: number }) {
+  useCurrency(); // re-rend quand la devise change
   const urls = item.photos.map((p) => marketPhoto(p)).filter((u): u is string => !!u);
   const { session } = useSession();
   const uid = session?.user.id;

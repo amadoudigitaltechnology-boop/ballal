@@ -8,35 +8,30 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChatbotButton } from '@/components/ChatbotButton';
 import { ListingCard } from '@/components/ListingCard';
-import { ProPhoto } from '@/components/ProTile';
 import { FadeIn, Logo, Pressy, styles } from '@/components/ui';
-import { searchPros, unreadMessages, type ProCard } from '@/lib/api';
+import { unreadMessages } from '@/lib/api';
 import { MARKET_CATEGORIES, marketFeed, type Listing } from '@/lib/market';
 import { useSession } from '@/lib/session';
 import { C, F, people, promo } from '@/lib/theme';
+import { useCurrency } from '@/lib/money';
 
 const W = Dimensions.get('window').width;
 const COL = (W - 16 * 2 - 10) / 2;
 const BANNER_W = W - 32;
 const BANNER_H = 128;
 
-/** Accueil Bitiki : produits ET professionnels, au même niveau. */
+/** Accueil Bitiki : les produits. Les professionnels ont leur propre espace (bouton « Professionnels » et onglet « Pros »). */
 export default function Home() {
+  useCurrency(); // re-rend quand la devise change
   const { session } = useSession();
   const [items, setItems] = useState<Listing[] | null>(null);
-  const [pros, setPros] = useState<ProCard[]>([]);
   const [unread, setUnread] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
-    const [list, n, p] = await Promise.all([
-      marketFeed({ limit: 40 }).catch(() => [] as Listing[]),
-      unreadMessages().catch(() => 0),
-      searchPros({ sort: 'rating' }).catch(() => [] as ProCard[]),
-    ]);
+    const [list, n] = await Promise.all([marketFeed({ limit: 40 }).catch(() => [] as Listing[]), unreadMessages().catch(() => 0)]);
     setItems(list.filter((l) => l.status === 'active'));
     setUnread(n);
-    setPros(p.slice(0, 10));
   }, []);
 
   useFocusEffect(
@@ -140,40 +135,10 @@ export default function Home() {
           <Empty />
         )}
 
-        {/* Professionnels près de vous */}
-        {pros.length ? (
-          <>
-            <Section title="Pros près de vous" icon="construct" onMore={() => router.navigate('/pros')} />
-            <FlatList
-              horizontal
-              data={pros}
-              keyExtractor={(p) => p.id}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}
-              renderItem={({ item, index }) => (
-                <FadeIn index={index}>
-                  <Pressy onPress={() => router.push(`/pro/${item.id}`)} style={{ width: 118, backgroundColor: '#fff', borderRadius: 16, padding: 10, alignItems: 'center', borderWidth: 1, borderColor: C.border }}>
-                    <ProPhoto path={item.logoPath} name={item.displayName} size={54} radius={27} />
-                    <View style={[styles.row, { marginTop: 7 }]}>
-                      <Text numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 12.5, color: C.text, flexShrink: 1 }}>{item.displayName}</Text>
-                      {item.verified ? <Ionicons name="checkmark-circle" size={13} color={C.primary} style={{ marginLeft: 3 }} /> : null}
-                    </View>
-                    <Text numberOfLines={1} style={{ fontFamily: F.medium, fontSize: 11, color: C.muted, marginTop: 1 }}>{item.headline || 'Professionnel'}</Text>
-                    <View style={[styles.row, { marginTop: 4 }]}>
-                      <Ionicons name="star" size={11} color={C.star} />
-                      <Text style={{ fontFamily: F.bold, fontSize: 11, color: C.text, marginLeft: 3 }}>{item.ratingCount ? item.ratingAvg.toFixed(1) : 'Nouveau'}</Text>
-                    </View>
-                  </Pressy>
-                </FadeIn>
-              )}
-            />
-          </>
-        ) : null}
-
         {/* Nouveautés */}
         {items && items.length ? (
           <>
-            <Section title="Nouveautés" icon="sparkles" onMore={() => router.push('/market')} />
+            <Section title="Nouveautés" icon="time" onMore={() => router.push('/market')} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 16 }}>
               {items.slice(0, 12).map((l, i) => (
                 <FadeIn key={l.id} index={i % 6}>

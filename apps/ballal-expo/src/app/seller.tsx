@@ -11,9 +11,11 @@ import { useSession } from '@/lib/session';
 import { sellerStats } from '@/lib/shop';
 import { supabase } from '@/lib/supabase';
 import { C, F, brandGradient } from '@/lib/theme';
+import { useCurrency } from '@/lib/money';
 
 /** Espace vendeur : ma boutique, statistiques, ajout de produits, commandes reçues. */
 export default function Seller() {
+  useCurrency(); // re-rend quand la devise change
   const insets = useSafeAreaInsets();
   const { session, profile } = useSession();
   const [stats, setStats] = useState({ products: 0, orders: 0, pending: 0, views: 0, revenue: 0 });

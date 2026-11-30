@@ -196,11 +196,11 @@ export default function Verification() {
               {!doc || doc.status === 'rejected' ? (
                 <FadeIn index={1} style={{ gap: 12 }}>
                   <Text style={{ fontFamily: F.bold, color: C.text }}>1. Votre entreprise</Text>
-                  <Input icon="business-outline" placeholder="Nom de l’entreprise ou nom commercial" value={company} onChangeText={setCompany} maxLength={120} />
-                  <Input icon="construct-outline" placeholder="Métier principal (ex. : électricien)" value={trade} onChangeText={setTrade} maxLength={80} />
-                  <Input icon="location-outline" placeholder="Quartier / commune" value={quartier} onChangeText={setQuartier} maxLength={80} />
-                  <Input icon="time-outline" placeholder="Années d’expérience" value={years} onChangeText={(v) => setYears(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" />
-                  <Input icon="document-text-outline" placeholder="Numéro RCCM (facultatif)" value={rccm} onChangeText={setRccm} maxLength={40} autoCapitalize="characters" />
+                  <Input label="Entreprise ou nom commercial" icon="business-outline" placeholder="Ex. Amadou Technology" value={company} onChangeText={setCompany} maxLength={120} />
+                  <Input label="Activité principale" icon="construct-outline" placeholder="Ex. électricien, création de sites web…" value={trade} onChangeText={setTrade} maxLength={80} multiline />
+                  <Input label="Quartier / commune" icon="location-outline" placeholder="Ex. Kipé, Ratoma" value={quartier} onChangeText={setQuartier} maxLength={80} />
+                  <Input label="Années d’expérience" icon="time-outline" placeholder="Ex. 5" value={years} onChangeText={(v) => setYears(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" />
+                  <Input label="Numéro RCCM" hint="Facultatif" icon="document-text-outline" placeholder="Ex. GN.TCC.2024.A.12345" value={rccm} onChangeText={setRccm} maxLength={40} autoCapitalize="characters" />
 
                   <Text style={{ fontFamily: F.bold, color: C.text, marginTop: 4 }}>Photo de la pièce d’identité (facultatif)</Text>
                   <Text style={[styles.muted, { fontSize: 12.5, marginTop: -6 }]}>Recommandé : la vérification est plus rapide avec une pièce d’identité.</Text>

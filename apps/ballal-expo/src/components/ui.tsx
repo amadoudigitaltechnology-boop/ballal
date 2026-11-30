@@ -148,13 +148,21 @@ export function Input({
   icon,
   secure,
   style,
+  label,
+  hint,
   ...props
-}: TextInputProps & { icon?: keyof typeof Ionicons.glyphMap; secure?: boolean }) {
+}: TextInputProps & { icon?: keyof typeof Ionicons.glyphMap; secure?: boolean; label?: string; hint?: string }) {
   const [hidden, setHidden] = useState(true);
   const [focus, setFocus] = useState(false);
-  return (
-    <View style={[styles.input, focus && { borderColor: C.primary }, style as StyleProp<ViewStyle>]}>
-      {icon ? <Ionicons name={icon} size={20} color={C.muted} style={{ marginRight: 10 }} /> : null}
+  const field = (
+    <View
+      style={[
+        styles.input,
+        props.multiline && { height: undefined, minHeight: 84, alignItems: 'flex-start', paddingVertical: 12 },
+        focus && { borderColor: C.primary, backgroundColor: '#fff', shadowColor: C.primary, shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+        style as StyleProp<ViewStyle>,
+      ]}>
+      {icon ? <Ionicons name={icon} size={19} color={focus ? C.primary : C.muted} style={{ marginRight: 10, marginTop: props.multiline ? 2 : 0 }} /> : null}
       <TextInput
         {...props}
         secureTextEntry={secure && hidden}
@@ -167,13 +175,21 @@ export function Input({
           props.onBlur?.(e);
         }}
         placeholderTextColor="#94A3B8"
-        style={styles.inputText}
+        style={[styles.inputText, props.multiline && { textAlignVertical: 'top', minHeight: 60 }]}
       />
       {secure ? (
         <Pressable onPress={() => setHidden(!hidden)} hitSlop={10}>
           <Ionicons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={20} color={C.muted} />
         </Pressable>
       ) : null}
+    </View>
+  );
+  if (!label && !hint) return field;
+  return (
+    <View>
+      {label ? <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: focus ? C.primary : '#475569', marginBottom: 6, marginLeft: 2 }}>{label}</Text> : null}
+      {field}
+      {hint ? <Text style={{ fontFamily: F.medium, fontSize: 11.5, color: C.muted, marginTop: 5, marginLeft: 2 }}>{hint}</Text> : null}
     </View>
   );
 }
@@ -286,10 +302,10 @@ export const styles = StyleSheet.create({
   input: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: C.field,
-    borderRadius: 16,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: 'transparent',
+    borderColor: '#E2E8F0',
     paddingHorizontal: 16,
     height: 48,
   },

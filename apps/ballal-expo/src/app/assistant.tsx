@@ -2,9 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SupportAvatar } from '@/components/SupportAvatar';
 import { ProTile } from '@/components/ProTile';
 import { FadeIn, Pressy, styles } from '@/components/ui';
 import { searchPros, type ProCard } from '@/lib/api';
@@ -122,7 +123,7 @@ export default function Assistant() {
             <Ionicons name="chevron-back" size={26} color="#fff" />
           </Pressable>
           <View style={{ marginLeft: 4 }}>
-            <Image source={require('../../assets/agent.png')} style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: 'rgba(255,255,255,0.85)' }} />
+            <SupportAvatar size={48} ring />
             <View style={{ position: 'absolute', right: 0, bottom: 1, width: 13, height: 13, borderRadius: 7, backgroundColor: '#22C55E', borderWidth: 2, borderColor: '#fff' }} />
           </View>
           <View style={{ marginLeft: 10 }}>
@@ -136,7 +137,7 @@ export default function Assistant() {
         {msgs.map((m) => (
           <FadeIn key={m.id} style={{ alignItems: m.from === 'me' ? 'flex-end' : 'flex-start', gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, maxWidth: '92%' }}>
-            {m.from === 'bot' ? <Image source={require('../../assets/agent.png')} style={{ width: 28, height: 28, borderRadius: 14 }} /> : null}
+            {m.from === 'bot' ? <SupportAvatar size={28} /> : null}
             <View
               style={{
                 flexShrink: 1,
@@ -180,7 +181,7 @@ export default function Assistant() {
         ))}
         {typing ? (
           <FadeIn style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
-            <Image source={require('../../assets/agent.png')} style={{ width: 28, height: 28, borderRadius: 14 }} />
+            <SupportAvatar size={28} />
             <View style={{ backgroundColor: '#fff', paddingHorizontal: 16, paddingVertical: 12, borderRadius: 20, borderBottomLeftRadius: 6 }}>
               <Text style={{ fontFamily: F.bold, color: C.muted, letterSpacing: 3 }}>•••</Text>
             </View>
