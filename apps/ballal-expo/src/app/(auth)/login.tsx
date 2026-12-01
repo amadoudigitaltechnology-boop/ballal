@@ -20,6 +20,9 @@ WebBrowser.maybeCompleteAuthSession();
 export default function Login() {
   const insets = useSafeAreaInsets();
   const [signup, setSignup] = useState(false);
+  const [useMail, setUseMail] = useState(false);
+  const [dial, setDial] = useState('+224');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -27,9 +30,58 @@ export default function Login() {
 
   useEffect(() => {
     AsyncStorage.getItem('last_email').then((e) => e && setEmail(e));
+    AsyncStorage.getItem('last_phone').then((p) => {
+      if (!p) return;
+      const [d, n] = p.split('|');
+      if (d) setDial(d);
+      if (n) setPhone(n);
+    });
   }, []);
 
+  /** Numéro complet (indicatif + numéro, sans le 0 du début) → identifiant de connexion interne. */
+  const phoneDigits = () => (dial.replace(/\D/g, '') + phone.replace(/\D/g, '').replace(/^0+/, '')).slice(0, 15);
+
+  /** Compte au numéro de téléphone : création sans e-mail ni code, puis connexion directe. */
+  const submitPhone = async () => {
+    const digits = phoneDigits();
+    if (phone.replace(/\D/g, '').length < 6 || digits.length < 9) return Alert.alert('Numéro invalide', 'Entrez votre numéro de téléphone complet.');
+    if (password.length < 8 || (signup && !strongPassword(password)))
+      return Alert.alert('Mot de passe', '8 caractères minimum, avec au moins une lettre et un chiffre.');
+    setLoading(true);
+    try {
+      await AsyncStorage.setItem('last_phone', `${dial}|${phone}`);
+      const login = `${digits}@tel.bitiki.app`;
+      if (signup) {
+        const { data, error } = await supabase.functions.invoke('signup-phone', { body: { phone: digits, password } });
+        const code = (data as { error?: string } | null)?.error ?? (error ? await (error as { context?: Response }).context?.json?.().then((b: { error?: string }) => b?.error).catch(() => '') : '');
+        if (code === 'phone_taken') {
+          // Numéro déjà inscrit : on tente la connexion avec ce mot de passe.
+          const { error: e3 } = await supabase.auth.signInWithPassword({ email: login, password });
+          if (e3) return Alert.alert('Numéro déjà utilisé', 'Ce numéro a déjà un compte. Connectez-vous avec son mot de passe.');
+          return;
+        }
+        if (code === 'rate_limited') return Alert.alert('Bitiki', 'Trop de comptes créés depuis ce réseau. Réessayez dans une heure.');
+        if (code === 'bad_phone') return Alert.alert('Numéro invalide', 'Vérifiez l’indicatif du pays et le numéro.');
+        if (error || code) throw error ?? new Error(code);
+      }
+      const { error } = await supabase.auth.signInWithPassword({ email: login, password });
+      if (error) {
+        if (/invalid login|invalid credentials/i.test(error.message))
+          return Alert.alert('Connexion impossible', 'Numéro ou mot de passe incorrect. Si vous avez oublié votre mot de passe, contactez le support Bitiki sur WhatsApp.', [
+            { text: 'Support WhatsApp', onPress: () => Linking.openURL('https://wa.me/224620657693') },
+            { text: 'Fermer', style: 'cancel' },
+          ]);
+        throw error;
+      }
+    } catch (e) {
+      Alert.alert('BITIKI', friendlyError(e));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const submit = async () => {
+    if (!useMail) return submitPhone();
     const mail = email.trim().toLowerCase();
     if (!/^\S+@\S+\.\S+$/.test(mail)) return Alert.alert('E-mail invalide', 'Vérifiez votre adresse e-mail.');
     if (password.length < 8 || (signup && !strongPassword(password)))
@@ -138,12 +190,22 @@ export default function Login() {
 
           <View style={[styles.row, { marginVertical: 14 }]}>
             <View style={{ flex: 1, height: 1, backgroundColor: C.border }} />
-            <Text style={[styles.muted, { marginHorizontal: 12, fontSize: 13 }]}>ou avec votre e-mail</Text>
+            <Text style={[styles.muted, { marginHorizontal: 12, fontSize: 13 }]}>{useMail ? 'ou avec votre e-mail' : 'ou avec votre numéro'}</Text>
             <View style={{ flex: 1, height: 1, backgroundColor: C.border }} />
           </View>
 
           <View style={{ gap: 10 }}>
-            <Input
+            {!useMail ? (
+              <View style={[styles.row, { gap: 8 }]}>
+                <View style={{ width: 86 }}>
+                  <Input icon="globe-outline" placeholder="+224" value={dial} onChangeText={(v) => setDial('+' + v.replace(/\D/g, '').slice(0, 4))} keyboardType="phone-pad" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Input icon="call-outline" placeholder="Numéro de téléphone" value={phone} onChangeText={(v) => setPhone(v.replace(/[^\d ]/g, '').slice(0, 16))} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+                </View>
+              </View>
+            ) : null}
+            {useMail ? <Input
               icon="at"
               placeholder="Adresse e-mail"
               value={email}
@@ -152,7 +214,7 @@ export default function Login() {
               autoCapitalize="none"
               autoComplete="email"
               textContentType="username"
-            />
+            /> : null}
             <Input
               icon="lock-closed-outline"
               placeholder={signup ? 'Créez un mot de passe (8 caractères min.)' : 'Mot de passe'}
@@ -164,22 +226,33 @@ export default function Login() {
             />
           </View>
 
-          {!signup ? (
+          {!signup && useMail ? (
             <Pressable onPress={() => router.push({ pathname: '/forgot', params: { email } })} style={{ alignSelf: 'flex-end', paddingVertical: 10 }}>
               <Text style={{ color: C.primary, fontFamily: F.bold }}>Mot de passe oublié ?</Text>
             </Pressable>
           ) : (
-            <Text style={[styles.muted, { fontSize: 12, marginTop: 6, marginBottom: 10 }]}>Au moins une lettre et un chiffre.</Text>
+            <Text style={[styles.muted, { fontSize: 12, marginTop: 6, marginBottom: 10 }]}>{signup ? 'Mot de passe : au moins une lettre et un chiffre.' : ' '}</Text>
           )}
 
           <Button label={signup ? 'Créer mon compte' : 'Se connecter'} icon="arrow-forward" onPress={submit} loading={loading} />
 
-          <Pressable onPress={() => setSignup(!signup)} style={{ alignSelf: 'center', paddingVertical: 14 }}>
+          <Pressable
+            onPress={() => {
+              if (!signup) setUseMail(false);
+              setSignup(!signup);
+            }}
+            style={{ alignSelf: 'center', paddingVertical: 14 }}>
             <Text style={{ fontFamily: F.medium, color: C.muted, fontSize: 14 }}>
               {signup ? 'Déjà un compte ? ' : 'Pas encore de compte ? '}
               <Text style={{ color: C.primary, fontFamily: F.heavy }}>{signup ? 'Se connecter' : 'Créer un compte'}</Text>
             </Text>
           </Pressable>
+
+          {!signup || useMail ? (
+            <Pressable onPress={() => setUseMail(!useMail)} style={{ alignSelf: 'center', paddingBottom: 10 }}>
+              <Text style={{ fontFamily: F.semibold, color: C.muted, fontSize: 13 }}>{useMail ? 'Utiliser mon numéro de téléphone' : 'J’ai un compte avec e-mail'}</Text>
+            </Pressable>
+          ) : null}
 
           <Text style={[styles.muted, { fontSize: 11.5, textAlign: 'center' }]}>
             En continuant, vous acceptez les conditions d’utilisation et la politique de confidentialité de Bitiki.
