@@ -94,7 +94,7 @@ export default function Setup() {
         // Pro : on lui propose tout de suite de sponsoriser son profil (bouton « Plus tard » disponible).
         if (role === 'professional') setTimeout(() => router.replace({ pathname: '/boost', params: { welcome: '1' } }), 400);
         // Livreur : on l'emmène directement à son inscription de livreur.
-        if (role === 'courier') setTimeout(() => router.replace('/rewards'), 400);
+        if (role === 'courier') setTimeout(() => router.replace('/courier'), 400);
       }, 2400);
     } catch (e) {
       Alert.alert('BITIKI', friendlyError(e));

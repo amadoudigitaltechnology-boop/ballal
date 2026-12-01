@@ -7,6 +7,7 @@ import { Text, TextInput } from '@/components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Card, FadeIn, styles } from '@/components/ui';
+import { LiveMap } from '@/components/LiveMap';
 import { Stars } from '@/components/Stars';
 import { dayLabel } from '@/lib/api';
 import { gnf, marketPhoto } from '@/lib/market';
@@ -39,6 +40,7 @@ export default function OrderDetail() {
     );
 
   const isSeller = o.sellerId === session?.user.id;
+  const isCourier = !isSeller && o.buyerId !== session?.user.id;
   const step = ORDER_STEPS.findIndex((s) => s.key === o.status);
   const go = async (status: OrderStatus, confirm?: string) => {
     const run = async () => {
@@ -59,12 +61,12 @@ export default function OrderDetail() {
     ? o.status === 'pending'
       ? { status: 'confirmed', label: 'Confirmer la commande' }
       : o.status === 'confirmed'
-        ? { status: 'shipping', label: 'Marquer « en livraison »' }
+        ? { status: 'shipping', label: 'Je livre moi-même' }
         : o.status === 'shipping'
-          ? { status: 'delivered', label: 'Marquer « livrée »' }
+          ? { status: 'delivered', label: 'Confirmer : livrée et reçue' }
           : null
     : null;
-  const canCancel = ['pending', 'confirmed'].includes(o.status);
+  const canCancel = !isCourier && ['pending', 'confirmed'].includes(o.status);
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -155,8 +157,10 @@ export default function OrderDetail() {
           </Card>
         </FadeIn>
 
-        {isSeller && (o.status === 'confirmed' || o.status === 'shipping') ? <CourierPicker orderId={o.id} onDone={load} /> : null}
+        {isSeller && o.status === 'confirmed' ? <CourierOffers orderId={o.id} onDone={load} /> : null}
+        {o.status === 'shipping' || o.status === 'delivered' ? <CourierTrack orderId={o.id} buyerId={o.buyerId} sellerId={o.sellerId} live={o.status === 'shipping'} isSeller={isSeller} /> : null}
         {!isSeller && o.status === 'delivered' ? <ReviewBox orderId={o.id} sellerId={o.sellerId} /> : null}
+        {isCourier ? <Button label="Ouvrir mon espace livreur" icon="bicycle" variant="accent" onPress={() => router.push('/courier')} /> : null}
         {next ? <Button label={next.label} icon="arrow-forward" variant="accent" loading={busy} onPress={() => go(next.status)} /> : null}
         {canCancel ? (
           <Button label="Annuler la commande" variant="danger" onPress={() => go('cancelled', 'Annuler cette commande ?')} />
@@ -218,65 +222,167 @@ function ReviewBox({ orderId, sellerId }: { orderId: string; sellerId: string })
   );
 }
 
-/** Le vendeur confie la livraison à un livreur moto inscrit. */
-function CourierPicker({ orderId, onDone }: { orderId: string; onDone: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [list, setList] = useState<{ user_id: string; full_name: string; city: string; vehicle: string; phone: string }[]>([]);
-  const [current, setCurrent] = useState<{ name: string; fee: number } | null>(null);
-  const [fee, setFee] = useState('');
-  const [q, setQ] = useState('');
+/** Ouvre la messagerie avec une autre personne de la commande (acheteur, vendeur ou livreur). */
+export async function openOrderChat(orderId: string, other: string) {
+  const { data, error } = await supabase.rpc('start_order_conversation', { p_order: orderId, p_with: other });
+  if (error || !data) return Alert.alert('Bitiki', friendlyError(error));
+  router.push(`/chat/${data as string}`);
+}
+
+type CourierRow = { user_id: string; full_name: string; city: string; vehicle: string; country_code: string | null };
+type Offer = { id: string; courier_id: string; fee_gnf: number; status: string };
+const VEH: Record<string, string> = { moto: 'Moto', voiture: 'Voiture', velo: 'Vélo', tricycle: 'Tricycle' };
+
+/** Dès que la commande est validée : les livreurs vérifiés disponibles du pays s'affichent ;
+ *  le vendeur en choisit jusqu'à 4, propose un prix à chacun, et le premier qui accepte prend la course. */
+function CourierOffers({ orderId, onDone }: { orderId: string; onDone: () => void }) {
+  const { session, profile } = useSession();
+  const [list, setList] = useState<CourierRow[] | null>(null);
+  const [offers, setOffers] = useState<Offer[]>([]);
+  const [myCity, setMyCity] = useState('');
+  const [fees, setFees] = useState<Record<string, string>>({});
+  const [sending, setSending] = useState(false);
+  const load = useCallback(async () => {
+    const uid = session?.user.id;
+    const [c, f, me] = await Promise.all([
+      supabase.from('couriers').select('user_id, full_name, city, vehicle, country_code').eq('active', true).eq('verified', true).limit(200),
+      supabase.from('delivery_offers').select('id, courier_id, fee_gnf, status').eq('order_id', orderId),
+      uid ? supabase.from('profiles').select('city').eq('id', uid).maybeSingle() : Promise.resolve({ data: null }),
+    ]);
+    setMyCity(((me.data as { city?: string } | null)?.city ?? '').toLowerCase());
+    setList(((c.data as CourierRow[]) ?? []).filter((x) => x.user_id !== uid && (!profile?.countryCode || x.country_code === profile.countryCode)));
+    setOffers((f.data as Offer[]) ?? []);
+  }, [orderId, session, profile]);
   useEffect(() => {
-    supabase
-      .from('orders')
-      .select('courier_id, delivery_fee_gnf')
-      .eq('id', orderId)
-      .maybeSingle()
-      .then(async ({ data }) => {
-        if (!data?.courier_id) return setCurrent(null);
-        const c = await supabase.from('couriers').select('full_name').eq('user_id', data.courier_id).maybeSingle();
-        setCurrent({ name: c.data?.full_name ?? 'Livreur', fee: data.delivery_fee_gnf });
-      });
-  }, [orderId]);
-  const show = async () => {
-    setOpen(true);
-    const { data } = await supabase.from('couriers').select('user_id, full_name, city, vehicle, phone').eq('active', true).limit(100);
-    setList(data ?? []);
-  };
-  const pick = async (id: string) => {
-    const amount = Math.round(Number(fee.replace(/\s/g, '')) || 0);
-    const { error } = await supabase.rpc('assign_courier', { p_order: orderId, p_courier: id, p_fee_gnf: amount });
+    const t0 = setTimeout(load, 0);
+    const t = setInterval(load, 10000);
+    return () => {
+      clearTimeout(t0);
+      clearInterval(t);
+    };
+  }, [load]);
+  if (!list) return null;
+  const sorted = [...list].sort((a, b) => Number(b.city.toLowerCase() === myCity) - Number(a.city.toLowerCase() === myCity));
+  const chosen = Object.keys(fees);
+  const toggle = (id: string) =>
+    setFees((f) => {
+      const n = { ...f };
+      if (id in n) delete n[id];
+      else if (Object.keys(n).length < 4) n[id] = Object.values(n)[0] ?? '';
+      else Alert.alert('Livreurs', 'Choisissez 4 livreurs au plus.');
+      return n;
+    });
+  const send = async () => {
+    const ids = chosen;
+    const amounts = ids.map((id) => Math.round(Number((fees[id] ?? '').replace(/\s/g, '')) || 0));
+    if (!ids.length) return Alert.alert('Livreurs', 'Choisissez au moins un livreur.');
+    if (amounts.some((a) => a <= 0)) return Alert.alert('Livreurs', 'Indiquez le prix de la course pour chaque livreur choisi.');
+    setSending(true);
+    const { error } = await supabase.rpc('offer_delivery', { p_order: orderId, p_couriers: ids, p_fees: amounts });
+    setSending(false);
     if (error) return Alert.alert('Bitiki', friendlyError(error));
-    setOpen(false);
-    Alert.alert('Livreur prévenu', 'Le livreur et l’acheteur ont reçu une notification.');
+    setFees({});
+    Alert.alert('Offre envoyée', 'Les livreurs choisis ont reçu votre offre. Le premier qui accepte prend la course.');
+    load();
     onDone();
   };
-  const shown = list.filter((c) => !q || (c.city + ' ' + c.full_name).toLowerCase().includes(q.toLowerCase()));
-  const field = { height: 44, borderRadius: 12, backgroundColor: C.field, paddingHorizontal: 12, fontFamily: F.bold, fontSize: 14, color: C.text } as const;
+  const field = { width: 110, height: 40, borderRadius: 12, backgroundColor: C.field, paddingHorizontal: 10, fontFamily: F.bold, fontSize: 13, color: C.text } as const;
+  const stateOf = (id: string) => offers.find((x) => x.courier_id === id);
   return (
     <View style={{ marginHorizontal: 16, marginTop: 12, backgroundColor: '#fff', borderRadius: 16, padding: 14, gap: 10, borderWidth: 1, borderColor: C.border }}>
       <View style={styles.row}>
         <Ionicons name="bicycle" size={20} color={C.primary} />
-        <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.display, fontSize: 15, color: C.text }}>
-          {current ? `Livreur : ${current.name}` : 'Livraison à moto'}
-        </Text>
+        <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.display, fontSize: 15, color: C.text }}>Livreurs disponibles</Text>
+        <Text style={[styles.muted, { fontSize: 12 }]}>{list.length}</Text>
       </View>
-      {!open ? (
-        <Button label={current ? 'Changer de livreur' : 'Choisir un livreur'} icon="bicycle" variant="outline" onPress={show} />
-      ) : (
-        <>
-          <TextInput value={fee} onChangeText={setFee} placeholder="Prix de la course (GNF)" placeholderTextColor="#94A3B8" keyboardType="number-pad" style={field} />
-          <TextInput value={q} onChangeText={setQ} placeholder="Filtrer par ville ou nom" placeholderTextColor="#94A3B8" style={field} />
-          {shown.length ? (
-            shown.slice(0, 20).map((c) => (
-              <Pressable key={c.user_id} onPress={() => pick(c.user_id)} style={[styles.row, { paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.border }]}>
-                <Text style={{ flex: 1, fontFamily: F.bold, color: C.text }}>{c.full_name}</Text>
-                <Text style={[styles.muted, { fontSize: 12.5 }]}>{c.city} · {c.vehicle}</Text>
+      <Text style={[styles.muted, { fontSize: 12.5 }]}>Choisissez jusqu’à 4 livreurs et proposez un prix à chacun (en GNF). Le premier qui accepte prend la course.</Text>
+      {sorted.length ? (
+        sorted.slice(0, 30).map((c) => {
+          const on = c.user_id in fees;
+          const st = stateOf(c.user_id);
+          return (
+            <View key={c.user_id} style={{ borderTopWidth: 1, borderTopColor: C.border, paddingTop: 10, gap: 8 }}>
+              <Pressable onPress={() => (st?.status === 'pending' ? undefined : toggle(c.user_id))} style={styles.row}>
+                <Ionicons name={on ? 'checkbox' : 'square-outline'} size={22} color={on ? C.primary : C.muted} />
+                <View style={{ flex: 1, marginLeft: 10 }}>
+                  <View style={styles.row}>
+                    <Text style={{ fontFamily: F.bold, color: C.text }}>{c.full_name}</Text>
+                    <Ionicons name="shield-checkmark" size={14} color={C.success} style={{ marginLeft: 4 }} />
+                  </View>
+                  <Text style={[styles.muted, { fontSize: 12 }]}>{c.city} · {VEH[c.vehicle] ?? c.vehicle}</Text>
+                </View>
+                {st ? (
+                  <Text style={{ fontFamily: F.bold, fontSize: 12, color: st.status === 'declined' ? '#DC2626' : C.accent }}>
+                    {st.status === 'pending' ? `Offre : ${gnf(st.fee_gnf)}` : st.status === 'declined' ? 'A refusé' : st.status === 'cancelled' ? 'Annulée' : 'Accepté'}
+                  </Text>
+                ) : null}
               </Pressable>
-            ))
-          ) : (
-            <Text style={[styles.muted, { fontSize: 12.5 }]}>Aucun livreur disponible pour le moment.</Text>
-          )}
-        </>
+              {on ? (
+                <View style={[styles.row, { marginLeft: 32, gap: 8 }]}>
+                  <Text style={[styles.muted, { fontSize: 12.5 }]}>Prix proposé</Text>
+                  <TextInput value={fees[c.user_id]} onChangeText={(v) => setFees((f) => ({ ...f, [c.user_id]: v.replace(/[^\d]/g, '') }))} placeholder="ex. 25000" placeholderTextColor="#94A3B8" keyboardType="number-pad" style={field} />
+                  <Text style={[styles.muted, { fontSize: 12 }]}>GNF</Text>
+                </View>
+              ) : null}
+            </View>
+          );
+        })
+      ) : (
+        <Text style={[styles.muted, { fontSize: 12.5 }]}>Aucun livreur vérifié disponible dans votre pays pour le moment.</Text>
+      )}
+      {chosen.length ? <Button label={`Envoyer l’offre à ${chosen.length} livreur${chosen.length > 1 ? 's' : ''}`} icon="send" variant="accent" onPress={send} loading={sending} /> : null}
+    </View>
+  );
+}
+
+/** Livreur de la commande : nom, appel, messagerie et position en direct sur la carte. */
+function CourierTrack({ orderId, buyerId, sellerId, live, isSeller }: { orderId: string; buyerId: string; sellerId: string; live: boolean; isSeller: boolean }) {
+  const [c, setC] = useState<{ user_id: string; full_name: string; phone: string; vehicle: string; lat: number | null; lng: number | null; location_at: string | null } | null>(null);
+  const [delivered, setDelivered] = useState(false);
+  const [fresh, setFresh] = useState(false);
+  const { session } = useSession();
+  useEffect(() => {
+    const tick = () => {
+      supabase.rpc('order_courier', { p_order: orderId }).then(({ data }) => {
+        const row = ((data as (typeof c)[]) ?? [])[0] ?? null;
+        setC(row);
+        // Position considérée en direct si reçue il y a moins de 10 minutes.
+        setFresh(!!row?.location_at && Date.now() - new Date(row.location_at).getTime() < 10 * 60 * 1000);
+      });
+      supabase.from('orders').select('courier_delivered_at').eq('id', orderId).maybeSingle().then(({ data }) => setDelivered(!!data?.courier_delivered_at));
+    };
+    tick();
+    if (!live) return;
+    const t = setInterval(tick, 8000);
+    return () => clearInterval(t);
+  }, [orderId, live]);
+  if (!c) return null;
+  const me = session?.user.id;
+  return (
+    <View style={{ marginHorizontal: 16, marginTop: 12, backgroundColor: '#fff', borderRadius: 16, padding: 14, gap: 10, borderWidth: 1, borderColor: C.border }}>
+      <View style={styles.row}>
+        <Ionicons name="bicycle" size={20} color={C.primary} />
+        <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.display, fontSize: 15, color: C.text }}>{c.full_name}</Text>
+        <Ionicons name="shield-checkmark" size={16} color={C.success} />
+      </View>
+      {delivered && live ? (
+        <View style={{ backgroundColor: '#DCFCE7', borderRadius: 12, padding: 10 }}>
+          <Text style={{ fontFamily: F.bold, color: C.success, fontSize: 13 }}>
+            {isSeller ? 'Le livreur indique avoir livré. Confirmez la livraison avec le bouton de la commande.' : 'Le livreur indique vous avoir remis la commande.'}
+          </Text>
+        </View>
+      ) : null}
+      {live && c.lat != null && c.lng != null && fresh ? (
+        <LiveMap lat={c.lat} lng={c.lng} />
+      ) : live ? (
+        <Text style={[styles.muted, { fontSize: 12.5 }]}>La position du livreur apparaîtra ici dès qu’il sera en route.</Text>
+      ) : null}
+      <View style={[styles.row, { gap: 8 }]}>
+        <Button label="Appeler" icon="call" variant="outline" size="sm" onPress={() => Linking.openURL(`tel:${c.phone}`)} style={{ flex: 1 }} />
+        <Button label="Message" icon="chatbubble-ellipses" size="sm" onPress={() => openOrderChat(orderId, c.user_id)} style={{ flex: 1 }} />
+      </View>
+      {me && me !== buyerId && me !== sellerId ? null : (
+        <Button label={isSeller ? 'Écrire à l’acheteur' : 'Écrire au vendeur'} icon="chatbubbles-outline" variant="outline" size="sm" onPress={() => openOrderChat(orderId, isSeller ? buyerId : sellerId)} />
       )}
     </View>
   );
