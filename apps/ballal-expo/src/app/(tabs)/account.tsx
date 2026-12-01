@@ -122,6 +122,7 @@ export default function Account() {
       title: 'Compte',
       rows: [
         { icon: 'gift-outline', color: C.accent, label: t('invite'), sub: t('inviteSub'), href: '/invite' },
+        { icon: 'bicycle-outline', color: C.primary, label: t('courier'), sub: t('courierSub'), href: '/rewards' },
         { icon: 'star-outline', color: '#CA8A04', label: t('rewards'), sub: t('rewardsSub'), href: '/rewards' },
         { icon: 'lock-closed-outline', color: '#7C3AED', label: t('password'), href: '/new-password' },
         { icon: 'settings-outline', color: '#475569', label: t('settings'), sub: t('settingsSub'), href: '/settings' },

@@ -33,7 +33,7 @@ const SOURCES: { key: string; label: string; icon: keyof typeof Ionicons.glyphMa
 export default function Setup() {
   const { session, profile, refresh } = useSession();
   const [name, setName] = useState(profile?.fullName ?? (session?.user.user_metadata?.full_name as string) ?? '');
-  const [role, setRole] = useState<'client' | 'professional' | null>(null);
+  const [role, setRole] = useState<'client' | 'professional' | 'courier' | null>(null);
   const [accepted, setAccepted] = useState(false);
   const [refCode, setRefCode] = useState('');
   const [source, setSource] = useState<string | null>(null);
@@ -78,7 +78,7 @@ export default function Setup() {
         { user_id: uid, consent_type: 'terms', policy_version: TERMS_VERSION, granted: true },
         { user_id: uid, consent_type: 'privacy', policy_version: TERMS_VERSION, granted: true },
       ]);
-      const e3 = (await supabase.rpc('activate_role', { p_role: role })).error;
+      const e3 = (await supabase.rpc('activate_role', { p_role: role === 'courier' ? 'client' : role })).error;
       if (e3) throw e3;
       // Code de parrainage (facultatif) : un code erroné ne bloque pas l'inscription.
       if (refCode.trim()) {
@@ -93,6 +93,8 @@ export default function Setup() {
         await refresh();
         // Pro : on lui propose tout de suite de sponsoriser son profil (bouton « Plus tard » disponible).
         if (role === 'professional') setTimeout(() => router.replace({ pathname: '/boost', params: { welcome: '1' } }), 400);
+        // Livreur : on l'emmène directement à son inscription de livreur.
+        if (role === 'courier') setTimeout(() => router.replace('/rewards'), 400);
       }, 2400);
     } catch (e) {
       Alert.alert('BITIKI', friendlyError(e));
@@ -155,6 +157,7 @@ export default function Setup() {
             </View>
             <RoleCard role={role} setRole={setRole} value="client" icon="bag-handle" title="Je suis client" text="J’achète des produits et je trouve des professionnels" />
             <RoleCard role={role} setRole={setRole} value="professional" icon="storefront" title="Je suis vendeur ou professionnel" text="Je vends mes produits ou je propose mes services" />
+            <RoleCard role={role} setRole={setRole} value="courier" icon="bicycle" title="Je suis livreur" text="J’ai une moto ou un véhicule et je livre les commandes" />
             <Button label="Continuer" icon="arrow-forward" onPress={() => step2Ok && setStep(3)} style={{ marginTop: 8, opacity: step2Ok ? 1 : 0.5 }} />
           </FadeIn>
         ) : (
@@ -253,12 +256,12 @@ function RoleCard({
   role,
   setRole,
 }: {
-  value: 'client' | 'professional';
+  value: 'client' | 'professional' | 'courier';
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
   text: string;
-  role: 'client' | 'professional' | null;
-  setRole: (r: 'client' | 'professional') => void;
+  role: 'client' | 'professional' | 'courier' | null;
+  setRole: (r: 'client' | 'professional' | 'courier') => void;
 }) {
     const sel = role === value;
     return (

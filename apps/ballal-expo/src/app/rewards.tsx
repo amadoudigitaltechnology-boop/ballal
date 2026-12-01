@@ -73,21 +73,9 @@ export default function Rewards() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScreenHeader title="Fidélité et livraison" subtitle="Vos points et l’espace livreur" />
+      <ScreenHeader title="Livreur et fidélité" subtitle="Espace livreur et points de fidélité" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
         <FadeIn index={0}>
-          <Card style={{ gap: 10 }}>
-            <View style={styles.row}>
-              <Ionicons name="star" size={22} color={C.accent} />
-              <Text style={{ marginLeft: 8, fontFamily: F.display, fontSize: 26, color: C.text }}>{points}</Text>
-              <Text style={[styles.muted, { marginLeft: 6 }]}>points</Text>
-            </View>
-            <Text style={[styles.muted, { fontSize: 12.5 }]}>1 point par dollar dépensé sur une commande livrée. 50 points = 1 jour de boost pour vos annonces.</Text>
-            <Button label={`Convertir en ${Math.floor(points / 50)} jour(s) de boost`} icon="flash" variant="accent" onPress={redeem} />
-          </Card>
-        </FadeIn>
-
-        <FadeIn index={1}>
           <Card style={{ gap: 10 }}>
             <View style={styles.row}>
               <Ionicons name="bicycle" size={22} color={C.primary} />
@@ -118,6 +106,18 @@ export default function Rewards() {
                 <Button label="Devenir livreur" icon="checkmark" onPress={register} loading={busy} />
               </>
             )}
+          </Card>
+        </FadeIn>
+
+        <FadeIn index={1}>
+          <Card style={{ gap: 10 }}>
+            <View style={styles.row}>
+              <Ionicons name="star" size={22} color={C.accent} />
+              <Text style={{ marginLeft: 8, fontFamily: F.display, fontSize: 26, color: C.text }}>{points}</Text>
+              <Text style={[styles.muted, { marginLeft: 6 }]}>points</Text>
+            </View>
+            <Text style={[styles.muted, { fontSize: 12.5 }]}>1 point par dollar dépensé sur une commande livrée. 50 points = 1 jour de boost pour vos annonces.</Text>
+            <Button label={`Convertir en ${Math.floor(points / 50)} jour(s) de boost`} icon="flash" variant="accent" onPress={redeem} />
           </Card>
         </FadeIn>
 
