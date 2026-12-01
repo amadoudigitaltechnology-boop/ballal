@@ -14,7 +14,8 @@ import { ListingCard } from '@/components/ListingCard';
 import { FadeIn, Logo, Pressy, styles } from '@/components/ui';
 import { unreadMessages } from '@/lib/api';
 import { prefetch } from '@/lib/images';
-import { MARKET_CATEGORIES, marketFeed, marketPhoto, type Listing } from '@/lib/market';
+import { VerifyBanner } from '@/components/VerifyBanner';
+import { marketFeed, marketPhoto, type Listing } from '@/lib/market';
 import { useSession } from '@/lib/session';
 import { sellerStats } from '@/lib/shop';
 import { supabase } from '@/lib/supabase';
@@ -142,24 +143,10 @@ export default function Home() {
           </View>
         </Pressy>
 
+        <VerifyBanner />
+
         {/* Bannière animée */}
         <BannerCarousel />
-
-        {/* Catégories */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 10, paddingTop: 14, gap: 2 }}>
-          {[...MARKET_CATEGORIES.slice(0, 6).map((c) => ({ key: c.key as string, label: c.label as string, icon: c.icon as string })), { key: 'services', label: 'Services', icon: 'construct' }].map((c, i) => (
-            <FadeIn key={c.key} index={i}>
-              <Pressy
-                onPress={() => (c.key === 'services' ? router.navigate('/pros') : router.push({ pathname: '/market', params: { cat: c.key } }))}
-                style={{ alignItems: 'center', width: 70 }}>
-                <View style={{ width: 46, height: 46, borderRadius: 15, backgroundColor: c.key === 'services' ? C.accentSoft : C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={21} color={c.key === 'services' ? C.accent : C.primary} />
-                </View>
-                <Text numberOfLines={1} style={{ fontFamily: F.semibold, fontSize: 11, color: C.text, marginTop: 5 }}>{c.label}</Text>
-              </Pressy>
-            </FadeIn>
-          ))}
-        </ScrollView>
 
         {/* À la une */}
         {pending ? (

@@ -229,7 +229,7 @@ export async function openOrderChat(orderId: string, other: string) {
   router.push(`/chat/${data as string}`);
 }
 
-type CourierRow = { user_id: string; full_name: string; city: string; vehicle: string; country_code: string | null };
+type CourierRow = { user_id: string; full_name: string; city: string; vehicle: string; country_code: string | null; verified: boolean };
 type Offer = { id: string; courier_id: string; fee_gnf: number; status: string };
 const VEH: Record<string, string> = { moto: 'Moto', voiture: 'Voiture', velo: 'Vélo', tricycle: 'Tricycle' };
 
@@ -245,7 +245,7 @@ function CourierOffers({ orderId, onDone }: { orderId: string; onDone: () => voi
   const load = useCallback(async () => {
     const uid = session?.user.id;
     const [c, f, me] = await Promise.all([
-      supabase.from('couriers').select('user_id, full_name, city, vehicle, country_code').eq('active', true).eq('verified', true).limit(200),
+      supabase.from('couriers').select('user_id, full_name, city, vehicle, country_code, verified').eq('active', true).limit(200),
       supabase.from('delivery_offers').select('id, courier_id, fee_gnf, status').eq('order_id', orderId),
       uid ? supabase.from('profiles').select('city').eq('id', uid).maybeSingle() : Promise.resolve({ data: null }),
     ]);
@@ -307,9 +307,9 @@ function CourierOffers({ orderId, onDone }: { orderId: string; onDone: () => voi
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <View style={styles.row}>
                     <Text style={{ fontFamily: F.bold, color: C.text }}>{c.full_name}</Text>
-                    <Ionicons name="shield-checkmark" size={14} color={C.success} style={{ marginLeft: 4 }} />
+                    {c.verified ? <Ionicons name="shield-checkmark" size={14} color={C.success} style={{ marginLeft: 4 }} /> : null}
                   </View>
-                  <Text style={[styles.muted, { fontSize: 12 }]}>{c.city} · {VEH[c.vehicle] ?? c.vehicle}</Text>
+                  <Text style={[styles.muted, { fontSize: 12 }]}>{c.verified ? 'Vérifié · ' : ''}{c.city} · {VEH[c.vehicle] ?? c.vehicle}</Text>
                 </View>
                 {st ? (
                   <Text style={{ fontFamily: F.bold, fontSize: 12, color: st.status === 'declined' ? '#DC2626' : C.accent }}>
@@ -328,7 +328,7 @@ function CourierOffers({ orderId, onDone }: { orderId: string; onDone: () => voi
           );
         })
       ) : (
-        <Text style={[styles.muted, { fontSize: 12.5 }]}>Aucun livreur vérifié disponible dans votre pays pour le moment.</Text>
+        <Text style={[styles.muted, { fontSize: 12.5 }]}>Aucun livreur disponible dans votre pays pour le moment.</Text>
       )}
       {chosen.length ? <Button label={`Envoyer l’offre à ${chosen.length} livreur${chosen.length > 1 ? 's' : ''}`} icon="send" variant="accent" onPress={send} loading={sending} /> : null}
     </View>
@@ -337,7 +337,7 @@ function CourierOffers({ orderId, onDone }: { orderId: string; onDone: () => voi
 
 /** Livreur de la commande : nom, appel, messagerie et position en direct sur la carte. */
 function CourierTrack({ orderId, buyerId, sellerId, live, isSeller }: { orderId: string; buyerId: string; sellerId: string; live: boolean; isSeller: boolean }) {
-  const [c, setC] = useState<{ user_id: string; full_name: string; phone: string; vehicle: string; lat: number | null; lng: number | null; location_at: string | null } | null>(null);
+  const [c, setC] = useState<{ user_id: string; full_name: string; phone: string; vehicle: string; verified: boolean; lat: number | null; lng: number | null; location_at: string | null } | null>(null);
   const [delivered, setDelivered] = useState(false);
   const [fresh, setFresh] = useState(false);
   const { session } = useSession();
@@ -363,7 +363,7 @@ function CourierTrack({ orderId, buyerId, sellerId, live, isSeller }: { orderId:
       <View style={styles.row}>
         <Ionicons name="bicycle" size={20} color={C.primary} />
         <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.display, fontSize: 15, color: C.text }}>{c.full_name}</Text>
-        <Ionicons name="shield-checkmark" size={16} color={C.success} />
+        {c.verified ? <Ionicons name="shield-checkmark" size={16} color={C.success} /> : null}
       </View>
       {delivered && live ? (
         <View style={{ backgroundColor: '#DCFCE7', borderRadius: 12, padding: 10 }}>

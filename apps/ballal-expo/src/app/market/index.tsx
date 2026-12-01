@@ -234,17 +234,14 @@ export default function Market() {
         </Pressable>
       ) : null}
 
-      {/* Catégories en icônes */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} overScrollMode="never" style={{ flexGrow: 0, marginTop: 14, minHeight: 86 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: 6 }}>
-        {[{ key: null, label: 'Tout', icon: 'apps' } as const, ...MARKET_CATEGORIES].map((c) => {
+      {/* Catégories : simples onglets texte */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} overScrollMode="never" style={{ flexGrow: 0, marginTop: 12 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+        {[{ key: null, label: 'Tout' } as const, ...MARKET_CATEGORIES].map((c) => {
           const on = cat === c.key;
           return (
-            <Pressy key={c.key ?? 'all'} onPress={() => setCat(c.key)} style={{ alignItems: 'center', width: 76 }}>
-              <View style={{ width: 54, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.accent : '#fff', ...(on ? {} : shadow) }}>
-                <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={23} color={on ? '#fff' : C.accent} />
-              </View>
-              <Text numberOfLines={1} style={{ marginTop: 6, fontFamily: on ? F.heavy : F.semibold, fontSize: 11, color: on ? C.accent : C.text }}>{c.label}</Text>
-            </Pressy>
+            <Pressable key={c.key ?? 'all'} onPress={() => setCat(c.key)} style={{ paddingHorizontal: 14, height: 34, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? C.text : '#fff', borderWidth: 1, borderColor: on ? C.text : C.border }}>
+              <Text style={{ fontFamily: on ? F.bold : F.semibold, fontSize: 12.5, color: on ? '#fff' : C.text }}>{c.label}</Text>
+            </Pressable>
           );
         })}
       </ScrollView>

@@ -41,6 +41,10 @@ export function friendlyError(e: unknown): string {
   if (l.includes('expired') || l.includes('otp')) return 'Code incorrect ou expiré.';
   if (l.includes('network') || l.includes('fetch')) return 'Pas de connexion Internet.';
   if (l.includes('rate limit')) return 'Trop de tentatives. Réessayez dans quelques minutes.';
+  if (l.includes('verification_required')) return 'Votre période gratuite est terminée : faites-vous vérifier pour continuer.';
+  if (l.includes('seller_not_verified')) return 'Ce vendeur ne peut pas recevoir de commandes pour le moment (compte non vérifié).';
+  if (l.includes('courier_unavailable')) return 'Aucun livreur disponible parmi ceux choisis.';
+  if (l.includes('bad_status')) return 'Cette commande a déjà changé d’étape.';
   return 'Une erreur s’est produite. Réessayez.';
 }
 

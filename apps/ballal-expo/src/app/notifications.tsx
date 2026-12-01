@@ -29,6 +29,8 @@ export function routeOf(n: Pick<N, 'entity_type' | 'entity_id'>): string | null 
   if (n.entity_type === 'promo') return '/';
   if (n.entity_type === 'referral') return '/invite';
   if (n.entity_type === 'boost') return '/boost';
+  if (n.entity_type === 'courier') return '/courier';
+  if (n.entity_type === 'verification') return '/verification';
   return null;
 }
 

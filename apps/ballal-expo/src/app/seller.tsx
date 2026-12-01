@@ -7,6 +7,7 @@ import { Text } from '@/components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, FadeIn, Pressy, styles } from '@/components/ui';
+import { VerifyBanner } from '@/components/VerifyBanner';
 import { gnf } from '@/lib/market';
 import { useSession } from '@/lib/session';
 import { sellerStats } from '@/lib/shop';
@@ -67,6 +68,7 @@ export default function Seller() {
         </View>
       </LinearGradient>
 
+      <VerifyBanner only="seller" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 40 }}>
         <FadeIn style={{ flexDirection: 'row', gap: 10 }}>
           {[

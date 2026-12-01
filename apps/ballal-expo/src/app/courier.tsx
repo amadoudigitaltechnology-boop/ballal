@@ -9,6 +9,7 @@ import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/T';
 
 import { Button, Card, FadeIn, ScreenHeader, styles } from '@/components/ui';
+import { VerifyBanner } from '@/components/VerifyBanner';
 import { startPayment } from '@/lib/api';
 import { optimizePhoto } from '@/lib/images';
 import { gnf } from '@/lib/market';
@@ -44,11 +45,21 @@ export default function CourierHome() {
   const [docPhoto, setDocPhoto] = useState<string | null>(null);
   const [fee, setFee] = useState<number | null>(null);
   const [busy, setBusy] = useState('');
+  const [eligible, setEligible] = useState(false);
+  const [pendingDoc, setPendingDoc] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!uid) return;
     const c = await supabase.from('couriers').select('full_name, phone, city, vehicle, active, verified').eq('user_id', uid).maybeSingle();
     setMe((c.data as Courier) ?? null);
+    const [p, d] = await Promise.all([
+      supabase.from('profiles').select('trial_until').eq('id', uid).maybeSingle(),
+      supabase.from('verification_documents').select('id, status, payment_reference, main_trade').eq('user_id', uid).eq('main_trade', 'livreur').order('created_at', { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    const trial = p.data?.trial_until ? new Date(p.data.trial_until as string).getTime() + 7 * 86400000 : 0;
+    // Vérifié, ou encore dans le mois gratuit + 7 jours de grâce.
+    setEligible(!!(c.data as Courier | null)?.verified || trial > Date.now());
+    setPendingDoc(d.data && d.data.status === 'pending' && !d.data.payment_reference ? (d.data.id as string) : null);
     const [o, j] = await Promise.all([
       supabase.from('delivery_offers').select('id, order_id, fee_gnf, status, created_at').eq('courier_id', uid).eq('status', 'pending').order('created_at', { ascending: false }),
       supabase
@@ -94,15 +105,42 @@ export default function CourierHome() {
     return () => sub?.remove();
   }, [current.length]);
 
+  /** Envoie la photo de la pièce (gratuit) et crée la demande de vérification, payée plus tard. */
+  const sendDoc = async (u: string, city: string | null): Promise<string> => {
+    if (!docPhoto) throw new Error('Ajoutez la photo de votre pièce : carte d’identité, carte d’étudiant ou passeport.');
+    const opt = await optimizePhoto(docPhoto, 1600);
+    const body = await (await fetch(opt.uri)).arrayBuffer();
+    if (body.byteLength > 5 * 1024 * 1024) throw new Error('Photo trop lourde (5 Mo maximum).');
+    const path = `${u}/${Crypto.randomUUID()}.jpg`;
+    const up = await supabase.storage.from('verification-docs').upload(path, body, { contentType: 'image/jpeg' });
+    if (up.error) throw up.error;
+    const ins = await supabase
+      .from('verification_documents')
+      .insert({ user_id: u, doc_type: 'identity', storage_path: path, company_name: `Livreur · ${docType}`, main_trade: 'livreur', quartier: city })
+      .select('id')
+      .single();
+    if (ins.error) throw ins.error;
+    return ins.data.id as string;
+  };
+
   const register = async () => {
     if (!uid) return;
     const phone = form.phone.replace(/[^\d+ ]/g, '');
     if (form.full_name.trim().length < 2 || phone.length < 8 || form.city.trim().length < 2) return Alert.alert('Livreur', 'Remplissez nom, téléphone et ville.');
+    if (!docPhoto) return Alert.alert('Livreur', 'La photo d’une pièce est obligatoire : carte d’identité, carte d’étudiant ou passeport.');
     setBusy('Inscription…');
-    const { error } = await supabase.from('couriers').insert({ user_id: uid, full_name: form.full_name.trim(), phone, city: form.city.trim(), vehicle: form.vehicle });
-    setBusy('');
-    if (error) return Alert.alert('Bitiki', friendlyError(error));
-    load();
+    try {
+      const { error } = await supabase.from('couriers').insert({ user_id: uid, full_name: form.full_name.trim(), phone, city: form.city.trim(), vehicle: form.vehicle });
+      if (error) throw error;
+      await sendDoc(uid, form.city.trim());
+      setDocPhoto(null);
+      Alert.alert('Bienvenue', 'Vous avez un mois gratuit pour recevoir des courses. Pensez à obtenir votre badge vérifié avant la fin.');
+    } catch (e) {
+      Alert.alert('Bitiki', e instanceof Error && !('code' in e) ? e.message : friendlyError(e));
+    } finally {
+      setBusy('');
+      load();
+    }
   };
 
   const pickDoc = async () => {
@@ -112,23 +150,12 @@ export default function CourierHome() {
 
   const verify = async () => {
     if (!uid) return;
-    if (!docPhoto) return Alert.alert('Vérification', 'Ajoutez la photo de votre pièce : carte d’identité, carte d’étudiant ou passeport.');
+    if (!pendingDoc && !docPhoto) return Alert.alert('Vérification', 'Ajoutez la photo de votre pièce : carte d’identité, carte d’étudiant ou passeport.');
     try {
-      setBusy('Envoi de votre pièce…');
-      const opt = await optimizePhoto(docPhoto, 1600);
-      const body = await (await fetch(opt.uri)).arrayBuffer();
-      if (body.byteLength > 5 * 1024 * 1024) throw new Error('Photo trop lourde (5 Mo maximum).');
-      const path = `${uid}/${Crypto.randomUUID()}.jpg`;
-      const up = await supabase.storage.from('verification-docs').upload(path, body, { contentType: 'image/jpeg' });
-      if (up.error) throw up.error;
-      const ins = await supabase
-        .from('verification_documents')
-        .insert({ user_id: uid, doc_type: 'identity', storage_path: path, company_name: `Livreur · ${docType}`, main_trade: 'livreur', quartier: me?.city ?? null })
-        .select('id')
-        .single();
-      if (ins.error) throw ins.error;
+      setBusy('Préparation…');
+      const docId = pendingDoc ?? (await sendDoc(uid, me?.city ?? null));
       setBusy('Ouverture du paiement…');
-      const pay = await startPayment({ verification_id: ins.data.id });
+      const pay = await startPayment({ verification_id: docId });
       setBusy('Paiement en cours…');
       await WebBrowser.openAuthSessionAsync(pay.redirect_url, RETURN_URL);
       setBusy('Vérification du paiement…');
@@ -176,7 +203,7 @@ export default function CourierHome() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScreenHeader title="Espace livreur" subtitle={me?.verified ? 'Livreur vérifié' : 'Livrez les commandes Bitiki'} />
+      <ScreenHeader title="Espace livreur" subtitle={me?.verified ? 'Livreur vérifié' : me ? 'Mois gratuit' : 'Livrez les commandes Bitiki'} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
         {me === null ? (
           <FadeIn index={0}>
@@ -193,19 +220,7 @@ export default function CourierHome() {
                   </Pressable>
                 ))}
               </View>
-              <Button label="M’inscrire comme livreur" icon="checkmark" onPress={register} loading={busy === 'Inscription…'} />
-            </Card>
-          </FadeIn>
-        ) : me && !me.verified ? (
-          <FadeIn index={0}>
-            <Card style={{ gap: 10 }}>
-              <View style={styles.row}>
-                <Ionicons name="shield-checkmark-outline" size={22} color={C.primary} />
-                <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.display, fontSize: 16, color: C.text }}>Faites-vous vérifier</Text>
-              </View>
-              <Text style={[styles.muted, { fontSize: 12.5 }]}>
-                Seuls les livreurs vérifiés reçoivent des courses. Envoyez une pièce (carte d’identité, carte d’étudiant ou passeport) et payez {fee ? money(fee) : '6 $'} pour obtenir votre badge de livreur de confiance.
-              </Text>
+              <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.text, marginTop: 4 }}>Pièce obligatoire (gratuit)</Text>
               <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]}>
                 {DOCS.map((d) => (
                   <Pressable key={d} onPress={() => setDocType(d)} style={chip(docType === d)}>
@@ -217,17 +232,50 @@ export default function CourierHome() {
                 <Ionicons name={docPhoto ? 'checkmark-circle' : 'camera-outline'} size={22} color={docPhoto ? C.success : C.primary} />
                 <Text style={{ flex: 1, marginLeft: 10, fontFamily: F.bold, fontSize: 13.5, color: C.text }}>{docPhoto ? 'Photo de la pièce ajoutée' : 'Ajouter la photo de la pièce'}</Text>
               </Pressable>
+              <Text style={[styles.muted, { fontSize: 12 }]}>Premier mois gratuit. Ensuite, le badge vérifié est obligatoire pour continuer à recevoir des courses.</Text>
+              <Button label="M’inscrire comme livreur" icon="checkmark" onPress={register} loading={busy === 'Inscription…'} />
+            </Card>
+          </FadeIn>
+        ) : null}
+        {me && !me.verified ? <VerifyBanner only="courier" /> : null}
+        {me && !me.verified ? (
+          <FadeIn index={0}>
+            <Card style={{ gap: 10 }}>
+              <View style={styles.row}>
+                <Ionicons name="shield-checkmark-outline" size={22} color={C.primary} />
+                <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.display, fontSize: 16, color: C.text }}>Faites-vous vérifier</Text>
+              </View>
+              <Text style={[styles.muted, { fontSize: 12.5 }]}>
+                {eligible ? 'Pendant votre mois gratuit, vous recevez déjà des courses. ' : 'Votre période gratuite est terminée : vous ne recevez plus de courses. '}Payez {fee ? money(fee) : '6 $'} pour obtenir votre badge de livreur de confiance.
+              </Text>
+              {pendingDoc ? (
+                <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.success }}>Pièce déjà envoyée.</Text>
+              ) : (
+                <>
+                  <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]}>
+                    {DOCS.map((d) => (
+                      <Pressable key={d} onPress={() => setDocType(d)} style={chip(docType === d)}>
+                        <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: docType === d ? '#fff' : C.text }}>{d}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  <Pressable onPress={pickDoc} style={[styles.row, { backgroundColor: C.field, borderRadius: 14, padding: 12 }]}>
+                    <Ionicons name={docPhoto ? 'checkmark-circle' : 'camera-outline'} size={22} color={docPhoto ? C.success : C.primary} />
+                    <Text style={{ flex: 1, marginLeft: 10, fontFamily: F.bold, fontSize: 13.5, color: C.text }}>{docPhoto ? 'Photo de la pièce ajoutée' : 'Ajouter la photo de la pièce'}</Text>
+                  </Pressable>
+                </>
+              )}
               <Button label={busy || 'Payer et obtenir mon badge'} icon="card" variant="accent" onPress={verify} loading={!!busy} />
             </Card>
           </FadeIn>
         ) : null}
 
-        {me?.verified ? (
+        {me && eligible ? (
           <>
             <FadeIn index={0}>
               <Card style={{ gap: 10 }}>
                 <View style={styles.row}>
-                  <Ionicons name="shield-checkmark" size={22} color={C.success} />
+                  <Ionicons name={me.verified ? 'shield-checkmark' : 'bicycle'} size={22} color={me.verified ? C.success : C.primary} />
                   <View style={{ flex: 1, marginLeft: 8 }}>
                     <Text style={{ fontFamily: F.display, fontSize: 16, color: C.text }}>{me.full_name}</Text>
                     <Text style={[styles.muted, { fontSize: 12 }]}>{me.city} · {VEHICLES.find((v) => v.k === me.vehicle)?.l}</Text>
