@@ -61,10 +61,51 @@ export function tr(s: string): string {
   return r;
 }
 
+/** Traductions déjà faites sur le serveur pour une langue. */
+async function fetchLang(l: Lang): Promise<Record<string, string>> {
+  const all: Record<string, string> = {};
+  for (let from = 0; ; from += 1000) {
+    const { data } = await supabase.from('ui_translations').select('src, dst').eq('lang', l).range(from, from + 999);
+    (data ?? []).forEach((r) => (all[r.src] = r.dst));
+    if (!data || data.length < 1000) break;
+  }
+  return all;
+}
+
+/** Fait traduire par le serveur les textes manquants, par paquets ; s'arrête si le serveur ne répond plus. */
+async function fill(l: Lang, all: Record<string, string>, onBatch?: () => void, keepGoing: () => boolean = () => true) {
+  const missing = (STRINGS as string[]).filter((s) => !all[s]);
+  for (let i = 0; i < missing.length && keepGoing(); i += 60) {
+    const { data } = await supabase.functions.invoke('translate', { body: { lang: l, strings: missing.slice(i, i + 60) } });
+    const got = (data as { t?: Record<string, string> } | null)?.t;
+    if (!got || !Object.keys(got).length) return false;
+    Object.assign(all, got);
+    onBatch?.();
+  }
+  return (STRINGS as string[]).every((s) => all[s]);
+}
+
+/** Pré-traduit en arrière-plan les autres langues, une seule fois par version des textes,
+ *  pour que chaque langue soit instantanée pour tout le monde. */
+async function warmOthers() {
+  const flag = `bitiki_warm_${(STRINGS as string[]).length}`;
+  if (await AsyncStorage.getItem(flag).catch(() => '1')) return;
+  let done = true;
+  for (const { k } of LANGS) {
+    if (k === 'fr' || k === lang) continue;
+    const all = await fetchLang(k);
+    if (Object.keys(all).length >= (STRINGS as string[]).length) continue;
+    if (!(await fill(k, all))) done = false;
+  }
+  if (done) AsyncStorage.setItem(flag, '1').catch(() => {});
+}
+
 async function loadLang(l: Lang) {
   if (l === 'fr') {
     dict = {};
-    return emit();
+    emit();
+    setTimeout(() => warmOthers().catch(() => {}), 8000);
+    return;
   }
   const cached = await AsyncStorage.getItem(`bitiki_tr_${l}`).catch(() => null);
   if (cached) {
@@ -76,25 +117,21 @@ async function loadLang(l: Lang) {
   loading = true;
   emit();
   try {
-    const all: Record<string, string> = { ...dict };
-    for (let from = 0; ; from += 1000) {
-      const { data } = await supabase.from('ui_translations').select('src, dst').eq('lang', l).range(from, from + 999);
-      (data ?? []).forEach((r) => (all[r.src] = r.dst));
-      if (!data || data.length < 1000) break;
-    }
-    dict = all;
+    const all: Record<string, string> = { ...dict, ...(await fetchLang(l)) };
+    dict = { ...all };
     emit();
     // Ce qui manque encore est traduit par le serveur, par paquets.
-    const missing = (STRINGS as string[]).filter((s) => !all[s]);
-    for (let i = 0; i < missing.length && lang === l; i += 80) {
-      const { data } = await supabase.functions.invoke('translate', { body: { lang: l, strings: missing.slice(i, i + 80) } });
-      const got = (data as { t?: Record<string, string> } | null)?.t;
-      if (!got) break;
-      Object.assign(all, got);
-      dict = { ...all };
-      emit();
-    }
+    await fill(
+      l,
+      all,
+      () => {
+        dict = { ...all };
+        emit();
+      },
+      () => lang === l,
+    );
     AsyncStorage.setItem(`bitiki_tr_${l}`, JSON.stringify(all)).catch(() => {});
+    setTimeout(() => warmOthers().catch(() => {}), 8000);
   } finally {
     loading = false;
     emit();

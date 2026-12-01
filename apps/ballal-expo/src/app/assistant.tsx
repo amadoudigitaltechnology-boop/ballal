@@ -19,7 +19,28 @@ type Msg =
   | { id: string; from: 'me'; text: string }
   | { id: string; from: 'bot'; text: string; links?: { label: string; href: string }[]; pros?: ProCard[]; chips?: string[] };
 
-const SUGGESTIONS = ['Je cherche un plombier', 'Comment avoir le badge vérifié ?', 'Comment sponsoriser mon profil ?', 'Qui a créé Bitiki ?', 'C’est quoi Amadou Technology ?', 'Contacter le support'];
+const SUGGESTIONS = [
+  'Comment passer une commande ?',
+  'Comment suivre ma commande ?',
+  'Comment vendre sur Bitiki ?',
+  'Comment booster mon article ?',
+  'Comment avoir le badge vérifié ?',
+  'Comment marche l’achat groupé ?',
+  'Comment devenir livreur ?',
+  'Comment gagner des points de fidélité ?',
+  'Je cherche un plombier',
+  'Rédige une description pour mon article',
+  'Comment éviter les arnaques ?',
+  'Qui a créé Bitiki ?',
+];
+/** Questions à proposer après une réponse : liées au sujet, sinon d'autres questions utiles pas encore posées. */
+function nextChips(question: string, history: Msg[]): string[] {
+  const asked = new Set(history.filter((m) => m.from === 'me').map((m) => m.text));
+  asked.add(question);
+  const related = bestAnswers(question, 3).map((f) => f.q);
+  const pool = [...related, ...SUGGESTIONS].filter((q, i, a) => !asked.has(q) && a.indexOf(q) === i);
+  return pool.slice(0, 3);
+}
 
 let seq = 0;
 const nid = () => `m${++seq}`;
@@ -44,7 +65,7 @@ export default function Assistant() {
   const reply = async (q: string, history: Msg[]): Promise<Msg> => {
     // 1. Politesse et petites conversations (salut, merci, ça va…).
     const talk = smallTalk(q, first);
-    if (talk.reply) return { id: nid(), from: 'bot', text: talk.reply };
+    if (talk.reply) return { id: nid(), from: 'bot', text: talk.reply, chips: nextChips(q, history) };
     const question = talk.rest || q;
     const greeted = question !== q ? `${new Date().getHours() >= 18 ? 'Bonsoir' : 'Bonjour'} ! ` : '';
 
@@ -60,6 +81,7 @@ export default function Assistant() {
             text: `${greeted}Bien sûr, voici des professionnels pour « ${trade} ». Les profils vérifiés et sponsorisés sont en premier.`,
             pros,
             links: [{ label: 'Voir tous les résultats', href: `/search?q=${encodeURIComponent(trade)}` }],
+            chips: nextChips(question, history),
           };
         return {
           id: nid(),
@@ -82,7 +104,7 @@ export default function Assistant() {
       const ai = !error && typeof data?.reply === 'string' ? (data.reply as string) : '';
       if (ai) {
         const extra = bestAnswers(question, 1)[0]?.link;
-        return { id: nid(), from: 'bot', text: ai, links: extra ? [extra] : undefined };
+        return { id: nid(), from: 'bot', text: ai, links: extra ? [extra] : undefined, chips: nextChips(question, history) };
       }
     } catch {
       /* pas d'IA : réponses intégrées */
@@ -100,7 +122,7 @@ export default function Assistant() {
       from: 'bot',
       text: `${greeted}Je ne suis pas sûre d’avoir bien compris, excusez-moi. Pouvez-vous reformuler ? Vous pouvez aussi écrire directement à notre équipe sur WhatsApp au ${COMPANY.phone}.`,
       links: [{ label: 'Écrire au support', href: '/support' }],
-      chips: SUGGESTIONS.slice(1, 5),
+      chips: nextChips(question, history),
     };
   };
 
@@ -169,7 +191,18 @@ export default function Assistant() {
                 ))}
               </View>
             ) : null}
-            {m.from === 'bot' && m.chips?.length ? (
+            {m.id === 'welcome' && msgs.length === 1 ? (
+              <View style={{ width: '100%', gap: 8, marginTop: 4 }}>
+                <Text style={{ fontFamily: F.bold, color: C.muted, fontSize: 12.5, marginLeft: 4 }}>Questions fréquentes</Text>
+                {SUGGESTIONS.map((c) => (
+                  <Pressy key={c} onPress={() => ask(c)} style={[styles.row, { backgroundColor: '#fff', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1, borderColor: C.border }]}>
+                    <Ionicons name="help-circle-outline" size={19} color={C.primary} />
+                    <Text style={{ flex: 1, marginLeft: 10, fontFamily: F.semibold, color: C.text, fontSize: 14 }}>{c}</Text>
+                    <Ionicons name="chevron-forward" size={16} color={C.muted} />
+                  </Pressy>
+                ))}
+              </View>
+            ) : m.from === 'bot' && m.chips?.length ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {m.chips.map((c) => (
                   <Pressy key={c} onPress={() => ask(c)} style={{ backgroundColor: '#fff', borderWidth: 1, borderColor: C.border, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 }}>

@@ -1,4 +1,3 @@
-/* global Buffer */
 const ts = require(process.argv[2] + '/node_modules/typescript');
 const fs = require('fs'), path = require('path');
 const root = process.argv[2] + '/src';
@@ -64,9 +63,7 @@ function visit(n, sf) {
 const arr = [...out].sort();
 fs.writeFileSync(process.argv[3], JSON.stringify(arr));
 console.log(arr.length, arr.reduce((a, s) => a + s.length, 0));
-// Usage : node scripts/i18n-extract.js $PWD src/i18n/strings.json  puis régénérer allowed.ts :
-const h = (s) => { let x = 0x811c9dc5; for (const c of Buffer.from(s, 'utf8')) x = Math.imul(x ^ c, 0x01000193) >>> 0; return x.toString(36); };
+// Usage : node scripts/i18n-extract.js $PWD src/i18n/strings.json
 const drop = new Set(['Français', 'English', 'Português', 'Español', 'العربية', '中文']);
 const final = arr.filter((s) => !drop.has(s));
 fs.writeFileSync(process.argv[3], JSON.stringify(final));
-fs.writeFileSync(path.join(process.argv[2], '../../supabase/functions/translate/allowed.ts'), "// Empreintes (FNV-1a) des textes de l'application : seuls ces textes sont traduits.\nexport const ALLOWED = \"" + final.map(h).join(' ') + '";\n');

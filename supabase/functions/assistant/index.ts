@@ -11,12 +11,26 @@ const ANTHROPIC = pick(/^ANTHROPIC_?API_?KEY$/i);
 const GEMINI = pick(/^GEMINI_?API_?KEY$/i);
 const ANTHROPIC_MODEL = pick(/^ANTHROPIC_?MODEL$/i) || "claude-haiku-5-5";
 const GEMINI_MODEL = pick(/^GEMINI_?MODEL$/i) || "gemini-flash-latest";
+// Gemini est parfois surchargé (503/429) : on réessaie puis on passe à un autre modèle.
+async function gemini(body: unknown): Promise<Response> {
+  let r: Response | null = null;
+  for (const model of [GEMINI_MODEL, GEMINI_MODEL, "gemini-flash-lite-latest", "gemini-2.5-flash"]) {
+    r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": GEMINI },
+      body: JSON.stringify(body),
+    });
+    if (r.ok || ![429, 500, 503, 404].includes(r.status)) return r;
+    await new Promise((ok) => setTimeout(ok, 700));
+  }
+  return r!;
+}
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
 const KNOWLEDGE = `
-Bitiki Marketplace (anciennement Ballal) : application d'achat et de vente en ligne. Onglets : Accueil, Catégories, Pros, Panier, Compte. Les favoris et les messages sont dans Compte. On ajoute des produits au panier, on passe commande (paiement à la livraison pour le moment, paiement en ligne bientôt) et on suit la commande dans Compte > Mes commandes (En attente, Confirmée, En livraison, Livrée). Après la livraison, l'acheteur note le vendeur. Chaque vendeur a une page boutique (abonnés, avis, produits) et peut créer des codes promo. Le vendeur gère tout dans Compte > Espace vendeur : ajouter un produit (plusieurs photos, prix, ancien prix pour une promo), commandes reçues, statistiques, boost, codes promo. Seuls les comptes professionnels vendent. Les artisans et prestataires (plombiers, électriciens, menuisiers, coiffeurs, mécaniciens, couturiers, etc.) sont dans l'onglet « Pros » : chaque pro publie son métier, ses photos et ses contacts depuis Compte > Mon profil professionnel. Parrainage : Compte > Inviter des amis, 2 jours de boost offerts par ami inscrit. Né en Guinée, ouvert à l'Afrique (Guinée, Sénégal, Côte d'Ivoire, Mali, Burkina Faso, RD Congo, Congo, Cameroun, Gabon, Bénin, Togo, Niger, Nigeria, Ghana, Sierra Leone, Liberia, Gambie, Guinée-Bissau, Cap-Vert, Angola).
+Bitiki Marketplace (anciennement Ballal) : application d'achat et de vente en ligne. Onglets : Accueil, Catégories, Pros, Panier, Compte. Les favoris et les messages sont dans Compte. On ajoute des produits au panier, on passe commande (paiement à la livraison pour le moment, paiement en ligne bientôt) et on suit la commande dans Compte > Mes commandes (En attente, Confirmée, En livraison, Livrée). Après la livraison, l'acheteur note le vendeur. Chaque vendeur a une page boutique (abonnés, avis, produits) et peut créer des codes promo. Le vendeur gère tout dans Compte > Espace vendeur : ajouter un produit (plusieurs photos, prix, ancien prix pour une promo), commandes reçues, statistiques, boost, codes promo. Seuls les comptes professionnels vendent. Les artisans et prestataires (plombiers, électriciens, menuisiers, coiffeurs, mécaniciens, couturiers, etc.) sont dans l'onglet « Pros » : chaque pro publie son métier, ses photos et ses contacts depuis Compte > Mon profil professionnel. Parrainage : Compte > Inviter des amis, 2 jours de boost offerts par ami inscrit. Points de fidélité : 1 point par dollar dépensé sur une commande livrée ; 50 points = 1 jour de boost (Compte > Fidélité et livraison). Achat groupé : sur certains articles, le vendeur fixe un prix groupé et un nombre d'acheteurs ; on touche « Rejoindre le groupe » sur la page de l'article ; quand le groupe est complet, chacun peut commander à ce prix pendant 48 h. Vidéos : les vendeurs peuvent ajouter une vidéo de 30 secondes à un article ; toutes les vidéos sont dans « Découvrir » (icône lecture en haut de l'accueil). Livraison à moto : n'importe qui peut devenir livreur dans Compte > Fidélité et livraison ; le vendeur choisit un livreur et fixe le prix de la course dans le détail de la commande. Langues : français, anglais, arabe, chinois, portugais, espagnol, dans Paramètres > Langue. Autres : codes promo à la commande, alertes de baisse de prix sur les favoris, questions publiques sur les articles, suivi de commande, partage WhatsApp, mode économie de données dans Paramètres. Né en Guinée, ouvert à l'Afrique (Guinée, Sénégal, Côte d'Ivoire, Mali, Burkina Faso, RD Congo, Congo, Cameroun, Gabon, Bénin, Togo, Niger, Nigeria, Ghana, Sierra Leone, Liberia, Gambie, Guinée-Bissau, Cap-Vert, Angola).
 Trouver un artisan : onglet « Pros » (ou « Professionnels » en haut de l'accueil) ; les profils vérifiés et sponsorisés passent en premier ; ouvrir le profil puis « Envoyer une demande » ou « Message ». La messagerie accepte texte, photos et messages vocaux.
 Boutique vérifiée : Compte > Espace vendeur > « Faire vérifier ma boutique ». Questions sur l'activité (RCCM et pièce d'identité facultatifs), puis paiement des frais de vérification (6 $). Le badge s'active automatiquement dès le paiement confirmé et le profil est recommandé en priorité. Bitiki peut retirer le badge en cas de non-respect des règles.
 Boost : sur chaque produit, le vendeur peut « Booster » avec une formule : Starter 5 jours 4 $, Standard 9 jours 8 $, Premium 15 jours 20 $ : le produit passe dans « À la une » avec la mention « Sponsorisé ». La boutique peut aussi être sponsorisée depuis l'Espace vendeur, avec les mêmes formules.
@@ -56,15 +70,11 @@ async function askAnthropic(turns: Turn[]): Promise<string> {
 }
 
 async function askGemini(turns: Turn[]): Promise<string> {
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-goog-api-key": GEMINI },
-    body: JSON.stringify({
+  const r = await gemini({
       systemInstruction: { parts: [{ text: SYSTEM }] },
       contents: turns.map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.text }] })),
       generationConfig: { maxOutputTokens: 500, temperature: 0.5 },
-    }),
-  });
+    });
   const b = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`gemini_${r.status} ${JSON.stringify(b).slice(0, 200)}`);
   return (b?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
@@ -83,11 +93,7 @@ async function askVision(b64: string): Promise<string> {
     if (!r.ok) throw new Error(`anthropic_${r.status}`);
     return (b?.content ?? []).map((c: { text?: string }) => c.text ?? "").join("").trim();
   }
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-goog-api-key": GEMINI },
-    body: JSON.stringify({ contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/jpeg", data: b64 } }, { text: prompt }] }], generationConfig: { maxOutputTokens: 40 } }),
-  });
+  const r = await gemini({ contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/jpeg", data: b64 } }, { text: prompt }] }], generationConfig: { maxOutputTokens: 40 } });
   const b = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`gemini_${r.status}`);
   return (b?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();

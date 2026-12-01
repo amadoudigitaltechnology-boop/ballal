@@ -1,7 +1,6 @@
-// BITIKI — Traduction de l'interface. Ne traduit QUE les textes de l'application (liste strings.json),
-// une seule fois par langue (liste d'empreintes allowed.ts, regénérée avec les textes) : le résultat est gardé dans ui_translations et lu ensuite par tous.
+// BITIKI — Traduction de l'interface : chaque texte est traduit une seule fois par langue,
+// gardé dans ui_translations et lu ensuite par tous les téléphones.
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { ALLOWED as LIST } from "./allowed.ts";
 
 const supa = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const ENV = Deno.env.toObject();
@@ -9,12 +8,8 @@ const pick = (re: RegExp) => (Object.entries(ENV).find(([k, v]) => re.test(k.tri
 const GEMINI = pick(/^GEMINI_?API_?KEY$/i);
 const ANTHROPIC = pick(/^ANTHROPIC_?API_?KEY$/i);
 const GEMINI_MODEL = pick(/^GEMINI_?MODEL$/i) || "gemini-flash-latest";
-const ALLOWED = new Set(LIST.split(" "));
-const fnv = (s: string) => {
-  let x = 0x811c9dc5;
-  for (const c of new TextEncoder().encode(s)) x = Math.imul(x ^ c, 0x01000193) >>> 0;
-  return x.toString(36);
-};
+// Coût borné : 100 textes courts par appel, et au plus MAX_ROWS traductions par langue au total.
+const MAX_ROWS = 4000;
 const NAMES: Record<string, string> = { en: "English", ar: "Arabic (Modern Standard)", zh: "Simplified Chinese", pt: "Portuguese", es: "Spanish" };
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -27,14 +22,21 @@ Input: ${JSON.stringify(items)}`;
 
 async function ask(text: string): Promise<string> {
   if (GEMINI) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": GEMINI },
-      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text }] }], generationConfig: { temperature: 0.2, responseMimeType: "application/json", maxOutputTokens: 16000 } }),
-    });
-    const b = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(`gemini_${r.status}`);
-    return (b?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
+    // Le modèle Gemini est parfois surchargé (503/429) : on réessaie puis on passe à un autre modèle.
+    let last = "";
+    for (const model of [GEMINI_MODEL, GEMINI_MODEL, "gemini-flash-lite-latest", "gemini-2.5-flash"]) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": GEMINI },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text }] }], generationConfig: { temperature: 0.2, responseMimeType: "application/json", maxOutputTokens: 16000 } }),
+      });
+      const b = await r.json().catch(() => ({}));
+      if (r.ok) return (b?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
+      last = `gemini_${r.status} ${JSON.stringify(b).slice(0, 200)}`;
+      if (r.status !== 503 && r.status !== 429 && r.status !== 500 && r.status !== 404) break;
+      await new Promise((ok) => setTimeout(ok, 800));
+    }
+    throw new Error(last);
   }
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -53,14 +55,15 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const lang = String(body?.lang ?? "");
   if (!NAMES[lang]) return json(400, { error: "lang" });
-  const wanted = [...new Set((Array.isArray(body?.strings) ? body.strings : []).map(String))].filter((s) => ALLOWED.has(fnv(s))).slice(0, 100);
+  const wanted = [...new Set((Array.isArray(body?.strings) ? body.strings : []).map(String))].filter((s) => s.trim().length > 1 && s.length <= 2000).slice(0, 100);
   if (!wanted.length) return json(200, { t: {} });
 
   const out: Record<string, string> = {};
   const { data: have } = await supa.from("ui_translations").select("src, dst").eq("lang", lang).in("src", wanted);
   (have ?? []).forEach((r) => (out[r.src] = r.dst));
   const todo = wanted.filter((s) => !out[s]);
-  if (todo.length) {
+  const { count } = todo.length ? await supa.from("ui_translations").select("src", { count: "exact", head: true }).eq("lang", lang) : { count: 0 };
+  if (todo.length && (count ?? 0) < MAX_ROWS) {
     try {
       const raw = await ask(prompt(lang, todo));
       const arr = JSON.parse(raw.slice(raw.indexOf("["), raw.lastIndexOf("]") + 1));
@@ -70,7 +73,7 @@ Deno.serve(async (req) => {
           .filter((r) => r.dst && (r.src.match(/\{\d+\}/g) ?? []).every((p) => r.dst.includes(p)));
         if (rows.length) await supa.from("ui_translations").upsert(rows, { onConflict: "lang,src" });
         rows.forEach((r) => (out[r.src] = r.dst));
-      }
+      } else console.error("translate_mismatch", lang, todo.length, raw.slice(0, 400));
     } catch (e) {
       console.error("translate", lang, String(e));
     }
