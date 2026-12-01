@@ -1,5 +1,6 @@
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -10,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ListingCard } from '@/components/ListingCard';
 import { Empty, FadeIn, Pressy, styles } from '@/components/ui';
-import { MARKET_CATEGORIES, marketFeed, type Listing } from '@/lib/market';
+import { MARKET_CATEGORIES, marketByIds, marketFeed, type Listing } from '@/lib/market';
 import { currencyInfo, usdToGnf } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/session';
@@ -33,6 +34,48 @@ export default function Market() {
   const [sort, setSort] = useState<'recent' | 'asc' | 'desc'>('recent');
   const [showFilters, setShowFilters] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [photoIds, setPhotoIds] = useState<string[] | null>(null);
+  // Recherche vocale : appui pour parler, nouvel appui pour chercher (8 s au plus).
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const [listening, setListening] = useState(false);
+  const [hearing, setHearing] = useState(false);
+  const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const finishVoice = async () => {
+    if (stopTimer.current) clearTimeout(stopTimer.current);
+    setListening(false);
+    setHearing(true);
+    try {
+      await recorder.stop();
+      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => undefined);
+      const uri = recorder.uri;
+      if (!uri) throw new Error('no_audio');
+      const bytes = new Uint8Array(await (await fetch(uri)).arrayBuffer());
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      const b64 = btoa(bin);
+      const { data, error } = await supabase.functions.invoke('assistant', { body: { mode: 'transcribe', audio: b64, mime: 'audio/mp4' } });
+      const text = !error && typeof data?.reply === 'string' ? (data.reply as string).trim() : '';
+      if (!text) return Alert.alert('Recherche vocale', 'Je n’ai pas compris. Parlez près du micro et réessayez.');
+      setPhotoIds(null);
+      setCat(null);
+      setQ(text);
+    } catch {
+      Alert.alert('Recherche vocale', 'Indisponible pour le moment. Réessayez.');
+    } finally {
+      setHearing(false);
+    }
+  };
+  const voice = async () => {
+    if (hearing) return;
+    if (listening) return finishVoice();
+    const perm = await requestRecordingPermissionsAsync();
+    if (!perm.granted) return Alert.alert('Micro', 'Autorisez le micro pour chercher à la voix.');
+    await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+    await recorder.prepareToRecordAsync();
+    recorder.record();
+    setListening(true);
+    stopTimer.current = setTimeout(() => finishVoice(), 8000);
+  };
   // Recherche par photo : appareil photo ou galerie → mots-clés → résultats.
   const photoSearch = () =>
     Alert.alert('Recherche par photo', 'Trouvez des articles qui ressemblent à votre photo.', [
@@ -48,11 +91,12 @@ export default function Market() {
     setScanning(true);
     try {
       const small = await ImageManipulator.manipulateAsync(res.assets[0].uri, [{ resize: { width: 512 } }], { compress: 0.6, format: ImageManipulator.SaveFormat.JPEG, base64: true });
-      const { data, error } = await supabase.functions.invoke('assistant', { body: { mode: 'image', image: small.base64 } });
-      const words = !error && typeof data?.reply === 'string' ? (data.reply as string).trim() : '';
-      if (!words) return Alert.alert('Recherche par photo', 'Indisponible pour le moment. Écrivez votre recherche.');
+      const { data, error } = await supabase.functions.invoke('assistant', { body: { mode: 'image_search', image: small.base64 } });
+      if (error || !Array.isArray(data?.ids)) return Alert.alert('Recherche par photo', 'Indisponible pour le moment. Réessayez.');
+      if (!data.ids.length) return Alert.alert('Recherche par photo', 'Aucun article ressemblant pour le moment.');
       setCat(null);
-      setQ(words);
+      setQ('');
+      setPhotoIds(data.ids as string[]);
     } catch {
       Alert.alert('Recherche par photo', 'Indisponible pour le moment.');
     } finally {
@@ -85,12 +129,12 @@ export default function Market() {
   const load = useCallback(async () => {
     const id = ++seq.current;
     try {
-      const res = await marketFeed({ category: cat, query: q, seller: mine ? uid : undefined });
+      const res = photoIds ? await marketByIds(photoIds) : await marketFeed({ category: cat, query: q, seller: mine ? uid : undefined });
       if (id === seq.current) setItems(res);
     } catch {
       if (id === seq.current) setItems((v) => v ?? []);
     }
-  }, [cat, q, mine, uid]);
+  }, [cat, q, mine, uid, photoIds]);
 
   useEffect(() => {
     const t = setTimeout(load, 280);
@@ -128,11 +172,17 @@ export default function Market() {
         <Ionicons name="search" size={18} color={C.muted} />
         <TextInput
           value={q}
-          onChangeText={setQ}
-          placeholder="Téléphone, chaussures, frigo…"
+          onChangeText={(v) => {
+            setPhotoIds(null);
+            setQ(v);
+          }}
+          placeholder={listening ? 'Parlez… touchez ■ pour chercher' : 'Téléphone, chaussures, frigo…'}
           placeholderTextColor="#94A3B8"
           style={{ flex: 1, marginLeft: 10, fontFamily: F.body, fontSize: 14.5, color: C.text }}
         />
+        <Pressable onPress={voice} hitSlop={8} style={{ paddingLeft: 10 }}>
+          {hearing ? <ActivityIndicator size="small" color={C.accent} /> : <Ionicons name={listening ? 'stop-circle' : 'mic-outline'} size={listening ? 24 : 21} color={listening ? '#DC2626' : C.muted} />}
+        </Pressable>
         <Pressable onPress={photoSearch} disabled={scanning} hitSlop={8} style={{ paddingLeft: 10 }}>
           {scanning ? <ActivityIndicator size="small" color={C.accent} /> : <Ionicons name="camera-outline" size={21} color={C.muted} />}
         </Pressable>
@@ -174,6 +224,14 @@ export default function Market() {
             </Pressable>
           ) : null}
         </View>
+      ) : null}
+
+      {photoIds ? (
+        <Pressable onPress={() => setPhotoIds(null)} style={[styles.row, { marginHorizontal: 16, marginTop: 12, backgroundColor: C.primarySoft, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 }]}>
+          <Ionicons name="image-outline" size={18} color={C.primary} />
+          <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.bold, fontSize: 13, color: C.primary }}>Articles qui ressemblent à votre photo</Text>
+          <Ionicons name="close" size={18} color={C.primary} />
+        </Pressable>
       ) : null}
 
       {/* Catégories en icônes */}

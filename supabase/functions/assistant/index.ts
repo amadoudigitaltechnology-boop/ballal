@@ -3,6 +3,7 @@
 // et l'application répond avec son mode conversation intégré.
 // Protection : utilisateur connecté obligatoire, 40 messages par heure, 600 caractères par message.
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { encodeBase64 } from "jsr:@std/encoding@1/base64";
 
 const supa = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const ENV = Deno.env.toObject();
@@ -73,7 +74,7 @@ async function askGemini(turns: Turn[]): Promise<string> {
   const r = await gemini({
       systemInstruction: { parts: [{ text: SYSTEM }] },
       contents: turns.map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.text }] })),
-      generationConfig: { maxOutputTokens: 500, temperature: 0.5 },
+      generationConfig: { maxOutputTokens: 1500, temperature: 0.5 },
     });
   const b = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`gemini_${r.status} ${JSON.stringify(b).slice(0, 200)}`);
@@ -93,10 +94,71 @@ async function askVision(b64: string): Promise<string> {
     if (!r.ok) throw new Error(`anthropic_${r.status}`);
     return (b?.content ?? []).map((c: { text?: string }) => c.text ?? "").join("").trim();
   }
-  const r = await gemini({ contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/jpeg", data: b64 } }, { text: prompt }] }], generationConfig: { maxOutputTokens: 40 } });
+  const r = await gemini({ contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/jpeg", data: b64 } }, { text: prompt }] }], generationConfig: { maxOutputTokens: 1000 } });
   const b = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`gemini_${r.status}`);
   return (b?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
+}
+
+
+// Réponse JSON de Gemini (texte + images/audio).
+async function geminiJSON(parts: unknown[], max = 2000): Promise<any> {
+  const r = await gemini({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0.1, responseMimeType: "application/json", maxOutputTokens: max } });
+  const b = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`gemini_${r.status} ${JSON.stringify(b).slice(0, 200)}`);
+  const t = (b?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
+  return JSON.parse(t.slice(t.search(/[[{]/), Math.max(t.lastIndexOf("}"), t.lastIndexOf("]")) + 1));
+}
+
+const CATS = ["phones", "electronics", "fashion", "home", "vehicles", "beauty", "food", "other"];
+const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+/** Recherche par photo : l'IA reconnaît le produit, présélectionne les articles proches,
+ *  puis compare visuellement la photo aux photos des articles publiés. Renvoie les ids, du plus ressemblant au moins. */
+async function imageSearch(userId: string, b64: string): Promise<string[]> {
+  const img = { inlineData: { mimeType: "image/jpeg", data: b64 } };
+  let cat = "", words: string[] = [];
+  try {
+    const g = await geminiJSON([img, { text: `Identifie le produit sur la photo. Réponds en JSON : {"category": une valeur parmi ${JSON.stringify(CATS)}, "keywords": 6 à 10 mots de recherche en français (type d'objet, synonymes, marque si visible, couleur, matière), au singulier}` }], 2000);
+    cat = CATS.includes(g?.category) ? g.category : "";
+    words = (Array.isArray(g?.keywords) ? g.keywords : []).map((w: unknown) => norm(String(w))).filter((w: string) => w.length > 2).slice(0, 12);
+  } catch (e) {
+    console.error("image_identify", String(e));
+  }
+  const { data: me } = await supa.from("profiles").select("country_code").eq("id", userId).maybeSingle();
+  const { data: rows } = await supa.from("listings").select("id, title, description, category, photos, seller_id").eq("status", "active").order("created_at", { ascending: false }).limit(400);
+  const sellers = [...new Set((rows ?? []).map((r) => r.seller_id))];
+  const { data: ok } = sellers.length ? await supa.from("profiles").select("id").in("id", sellers).eq("status", "active").eq("country_code", me?.country_code ?? "GN") : { data: [] };
+  const allowed = new Set((ok ?? []).map((p) => p.id));
+  const pool = (rows ?? []).filter((r) => allowed.has(r.seller_id) && r.photos?.length).map((r) => {
+    const text = norm(`${r.title} ${r.description ?? ""}`);
+    const score = (r.category === cat ? 3 : 0) + words.reduce((n, w) => n + (text.includes(w) ? 2 : 0), 0);
+    return { ...r, score };
+  });
+  pool.sort((a, b) => b.score - a.score);
+  const cands = pool.slice(0, 16);
+  if (!cands.length) return [];
+  // Comparaison visuelle avec les photos des articles.
+  try {
+    const pics = await Promise.all(cands.map(async (c) => {
+      const url = supa.storage.from("market").getPublicUrl(c.photos[0]).data.publicUrl;
+      const r = await fetch(url);
+      if (!r.ok) return null;
+      const buf = new Uint8Array(await r.arrayBuffer());
+      return buf.length < 4_000_000 ? { inlineData: { mimeType: r.headers.get("content-type") || "image/jpeg", data: encodeBase64(buf) } } : null;
+    }));
+    const idx: number[] = [];
+    const parts: unknown[] = [{ text: "Image 0 : la photo du client." }, img];
+    pics.forEach((p, i) => { if (p) { idx.push(i); parts.push({ text: `Article ${idx.length} :` }, p); } });
+    parts.push({ text: `Parmi les articles 1 à ${idx.length}, lesquels sont le même type de produit que la photo du client ou lui ressemblent ? Classe-les du plus ressemblant au moins ressemblant. Réponds en JSON : {"matches": [numéros des articles]}. Liste vide si aucun ne correspond.` });
+    const g = await geminiJSON(parts, 2000);
+    const m = (Array.isArray(g?.matches) ? g.matches : []).map(Number).filter((n: number) => n >= 1 && n <= idx.length);
+    const ids = [...new Set(m.map((n: number) => cands[idx[n - 1]].id))] as string[];
+    if (ids.length) return ids;
+  } catch (e) {
+    console.error("image_compare", String(e));
+  }
+  return cands.filter((c) => c.score > 0).map((c) => c.id);
 }
 
 Deno.serve(async (req) => {
@@ -107,7 +169,7 @@ Deno.serve(async (req) => {
   if (!user) return json(401, { error: "unauthorized" });
   if (!ANTHROPIC && !GEMINI) return json(503, { error: "no_ai" });
 
-  let input: { messages?: Turn[]; mode?: string; title?: string; category?: string; condition?: string; notes?: string; image?: string } = {};
+  let input: { messages?: Turn[]; mode?: string; title?: string; category?: string; condition?: string; notes?: string; image?: string; audio?: string; mime?: string } = {};
   try {
     input = (await req.json()) ?? {};
   } catch { /* corps invalide */ }
@@ -119,6 +181,33 @@ Deno.serve(async (req) => {
   if (hits >= 40) return json(429, { error: "rate_limited" });
   await supa.from("rate_limits").upsert({ user_id: user.id, bucket: "assistant", window_start: windowStart, hits: hits + 1 }, { onConflict: "user_id,bucket,window_start" });
 
+  if (input.mode === "image_search") {
+    const b64 = String(input.image ?? "");
+    if (b64.length < 100 || b64.length > 900_000 || !/^[A-Za-z0-9+/=]+$/.test(b64)) return json(400, { error: "bad_image" });
+    if (!GEMINI) return json(503, { error: "no_ai" });
+    try {
+      return json(200, { ids: await imageSearch(user.id, b64) });
+    } catch (e) {
+      console.error("image_search", String(e));
+      return json(502, { error: "ai_error" });
+    }
+  }
+  // Recherche vocale : transcrit le message vocal en texte de recherche.
+  if (input.mode === "transcribe") {
+    const b64 = String(input.audio ?? "");
+    if (b64.length < 100 || b64.length > 2_000_000 || !/^[A-Za-z0-9+/=]+$/.test(b64)) return json(400, { error: "bad_audio" });
+    if (!GEMINI) return json(503, { error: "no_ai" });
+    try {
+      const r = await gemini({ contents: [{ role: "user", parts: [{ inlineData: { mimeType: String(input.mime || "audio/mp4"), data: b64 } }, { text: "La personne dit ce qu'elle cherche à acheter. Écris uniquement sa recherche, en quelques mots, dans la langue parlée, sans phrase d'introduction ni ponctuation finale. Si on n'entend rien, réponds une chaîne vide." }] }], generationConfig: { temperature: 0, maxOutputTokens: 1000 } });
+      const b = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(`gemini_${r.status}`);
+      const text = (b?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").replace(/["«»*]/g, "").trim().slice(0, 80);
+      return json(200, { reply: text });
+    } catch (e) {
+      console.error("transcribe", String(e));
+      return json(502, { error: "ai_error" });
+    }
+  }
   if (input.mode === "image") {
     const b64 = String(input.image ?? "");
     if (b64.length < 100 || b64.length > 900_000 || !/^[A-Za-z0-9+/=]+$/.test(b64)) return json(400, { error: "bad_image" });

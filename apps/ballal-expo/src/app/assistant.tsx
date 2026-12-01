@@ -56,8 +56,7 @@ export default function Assistant() {
     {
       id: 'welcome',
       from: 'bot',
-      text: `${new Date().getHours() >= 18 ? 'Bonsoir' : 'Bonjour'}${first ? ` ${first}` : ''} ! Je suis le Chatbot Bitiki. Posez-moi toutes vos questions : l’application, vos achats et ventes, une description d’article à rédiger, ou autre chose. Que puis-je faire pour vous ?`,
-      chips: SUGGESTIONS,
+      text: `${new Date().getHours() >= 18 ? 'Bonsoir' : 'Bonjour'}${first ? ` ${first}` : ''}, que puis-je faire pour vous ?`,
     },
   ]);
   const list = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -187,26 +186,6 @@ export default function Assistant() {
                   <Pressy key={l.href} onPress={() => router.push(l.href as Href)} style={[styles.row, { backgroundColor: C.primarySoft, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 }]}>
                     <Text style={{ fontFamily: F.bold, color: C.primary, fontSize: 13 }}>{l.label}</Text>
                     <Ionicons name="arrow-forward" size={14} color={C.primary} style={{ marginLeft: 4 }} />
-                  </Pressy>
-                ))}
-              </View>
-            ) : null}
-            {m.id === 'welcome' && msgs.length === 1 ? (
-              <View style={{ width: '100%', gap: 8, marginTop: 4 }}>
-                <Text style={{ fontFamily: F.bold, color: C.muted, fontSize: 12.5, marginLeft: 4 }}>Questions fréquentes</Text>
-                {SUGGESTIONS.map((c) => (
-                  <Pressy key={c} onPress={() => ask(c)} style={[styles.row, { backgroundColor: '#fff', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1, borderColor: C.border }]}>
-                    <Ionicons name="help-circle-outline" size={19} color={C.primary} />
-                    <Text style={{ flex: 1, marginLeft: 10, fontFamily: F.semibold, color: C.text, fontSize: 14 }}>{c}</Text>
-                    <Ionicons name="chevron-forward" size={16} color={C.muted} />
-                  </Pressy>
-                ))}
-              </View>
-            ) : m.from === 'bot' && m.chips?.length ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {m.chips.map((c) => (
-                  <Pressy key={c} onPress={() => ask(c)} style={{ backgroundColor: '#fff', borderWidth: 1, borderColor: C.border, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 }}>
-                    <Text style={{ fontFamily: F.semibold, color: C.text, fontSize: 13 }}>{c}</Text>
                   </Pressy>
                 ))}
               </View>

@@ -71,6 +71,13 @@ export async function marketFeed(opts: { category?: string | null; query?: strin
   return ((data ?? []) as Record<string, any>[]).map(toListing);
 }
 
+/** Articles dans l'ordre donné (recherche par photo). */
+export async function marketByIds(ids: string[]) {
+  const { data, error } = await supabase.rpc('market_by_ids', { p_ids: ids.slice(0, 60) });
+  if (error) throw error;
+  return ((data ?? []) as Record<string, any>[]).map(toListing);
+}
+
 export async function getListing(id: string): Promise<Listing | null> {
   const [l] = await marketFeed({ id, limit: 1 });
   return l ?? null;
