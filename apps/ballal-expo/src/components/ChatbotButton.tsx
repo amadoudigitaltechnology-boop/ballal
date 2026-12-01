@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Animated, Text, View } from 'react-native';
+import { Animated, View } from 'react-native';
+import { Text } from '@/components/T';
 
 import { SupportAvatar } from '@/components/SupportAvatar';
 import { Pressy } from '@/components/ui';

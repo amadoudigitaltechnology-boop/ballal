@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Dimensions, ScrollView, Text, View } from 'react-native';
+import { Dimensions, ScrollView, View } from 'react-native';
+import { Text } from '@/components/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FadeIn, Pressy, styles } from '@/components/ui';

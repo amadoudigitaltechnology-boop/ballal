@@ -1,11 +1,12 @@
-import { setLang, t, useLang, type Lang } from '@/lib/i18n';
+import { isTranslating, LANGS, setLang, t, useLang } from '@/lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { dataSaver, setDataSaver } from '@/lib/images';
-import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Switch, Text as RNText, View } from 'react-native';
+import { Text } from '@/components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card, FadeIn, Logo, Pressy, ScreenHeader, styles } from '@/components/ui';
@@ -203,25 +204,26 @@ function DataSaverRow() {
   );
 }
 
-/** Langue de l'interface : français, anglais, portugais. */
+/** Langue de toute l'interface, avec drapeau. */
 function LangRow() {
   const lang = useLang();
-  const opts: { k: Lang; l: string }[] = [
-    { k: 'fr', l: 'Français' },
-    { k: 'en', l: 'English' },
-    { k: 'pt', l: 'Português' },
-  ];
   return (
     <FadeIn>
       <Card style={{ padding: 14, marginBottom: 12, gap: 10 }}>
         <View style={styles.row}>
           <Ionicons name="language-outline" size={19} color={C.primary} />
-          <Text style={{ marginLeft: 10, fontFamily: F.bold, fontSize: 14, color: C.text }}>{t('language')}</Text>
+          <Text style={{ flex: 1, marginLeft: 10, fontFamily: F.bold, fontSize: 14, color: C.text }}>{t('language')}</Text>
+          {isTranslating() ? <ActivityIndicator size="small" color={C.primary} /> : null}
         </View>
-        <View style={[styles.row, { gap: 8 }]}>
-          {opts.map((o) => (
-            <Pressy key={o.k} onPress={() => setLang(o.k)} style={{ flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 12, backgroundColor: lang === o.k ? C.primary : C.field }}>
-              <Text style={{ fontFamily: F.bold, fontSize: 13, color: lang === o.k ? '#fff' : C.text }}>{o.l}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {LANGS.map((o) => (
+            <Pressy
+              key={o.k}
+              onPress={() => setLang(o.k)}
+              style={{ width: '31%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 12, borderWidth: 1.5, borderColor: lang === o.k ? C.primary : C.border, backgroundColor: lang === o.k ? C.primary + '12' : '#fff' }}
+            >
+              <RNText style={{ fontSize: 18 }}>{o.flag}</RNText>
+              <RNText style={{ fontFamily: F.bold, fontSize: 12.5, color: lang === o.k ? C.primary : C.text }}>{o.label}</RNText>
             </Pressy>
           ))}
         </View>

@@ -1,7 +1,9 @@
+import { TextInput as RNTextInput } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
+import { Text, TextInput } from '@/components/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, FadeIn, styles } from '@/components/ui';
@@ -14,7 +16,7 @@ export default function Otp() {
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [cooldown, setCooldown] = useState(60);
-  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const input = useRef<ComponentRef<typeof RNTextInput>>(null);
 
   useEffect(() => {
     const t = setInterval(() => setCooldown((c) => (c > 0 ? c - 1 : 0)), 1000);

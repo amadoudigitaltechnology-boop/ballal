@@ -5,7 +5,8 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Dimensions, FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Animated, Dimensions, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Text } from '@/components/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChatbotButton } from '@/components/ChatbotButton';

@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Animated, Dimensions, FlatList, Text, View } from 'react-native';
+import { Animated, Dimensions, FlatList, View } from 'react-native';
+import { Text } from '@/components/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, FadeIn, Logo, PeopleStage, styles } from '@/components/ui';

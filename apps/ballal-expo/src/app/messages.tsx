@@ -3,7 +3,8 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '@/components/T';
 
 import { ProPhoto } from '@/components/ProTile';
 import { Empty, FadeIn, Pressy, ScreenHeader, styles } from '@/components/ui';

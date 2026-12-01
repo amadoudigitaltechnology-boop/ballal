@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Dimensions, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Dimensions, ScrollView, View } from 'react-native';
+import { Text } from '@/components/T';
 
 import { ListingCard } from '@/components/ListingCard';
 import { Button, FadeIn, ScreenHeader, styles } from '@/components/ui';

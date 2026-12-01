@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { Alert, Animated, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Animated, Modal, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '@/components/T';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
