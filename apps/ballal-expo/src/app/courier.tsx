@@ -6,9 +6,9 @@ import { router, useFocusEffect } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
-import { Text, TextInput } from '@/components/T';
+import { Text } from '@/components/T';
 
-import { Button, Card, FadeIn, ScreenHeader, styles } from '@/components/ui';
+import { Button, Card, FadeIn, Input, ScreenHeader, styles } from '@/components/ui';
 import { VerifyBanner } from '@/components/VerifyBanner';
 import { startPayment } from '@/lib/api';
 import { optimizePhoto } from '@/lib/images';
@@ -198,7 +198,6 @@ export default function CourierHome() {
     load();
   };
 
-  const field = { height: 46, borderRadius: 14, backgroundColor: C.field, paddingHorizontal: 12, fontFamily: F.bold, fontSize: 14, color: C.text } as const;
   const chip = (on: boolean) => ({ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: on ? C.primary : C.field });
 
   return (
@@ -210,9 +209,9 @@ export default function CourierHome() {
             <Card style={{ gap: 10 }}>
               <Text style={{ fontFamily: F.display, fontSize: 16, color: C.text }}>Devenir livreur</Text>
               <Text style={[styles.muted, { fontSize: 12.5 }]}>Les vendeurs vous proposent des courses avec leur prix. Vous acceptez celles qui vous conviennent.</Text>
-              <TextInput value={form.full_name} onChangeText={(t) => setForm({ ...form, full_name: t })} placeholder="Nom complet" placeholderTextColor="#94A3B8" style={field} />
-              <TextInput value={form.phone} onChangeText={(t) => setForm({ ...form, phone: t })} placeholder="Téléphone" placeholderTextColor="#94A3B8" keyboardType="phone-pad" style={field} />
-              <TextInput value={form.city} onChangeText={(t) => setForm({ ...form, city: t })} placeholder="Ville" placeholderTextColor="#94A3B8" style={field} />
+              <Input icon="person-outline" value={form.full_name} onChangeText={(t) => setForm({ ...form, full_name: t })} placeholder="Nom complet" />
+              <Input icon="call-outline" value={form.phone} onChangeText={(t) => setForm({ ...form, phone: t })} placeholder="Téléphone" keyboardType="phone-pad" />
+              <Input icon="location-outline" value={form.city} onChangeText={(t) => setForm({ ...form, city: t })} placeholder="Ville" />
               <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]}>
                 {VEHICLES.map((v) => (
                   <Pressable key={v.k} onPress={() => setForm({ ...form, vehicle: v.k })} style={chip(form.vehicle === v.k)}>

@@ -235,7 +235,7 @@ export default function Market() {
       ) : null}
 
       {/* Catégories : simples onglets texte */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} overScrollMode="never" style={{ flexGrow: 0, marginTop: 12 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} overScrollMode="never" style={{ flexGrow: 0, flexShrink: 0, marginTop: 14 }} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 2, gap: 8 }}>
         {[{ key: null, label: 'Tout' } as const, ...MARKET_CATEGORIES].map((c) => {
           const on = cat === c.key;
           return (

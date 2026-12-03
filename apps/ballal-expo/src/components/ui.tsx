@@ -58,7 +58,7 @@ export function Pressy({
   const outer: Record<string, unknown> = {};
   const inner: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(flat)) {
-    if (/^(position|top|left|right|bottom|zIndex|elevation|alignSelf|flex|flexGrow|flexShrink|flexBasis|margin.*)$/.test(k)) outer[k] = v;
+    if (/^(position|top|left|right|bottom|zIndex|elevation|alignSelf|flex|flexGrow|flexShrink|flexBasis|width|minWidth|maxWidth|margin.*)$/.test(k)) outer[k] = v;
     else inner[k] = v;
   }
   return (
