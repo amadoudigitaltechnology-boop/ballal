@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { CountUp, Tilt3D } from '@/components/Stats';
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -94,8 +95,8 @@ export default function Admin() {
             />
           }>
           <FadeIn style={{ flexDirection: 'row', gap: 10 }}>
-            <Big label="Revenus Bitiki" value={usd(d.income_gnf)} sub={`Ce mois : ${usd(d.income_month_gnf)}`} color={C.success} icon="wallet" />
-            <Big label="Ventes livrées" value={usd(d.sales_gnf)} sub={`${d.orders_delivered} commande(s)`} color={C.accent} icon="bag-check" />
+            <Big index={0} label="Revenus Bitiki" amount={d.income_gnf} sub={`Ce mois : ${usd(d.income_month_gnf)}`} color={C.success} icon="wallet" />
+            <Big index={1} label="Ventes livrées" amount={d.sales_gnf} sub={`${d.orders_delivered} commande(s)`} color={C.accent} icon="bag-check" />
           </FadeIn>
 
           <Group title="Utilisateurs">
@@ -220,16 +221,16 @@ export default function Admin() {
 const box = { backgroundColor: '#fff', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: C.border };
 const title = { fontFamily: F.display, fontSize: 14.5, color: C.text };
 
-function Big({ label, value, sub, color, icon }: { label: string; value: string; sub: string; color: string; icon: keyof typeof Ionicons.glyphMap }) {
+function Big({ label, amount, sub, color, icon, index }: { label: string; amount: number; sub: string; color: string; icon: keyof typeof Ionicons.glyphMap; index: number }) {
   return (
-    <View style={[box, { flex: 1 }]}>
+    <Tilt3D index={index} style={[box, { flex: 1 }]}>
       <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: `${color}18`, alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name={icon} size={17} color={color} />
       </View>
       <Text style={[styles.muted, { fontSize: 12, marginTop: 8 }]}>{label}</Text>
-      <Text numberOfLines={1} style={{ fontFamily: F.displayHeavy, fontSize: 19, color: C.text }}>{value}</Text>
+      <CountUp value={amount} format={usd} style={{ fontFamily: F.displayHeavy, fontSize: 19, color: C.text }} />
       <Text numberOfLines={1} style={{ fontFamily: F.semibold, fontSize: 11.5, color }}>{sub}</Text>
-    </View>
+    </Tilt3D>
   );
 }
 
@@ -245,7 +246,7 @@ function Group({ title: t, children }: { title: string; children: React.ReactNod
 function Stat({ n, l }: { n: number; l: string }) {
   return (
     <View style={{ width: '33.33%', paddingVertical: 8 }}>
-      <Text style={{ fontFamily: F.displayHeavy, fontSize: 18, color: C.text }}>{Number(n).toLocaleString('fr-FR')}</Text>
+      <CountUp value={Number(n)} style={{ fontFamily: F.displayHeavy, fontSize: 18, color: C.text }} />
       <Text numberOfLines={1} style={[styles.muted, { fontSize: 11.5 }]}>{l}</Text>
     </View>
   );

@@ -158,7 +158,7 @@ export default function OrderDetail() {
         </FadeIn>
 
         {isSeller && o.status === 'confirmed' ? <CourierOffers orderId={o.id} onDone={load} /> : null}
-        {o.status === 'shipping' || o.status === 'delivered' ? <CourierTrack orderId={o.id} buyerId={o.buyerId} sellerId={o.sellerId} live={o.status === 'shipping'} isSeller={isSeller} /> : null}
+        {o.status === 'shipping' || o.status === 'delivered' ? <CourierTrack orderId={o.id} address={o.address} buyerId={o.buyerId} sellerId={o.sellerId} live={o.status === 'shipping'} isSeller={isSeller} /> : null}
         {!isSeller && o.status === 'delivered' ? <ReviewBox orderId={o.id} sellerId={o.sellerId} /> : null}
         {isCourier ? <Button label="Ouvrir mon espace livreur" icon="bicycle" variant="accent" onPress={() => router.push('/courier')} /> : null}
         {next ? <Button label={next.label} icon="arrow-forward" variant="accent" loading={busy} onPress={() => go(next.status)} /> : null}
@@ -336,7 +336,7 @@ function CourierOffers({ orderId, onDone }: { orderId: string; onDone: () => voi
 }
 
 /** Livreur de la commande : nom, appel, messagerie et position en direct sur la carte. */
-function CourierTrack({ orderId, buyerId, sellerId, live, isSeller }: { orderId: string; buyerId: string; sellerId: string; live: boolean; isSeller: boolean }) {
+function CourierTrack({ orderId, address, buyerId, sellerId, live, isSeller }: { orderId: string; address: string; buyerId: string; sellerId: string; live: boolean; isSeller: boolean }) {
   const [c, setC] = useState<{ user_id: string; full_name: string; phone: string; vehicle: string; verified: boolean; lat: number | null; lng: number | null; location_at: string | null } | null>(null);
   const [delivered, setDelivered] = useState(false);
   const [fresh, setFresh] = useState(false);
@@ -373,7 +373,7 @@ function CourierTrack({ orderId, buyerId, sellerId, live, isSeller }: { orderId:
         </View>
       ) : null}
       {live && c.lat != null && c.lng != null && fresh ? (
-        <LiveMap lat={c.lat} lng={c.lng} />
+        <LiveMap lat={c.lat} lng={c.lng} dest={address} />
       ) : live ? (
         <Text style={[styles.muted, { fontSize: 12.5 }]}>La position du livreur apparaîtra ici dès qu’il sera en route.</Text>
       ) : null}

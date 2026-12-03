@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Crypto from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -9,6 +10,8 @@ import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/T';
 
 import { Button, Card, FadeIn, Input, ScreenHeader, styles } from '@/components/ui';
+import { LiveMap } from '@/components/LiveMap';
+import { StatCard, Tilt3D } from '@/components/Stats';
 import { VerifyBanner } from '@/components/VerifyBanner';
 import { startPayment } from '@/lib/api';
 import { optimizePhoto } from '@/lib/images';
@@ -91,19 +94,36 @@ export default function CourierHome() {
   const done = jobs.filter((j) => j.status === 'delivered');
   const earned = done.reduce((n, j) => n + (j.delivery_fee_gnf || 0), 0);
 
-  // Position GPS envoyée pendant une course en cours (toutes les 10 secondes environ).
+  // Position GPS : affichée sur la carte du livreur, et envoyée au serveur pendant une course
+  // (le client et le vendeur la voient alors en direct), toutes les 10 secondes environ.
+  const [pos, setPos] = useState<{ lat: number; lng: number } | null>(null);
+  const [msgs, setMsgs] = useState<{ conversation_id: string; other_name: string; last_message_preview: string | null; unread_count: number; last_message_at: string }[]>([]);
+  const onJob = current.length > 0;
+  const tracking = !!me && eligible;
   useEffect(() => {
-    if (!current.length) return;
+    if (!tracking) return;
     let sub: Location.LocationSubscription | null = null;
     (async () => {
       const perm = await Location.requestForegroundPermissionsAsync();
-      if (!perm.granted) return Alert.alert('Position', 'Activez la localisation pour que le client et le vendeur vous suivent sur la carte.');
+      if (!perm.granted) return Alert.alert('Position', 'Activez la localisation pour voir votre position et être suivi pendant les courses.');
       sub = await Location.watchPositionAsync({ accuracy: Location.Accuracy.Balanced, timeInterval: 10000, distanceInterval: 15 }, (p) => {
-        supabase.rpc('courier_location', { p_lat: p.coords.latitude, p_lng: p.coords.longitude }).then(() => undefined);
+        setPos({ lat: p.coords.latitude, lng: p.coords.longitude });
+        if (onJob) supabase.rpc('courier_location', { p_lat: p.coords.latitude, p_lng: p.coords.longitude }).then(() => undefined);
       });
     })();
     return () => sub?.remove();
-  }, [current.length]);
+  }, [tracking, onJob]);
+  // Messages reçus (clients et vendeurs), directement dans l'espace livreur.
+  useFocusEffect(
+    useCallback(() => {
+      if (!tracking) return;
+      const get = () => supabase.rpc('list_my_conversations', { p_limit: 5 }).then(({ data }) => setMsgs((data as typeof msgs) ?? []));
+      get();
+      const t = setInterval(get, 20000);
+      return () => clearInterval(t);
+    }, [tracking]),
+  );
+  const unread = msgs.reduce((n, m) => n + (m.unread_count || 0), 0);
 
   /** Envoie la photo de la pièce (gratuit) et crée la demande de vérification, payée plus tard. */
   const sendDoc = async (u: string, city: string | null): Promise<string> => {
@@ -271,71 +291,143 @@ export default function CourierHome() {
 
         {me && eligible ? (
           <>
-            <FadeIn index={0}>
-              <Card style={{ gap: 10 }}>
+            {/* Carte d'identité du livreur, disponibilité en un toucher */}
+            <Tilt3D index={0}>
+              <LinearGradient colors={me.active ? ['#0F9F59', '#0B6B3D'] : ['#475569', '#1E293B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 22, padding: 16, overflow: 'hidden' }}>
+                <View style={{ position: 'absolute', right: -30, top: -30, width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(255,255,255,0.12)' }} />
                 <View style={styles.row}>
-                  <Ionicons name={me.verified ? 'shield-checkmark' : 'bicycle'} size={22} color={me.verified ? C.success : C.primary} />
-                  <View style={{ flex: 1, marginLeft: 8 }}>
-                    <Text style={{ fontFamily: F.display, fontSize: 16, color: C.text }}>{me.full_name}</Text>
-                    <Text style={[styles.muted, { fontSize: 12 }]}>{me.city} · {VEHICLES.find((v) => v.k === me.vehicle)?.l}</Text>
+                  <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name="bicycle" size={26} color="#fff" />
                   </View>
-                  <Pressable onPress={toggle} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, backgroundColor: me.active ? '#DCFCE7' : C.field }}>
-                    <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: me.active ? C.success : C.muted }}>{me.active ? 'Disponible' : 'En pause'}</Text>
-                  </Pressable>
-                </View>
-                <View style={[styles.row, { gap: 10 }]}>
-                  <View style={{ flex: 1, backgroundColor: C.field, borderRadius: 12, padding: 10 }}>
-                    <Text style={[styles.muted, { fontSize: 11.5 }]}>Courses livrées</Text>
-                    <Text style={{ fontFamily: F.display, fontSize: 18, color: C.text }}>{done.length}</Text>
-                  </View>
-                  <View style={{ flex: 1, backgroundColor: C.field, borderRadius: 12, padding: 10 }}>
-                    <Text style={[styles.muted, { fontSize: 11.5 }]}>Gains</Text>
-                    <Text style={{ fontFamily: F.display, fontSize: 18, color: C.text }}>{gnf(earned)}</Text>
+                  <View style={{ flex: 1, marginLeft: 12 }}>
+                    <View style={styles.row}>
+                      <Text style={{ fontFamily: F.display, fontSize: 17, color: '#fff' }} numberOfLines={1}>{me.full_name}</Text>
+                      {me.verified ? <Ionicons name="shield-checkmark" size={16} color="#fff" style={{ marginLeft: 6 }} /> : null}
+                    </View>
+                    <Text style={{ fontFamily: F.semibold, fontSize: 12.5, color: 'rgba(255,255,255,0.85)' }}>{me.city} · {VEHICLES.find((v) => v.k === me.vehicle)?.l}{me.verified ? ' · Vérifié' : ' · Mois gratuit'}</Text>
                   </View>
                 </View>
-              </Card>
-            </FadeIn>
+                <Pressable onPress={toggle} style={[styles.row, { marginTop: 14, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 14, padding: 12 }]}>
+                  <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: me.active ? '#4ADE80' : '#CBD5E1' }} />
+                  <Text style={{ flex: 1, marginLeft: 10, fontFamily: F.bold, fontSize: 14, color: '#fff' }}>{me.active ? 'Disponible : je reçois des courses' : 'En pause : aucune course'}</Text>
+                  <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: '#fff', opacity: 0.9 }}>{me.active ? 'Mettre en pause' : 'Reprendre'}</Text>
+                </Pressable>
+              </LinearGradient>
+            </Tilt3D>
 
-            <Text style={{ fontFamily: F.display, fontSize: 16, color: C.text }}>Offres reçues</Text>
-            {offers.length ? (
-              offers.map((f) => (
-                <Card key={f.id} style={{ gap: 8 }}>
-                  <View style={styles.row}>
-                    <Ionicons name="location" size={18} color={C.accent} />
-                    <Text style={{ flex: 1, marginLeft: 6, fontFamily: F.bold, color: C.text }} numberOfLines={2}>{f.address ?? 'Adresse de livraison'}</Text>
-                  </View>
-                  <Text style={{ fontFamily: F.display, fontSize: 18, color: C.accent }}>{gnf(f.fee_gnf)}</Text>
-                  <View style={[styles.row, { gap: 8 }]}>
-                    <Button label="Refuser" icon="close" variant="outline" size="sm" onPress={() => respond(f.id, false)} style={{ flex: 1 }} />
-                    <Button label="Accepter" icon="checkmark" variant="accent" size="sm" onPress={() => respond(f.id, true)} style={{ flex: 1 }} />
-                  </View>
-                </Card>
-              ))
-            ) : (
-              <Text style={[styles.muted, { fontSize: 12.5 }]}>{me.active ? 'Aucune offre pour le moment. Vous serez notifié dès qu’un vendeur vous propose une course.' : 'Vous êtes en pause : passez en « Disponible » pour recevoir des courses.'}</Text>
-            )}
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <StatCard icon="checkmark-done" label="Livrées" value={done.length} tone="blue" index={1} />
+              <StatCard icon="cash-outline" label="Gains" value={earned} format={gnf} tone="green" index={2} />
+              <StatCard icon="flash-outline" label="Offres" value={offers.length} tone="orange" index={3} />
+            </View>
+
+            {/* Carte : ma position, et l'adresse du client pendant une course */}
+            <Tilt3D index={4} style={{ backgroundColor: '#fff', borderRadius: 20, padding: 10, borderWidth: 1, borderColor: C.border, gap: 8 }}>
+              <View style={[styles.row, { paddingHorizontal: 4 }]}>
+                <Ionicons name="navigate" size={18} color={C.primary} />
+                <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.display, fontSize: 15, color: C.text }}>{onJob ? 'Vers le client' : 'Ma position'}</Text>
+                {onJob ? <Text style={{ fontFamily: F.bold, fontSize: 12, color: C.success }}>Suivi en direct</Text> : null}
+              </View>
+              {pos || onJob ? (
+                <LiveMap lat={pos?.lat} lng={pos?.lng} dest={current[0]?.delivery_address} height={230} />
+              ) : (
+                <Text style={[styles.muted, { fontSize: 12.5, padding: 6 }]}>Activez la localisation pour voir votre position.</Text>
+              )}
+              {onJob ? (
+                <Button label="Itinéraire dans Google Maps" icon="navigate" size="sm" variant="outline" onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(current[0].delivery_address)}`)} />
+              ) : null}
+            </Tilt3D>
 
             {current.length ? <Text style={{ fontFamily: F.display, fontSize: 16, color: C.text }}>Course en cours</Text> : null}
-            {current.map((j) => (
-              <Card key={j.id} style={{ gap: 8, borderWidth: 1.5, borderColor: C.primary }}>
-                <Text style={{ fontFamily: F.bold, color: C.text }}>{j.delivery_address}</Text>
-                <Text style={[styles.muted, { fontSize: 12.5 }]}>Course : {gnf(j.delivery_fee_gnf)} · Votre position est partagée avec le client et le vendeur.</Text>
-                <View style={[styles.row, { gap: 8 }]}>
-                  <Button label="Itinéraire" icon="navigate" variant="outline" size="sm" onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(j.delivery_address)}`)} style={{ flex: 1 }} />
-                  <Button label="Appeler" icon="call" variant="outline" size="sm" onPress={() => Linking.openURL(`tel:${j.delivery_phone}`)} style={{ flex: 1 }} />
-                </View>
-                <View style={[styles.row, { gap: 8 }]}>
-                  <Button label="Client" icon="chatbubble-ellipses" variant="outline" size="sm" onPress={() => openOrderChat(j.id, j.buyer_id)} style={{ flex: 1 }} />
-                  <Button label="Vendeur" icon="storefront" variant="outline" size="sm" onPress={() => openOrderChat(j.id, j.seller_id)} style={{ flex: 1 }} />
-                </View>
-                {j.courier_delivered_at ? (
-                  <Text style={{ fontFamily: F.bold, color: C.success, fontSize: 13 }}>Livraison signalée. En attente de la confirmation du vendeur.</Text>
-                ) : (
-                  <Button label="J’ai livré la commande" icon="checkmark-done" variant="accent" onPress={() => delivered(j.id)} />
-                )}
-                <Button label="Voir la commande" icon="receipt" size="sm" variant="outline" onPress={() => router.push(`/order/${j.id}`)} />
-              </Card>
+            {current.map((j, i) => (
+              <Tilt3D key={j.id} index={5 + i}>
+                <Card style={{ gap: 10, borderWidth: 1.5, borderColor: C.primary }}>
+                  <View style={styles.row}>
+                    <Ionicons name="location" size={20} color={C.accent} />
+                    <Text style={{ flex: 1, marginLeft: 6, fontFamily: F.bold, color: C.text }}>{j.delivery_address}</Text>
+                    <Text style={{ fontFamily: F.display, fontSize: 15, color: C.accent }}>{gnf(j.delivery_fee_gnf)}</Text>
+                  </View>
+                  <View style={[styles.row, { gap: 8 }]}>
+                    <Button label="Appeler" icon="call" variant="outline" size="sm" onPress={() => Linking.openURL(`tel:${j.delivery_phone}`)} style={{ flex: 1 }} />
+                    <Button label="Client" icon="chatbubble-ellipses" variant="outline" size="sm" onPress={() => openOrderChat(j.id, j.buyer_id)} style={{ flex: 1 }} />
+                    <Button label="Vendeur" icon="storefront" variant="outline" size="sm" onPress={() => openOrderChat(j.id, j.seller_id)} style={{ flex: 1 }} />
+                  </View>
+                  {j.courier_delivered_at ? (
+                    <View style={{ backgroundColor: '#DCFCE7', borderRadius: 12, padding: 10 }}>
+                      <Text style={{ fontFamily: F.bold, color: C.success, fontSize: 13 }}>Livraison signalée. En attente de la confirmation du vendeur.</Text>
+                    </View>
+                  ) : (
+                    <Button label="J’ai livré la commande" icon="checkmark-done" variant="accent" onPress={() => delivered(j.id)} />
+                  )}
+                </Card>
+              </Tilt3D>
             ))}
+
+            <View style={styles.row}>
+              <Text style={{ flex: 1, fontFamily: F.display, fontSize: 16, color: C.text }}>Offres reçues</Text>
+              {offers.length ? <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.accent }}>{offers.length} en attente</Text> : null}
+            </View>
+            {offers.length ? (
+              offers.map((f, i) => (
+                <Tilt3D key={f.id} index={6 + i}>
+                  <Card style={{ gap: 10 }}>
+                    <View style={styles.row}>
+                      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: '#FFF1E6', alignItems: 'center', justifyContent: 'center' }}>
+                        <Ionicons name="cube" size={20} color={C.accent} />
+                      </View>
+                      <View style={{ flex: 1, marginLeft: 10 }}>
+                        <Text style={{ fontFamily: F.bold, color: C.text }} numberOfLines={2}>{f.address ?? 'Adresse de livraison'}</Text>
+                        <Text style={[styles.muted, { fontSize: 12 }]}>Le premier livreur qui accepte prend la course</Text>
+                      </View>
+                    </View>
+                    <View style={styles.row}>
+                      <Text style={{ flex: 1, fontFamily: F.displayHeavy, fontSize: 22, color: C.accent }}>{gnf(f.fee_gnf)}</Text>
+                    </View>
+                    <View style={[styles.row, { gap: 8 }]}>
+                      <Button label="Refuser" icon="close" variant="outline" size="sm" onPress={() => respond(f.id, false)} style={{ flex: 1 }} />
+                      <Button label="Accepter" icon="checkmark" variant="accent" size="sm" onPress={() => respond(f.id, true)} style={{ flex: 1.4 }} />
+                    </View>
+                  </Card>
+                </Tilt3D>
+              ))
+            ) : (
+              <View style={{ alignItems: 'center', backgroundColor: '#fff', borderRadius: 18, padding: 18, borderWidth: 1, borderColor: C.border }}>
+                <Ionicons name="notifications-outline" size={26} color={C.muted} />
+                <Text style={[styles.muted, { fontSize: 12.5, textAlign: 'center', marginTop: 6 }]}>
+                  {me.active ? 'Aucune offre pour le moment. Vous serez notifié dès qu’un vendeur vous propose une course.' : 'Vous êtes en pause : touchez « Reprendre » pour recevoir des courses.'}
+                </Text>
+              </View>
+            )}
+
+            {/* Messages */}
+            <View style={styles.row}>
+              <Text style={{ flex: 1, fontFamily: F.display, fontSize: 16, color: C.text }}>Messages{unread ? ` (${unread})` : ''}</Text>
+              <Pressable onPress={() => router.push('/messages')} hitSlop={8}>
+                <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.primary }}>Tout voir</Text>
+              </Pressable>
+            </View>
+            {msgs.length ? (
+              <View style={{ backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: C.border, overflow: 'hidden' }}>
+                {msgs.map((m, i) => (
+                  <Pressable key={m.conversation_id} onPress={() => router.push(`/chat/${m.conversation_id}`)} style={[styles.row, { padding: 12, borderTopWidth: i ? 1 : 0, borderTopColor: C.border }]}>
+                    <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ fontFamily: F.bold, color: C.primary }}>{(m.other_name || '?').slice(0, 1).toUpperCase()}</Text>
+                    </View>
+                    <View style={{ flex: 1, marginLeft: 10 }}>
+                      <Text style={{ fontFamily: m.unread_count ? F.bold : F.semibold, color: C.text, fontSize: 14 }} numberOfLines={1}>{m.other_name}</Text>
+                      <Text style={[styles.muted, { fontSize: 12.5 }]} numberOfLines={1}>{m.last_message_preview ?? 'Message vocal ou photo'}</Text>
+                    </View>
+                    {m.unread_count ? (
+                      <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
+                        <Text style={{ fontFamily: F.bold, fontSize: 11.5, color: '#fff' }}>{m.unread_count}</Text>
+                      </View>
+                    ) : null}
+                  </Pressable>
+                ))}
+              </View>
+            ) : (
+              <Text style={[styles.muted, { fontSize: 12.5 }]}>Vos échanges avec les clients et les vendeurs apparaîtront ici.</Text>
+            )}
 
             {done.length ? <Text style={{ fontFamily: F.display, fontSize: 16, color: C.text }}>Historique</Text> : null}
             {done.slice(0, 20).map((j) => (

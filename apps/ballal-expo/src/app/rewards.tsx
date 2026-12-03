@@ -5,6 +5,7 @@ import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/T';
 
 import { Button, Card, FadeIn, ScreenHeader, styles } from '@/components/ui';
+import { CountUp } from '@/components/Stats';
 import { gnf } from '@/lib/market';
 import { useSession } from '@/lib/session';
 import { friendlyError, supabase } from '@/lib/supabase';
@@ -79,7 +80,7 @@ export default function Rewards() {
           <Card style={{ gap: 10 }}>
             <View style={styles.row}>
               <Ionicons name="star" size={22} color={C.accent} />
-              <Text style={{ marginLeft: 8, fontFamily: F.display, fontSize: 26, color: C.text }}>{points}</Text>
+              <CountUp value={points} style={{ marginLeft: 8, fontFamily: F.display, fontSize: 26, color: C.text }} />
               <Text style={[styles.muted, { marginLeft: 6 }]}>points</Text>
             </View>
             <Text style={[styles.muted, { fontSize: 12.5 }]}>1 point par dollar dépensé sur une commande livrée. 50 points = 1 jour de boost pour vos annonces.</Text>

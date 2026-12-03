@@ -7,6 +7,7 @@ import { Text } from '@/components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, FadeIn, Pressy, styles } from '@/components/ui';
+import { CountUp, StatCard, Tilt3D } from '@/components/Stats';
 import { VerifyBanner } from '@/components/VerifyBanner';
 import { gnf } from '@/lib/market';
 import { useSession } from '@/lib/session';
@@ -70,25 +71,18 @@ export default function Seller() {
 
       <VerifyBanner only="seller" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 40 }}>
-        <FadeIn style={{ flexDirection: 'row', gap: 10 }}>
-          {[
-            { n: stats.products, l: 'Produits' },
-            { n: stats.orders, l: 'Commandes' },
-            { n: stats.views, l: 'Vues' },
-          ].map((s) => (
-            <View key={s.l} style={{ flex: 1, backgroundColor: '#fff', borderRadius: 18, paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderColor: C.border }}>
-              <Text style={{ fontFamily: F.displayHeavy, fontSize: 22, color: C.text }}>{s.n >= 1000 ? `${(s.n / 1000).toFixed(1)}k` : s.n}</Text>
-              <Text style={[styles.muted, { fontSize: 12 }]}>{s.l}</Text>
-            </View>
-          ))}
-        </FadeIn>
-        <FadeIn index={1}>
-          <View style={[styles.row, { backgroundColor: '#ECFDF3', borderRadius: 18, padding: 14 }]}>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <StatCard icon="cube-outline" label="Produits" value={stats.products} tone="blue" index={0} />
+          <StatCard icon="receipt-outline" label="Commandes" value={stats.orders} tone="orange" index={1} />
+          <StatCard icon="eye-outline" label="Vues" value={stats.views} tone="violet" index={2} />
+        </View>
+        <Tilt3D index={3}>
+          <View style={[styles.row, { backgroundColor: '#ECFDF3', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: '#BBF7D0' }]}>
             <Ionicons name="wallet-outline" size={22} color={C.success} />
             <Text style={{ flex: 1, marginLeft: 10, fontFamily: F.bold, color: C.text }}>Ventes livrées</Text>
-            <Text style={{ fontFamily: F.displayHeavy, fontSize: 16, color: C.success }}>{gnf(stats.revenue)}</Text>
+            <CountUp value={stats.revenue} format={gnf} style={{ fontFamily: F.displayHeavy, fontSize: 16, color: C.success }} />
           </View>
-        </FadeIn>
+        </Tilt3D>
         <Button label="Ajouter un produit" icon="add-circle" variant="accent" onPress={() => router.push('/market/new')} />
         <FadeIn index={2} style={{ backgroundColor: '#fff', borderRadius: 20, borderWidth: 1, borderColor: C.border, overflow: 'hidden' }}>
           {rows.map((r, i) => (
