@@ -1,4 +1,4 @@
-# Fabrique l'APK de la nouvelle application BALLAL (Expo) à chaque modification,
+# Fabrique l'APK de la nouvelle application Bitiki (Expo) à chaque modification,
 # sans compte EAS : génération Android (expo prebuild) puis compilation Gradle.
 # La configuration publique vient des secrets GitHub SUPABASE_URL et SUPABASE_ANON_KEY.
 name: APK Expo (nouvelle version)
@@ -66,8 +66,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk "BALLAL-nouvelle-version-${{ github.run_number }}.apk"
-          gh release create "expo-build-${{ github.run_number }}" "BALLAL-nouvelle-version-${{ github.run_number }}.apk" \
-            --title "BALLAL nouvelle version (Expo) ${{ github.run_number }}" \
+          cp android/app/build/outputs/apk/release/app-release.apk "Bitiki-${{ github.run_number }}.apk"
+          gh release create "expo-build-${{ github.run_number }}" "Bitiki-${{ github.run_number }}.apk" \
+            --title "Bitiki nouvelle version (Expo) ${{ github.run_number }}" \
             --notes "APK de l'application Expo : nouvel accueil, messagerie premium, Marketplace, blindage de sécurité." \
             --prerelease
