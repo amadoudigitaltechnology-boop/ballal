@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { releaseAudioFocus, stopAudio, takeAudioFocus } from '@/lib/audioFocus';
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
@@ -158,6 +159,7 @@ export default function Chat() {
       if (!perm.granted) return Alert.alert('Micro', 'Autorisez le micro pour envoyer un message vocal.');
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
+      stopAudio();
       recorder.record();
       tap();
       setRecording(true);
@@ -501,6 +503,7 @@ function AudioBubble({ path, localUri, durationMs, mine }: { path: string | null
   }, [path]);
   const player = useAudioPlayer(url ? { uri: url } : null);
   const st = useAudioPlayerStatus(player);
+  useEffect(() => () => releaseAudioFocus(player), [player]);
   const total = st.duration > 0 ? st.duration * 1000 : (durationMs ?? 0);
   const progress = total > 0 ? Math.min(1, (st.currentTime * 1000) / total) : 0;
   const toggle = () => {
@@ -509,6 +512,7 @@ function AudioBubble({ path, localUri, durationMs, mine }: { path: string | null
     else {
       if (st.didJustFinish || progress >= 0.99) player.seekTo(0);
       setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => undefined);
+      takeAudioFocus(player);
       player.play();
     }
   };

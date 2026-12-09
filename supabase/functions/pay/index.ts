@@ -102,7 +102,7 @@ Deno.serve(async (req) => {
     const { data: fee } = await supa.from("app_settings").select("value").eq("key", "verification_fee_gnf").maybeSingle();
     amount = Number(fee?.value);
     if (!Number.isFinite(amount) || amount <= 0) return json(503, { error: "fee_not_configured" });
-    description = "Vérification du compte Ballal";
+    description = "Vérification du compte Bitiki";
     row = { user_id: user.id, purpose: "verification", verification_id: verificationId, amount_gnf: amount };
   }
 

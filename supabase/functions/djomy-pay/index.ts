@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
     const plan = (Array.isArray(plans?.value) ? plans!.value : []).find((p: { days: number }) => p.days === Number(input.days));
     if (!plan || !(Number(plan.price_gnf) > 0)) return json(400, { error: "bad_plan" });
     amount = Number(plan.price_gnf);
-    description = `Sponsorisation Ballal ${plan.days} jours`;
+    description = `Sponsorisation Bitiki ${plan.days} jours`;
     row = { user_id: user.id, purpose: "boost", boost_days: plan.days, amount_gnf: amount };
   } else {
     const verificationId = input.verification_id;
@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
     const { data: fee } = await supa.from("app_settings").select("value").eq("key", "verification_fee_gnf").maybeSingle();
     amount = Number(fee?.value);
     if (!Number.isFinite(amount) || amount <= 0) return json(503, { error: "fee_not_configured" });
-    description = "Vérification du compte Ballal";
+    description = "Vérification du compte Bitiki";
     row = { user_id: user.id, purpose: "verification", verification_id: verificationId, amount_gnf: amount };
   }
 

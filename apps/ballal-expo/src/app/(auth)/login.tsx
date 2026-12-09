@@ -6,11 +6,13 @@ import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Alert, KeyboardAvoidingView, Modal, Pressable, Text as RNText, ScrollView, View } from 'react-native';
 import { Text } from '@/components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, FadeIn, Input, Logo, Pressy, Rise, styles } from '@/components/ui';
+import { localDigits, PHONE_COUNTRIES, type PhoneCountry, passwordScore, phoneValid } from '@/lib/phones';
 import { friendlyError, strongPassword, supabase } from '@/lib/supabase';
 import { C, F, people } from '@/lib/theme';
 
@@ -21,7 +23,10 @@ export default function Login() {
   const insets = useSafeAreaInsets();
   const [signup, setSignup] = useState(false);
   const [useMail, setUseMail] = useState(false);
-  const [dial, setDial] = useState('+224');
+  const [country, setCountry] = useState<PhoneCountry>(PHONE_COUNTRIES[0]);
+  const [picker, setPicker] = useState(false);
+  const [confirm, setConfirm] = useState('');
+  const dial = '+' + country.dial;
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -31,25 +36,34 @@ export default function Login() {
   useEffect(() => {
     AsyncStorage.getItem('last_email').then((e) => e && setEmail(e));
     AsyncStorage.getItem('last_phone').then((p) => {
-      if (!p) return;
+      if (!p) {
+        // Pays deviné depuis le téléphone (ex. fr-SN → Sénégal), Guinée par défaut.
+        const region = (Intl.DateTimeFormat().resolvedOptions().locale ?? '').split('-')[1]?.toUpperCase();
+        const guess = PHONE_COUNTRIES.find((x) => x.code === region);
+        if (guess) setCountry(guess);
+        return;
+      }
       const [d, n] = p.split('|');
-      if (d) setDial(d);
+      const c = PHONE_COUNTRIES.find((x) => x.code === d || '+' + x.dial === d);
+      if (c) setCountry(c);
       if (n) setPhone(n);
     });
   }, []);
 
   /** Numéro complet (indicatif + numéro, sans le 0 du début) → identifiant de connexion interne. */
-  const phoneDigits = () => (dial.replace(/\D/g, '') + phone.replace(/\D/g, '').replace(/^0+/, '')).slice(0, 15);
+  const phoneDigits = () => (country.dial + localDigits(country, phone)).slice(0, 15);
 
   /** Compte au numéro de téléphone : création sans e-mail ni code, puis connexion directe. */
   const submitPhone = async () => {
     const digits = phoneDigits();
-    if (phone.replace(/\D/g, '').length < 6 || digits.length < 9) return Alert.alert('Numéro invalide', 'Entrez votre numéro de téléphone complet.');
+    if (!phoneValid(country, phone) || digits.length < 9)
+      return Alert.alert('Numéro invalide', `Pour ${country.name}, le numéro a ${country.len.join(' ou ')} chiffres. Exemple : ${country.example}`);
     if (password.length < 8 || (signup && !strongPassword(password)))
       return Alert.alert('Mot de passe', '8 caractères minimum, avec au moins une lettre et un chiffre.');
+    if (signup && confirm !== password) return Alert.alert('Mot de passe', 'Les deux mots de passe ne sont pas identiques.');
     setLoading(true);
     try {
-      await AsyncStorage.setItem('last_phone', `${dial}|${phone}`);
+      await AsyncStorage.setItem('last_phone', `${country.code}|${phone}`);
       const login = `${digits}@tel.bitiki.app`;
       if (signup) {
         const { data, error } = await supabase.functions.invoke('signup-phone', { body: { phone: digits, password } });
@@ -197,11 +211,13 @@ export default function Login() {
           <View style={{ gap: 10 }}>
             {!useMail ? (
               <View style={[styles.row, { gap: 8 }]}>
-                <View style={{ width: 86 }}>
-                  <Input icon="globe-outline" placeholder="+224" value={dial} onChangeText={(v) => setDial('+' + v.replace(/\D/g, '').slice(0, 4))} keyboardType="phone-pad" />
-                </View>
+                <Pressable onPress={() => setPicker(true)} style={{ height: 52, borderRadius: 16, borderWidth: 1, borderColor: C.border, backgroundColor: C.field, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <RNText style={{ fontSize: 20 }}>{country.flag}</RNText>
+                  <Text style={{ fontFamily: F.bold, fontSize: 14.5, color: C.text }}>{dial}</Text>
+                  <Ionicons name="chevron-down" size={14} color={C.muted} />
+                </Pressable>
                 <View style={{ flex: 1 }}>
-                  <Input icon="call-outline" placeholder="Numéro de téléphone" value={phone} onChangeText={(v) => setPhone(v.replace(/[^\d ]/g, '').slice(0, 16))} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+                  <Input icon="call-outline" placeholder={country.example} value={phone} onChangeText={(v) => setPhone(v.replace(/[^\d ]/g, '').slice(0, 16))} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
                 </View>
               </View>
             ) : null}
@@ -224,6 +240,26 @@ export default function Login() {
               autoComplete={signup ? 'new-password' : 'current-password'}
               textContentType={signup ? 'newPassword' : 'password'}
             />
+            {signup ? (
+              <>
+                {/* Force du mot de passe */}
+                <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 4 }}>
+                  {[0, 1, 2].map((i) => (
+                    <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: passwordScore(password) > i ? ['#EF4444', '#F59E0B', '#16A34A'][passwordScore(password) - 1] : C.border }} />
+                  ))}
+                </View>
+                <Input
+                  icon="shield-checkmark-outline"
+                  placeholder="Confirmez le mot de passe"
+                  value={confirm}
+                  onChangeText={setConfirm}
+                  secure
+                  autoComplete="new-password"
+                  textContentType="newPassword"
+                />
+                {confirm.length > 0 && confirm !== password ? <Text style={{ fontFamily: F.semibold, fontSize: 12, color: '#DC2626', marginLeft: 4 }}>Les mots de passe ne sont pas identiques.</Text> : null}
+              </>
+            ) : null}
           </View>
 
           {!signup && useMail ? (
@@ -231,7 +267,9 @@ export default function Login() {
               <Text style={{ color: C.primary, fontFamily: F.bold }}>Mot de passe oublié ?</Text>
             </Pressable>
           ) : (
-            <Text style={[styles.muted, { fontSize: 12, marginTop: 6, marginBottom: 10 }]}>{signup ? 'Mot de passe : au moins une lettre et un chiffre.' : ' '}</Text>
+            <Text style={[styles.muted, { fontSize: 12, marginTop: 6, marginBottom: 10 }]}>
+              {signup ? (useMail ? 'Mot de passe : au moins une lettre et un chiffre.' : `Pas de code ni d’e-mail : votre numéro ${dial} devient votre identifiant.`) : ' '}
+            </Text>
           )}
 
           <Button label={signup ? 'Créer mon compte' : 'Se connecter'} icon="arrow-forward" onPress={submit} loading={loading} />
@@ -259,6 +297,30 @@ export default function Login() {
           </Text>
         </FadeIn>
       </ScrollView>
+
+      {/* Choix du pays (indicatif) */}
+      <Modal visible={picker} transparent animationType="slide" onRequestClose={() => setPicker(false)}>
+        <Pressable onPress={() => setPicker(false)} style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.45)' }} />
+        <View style={{ maxHeight: '70%', backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingBottom: insets.bottom + 8 }}>
+          <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: C.border, marginBottom: 8 }} />
+          <Text style={{ fontFamily: F.display, fontSize: 17, color: C.text, paddingHorizontal: 20, marginBottom: 6 }}>Votre pays</Text>
+          <ScrollView>
+            {PHONE_COUNTRIES.map((c) => (
+              <Pressable
+                key={c.code}
+                onPress={() => {
+                  setCountry(c);
+                  setPicker(false);
+                }}
+                style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, backgroundColor: c.code === country.code ? C.primarySoft : '#fff' }}>
+                <RNText style={{ fontSize: 22 }}>{c.flag}</RNText>
+                <Text style={{ flex: 1, marginLeft: 12, fontFamily: F.semibold, fontSize: 15, color: C.text }}>{c.name}</Text>
+                <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.muted }}>+{c.dial}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
