@@ -506,6 +506,10 @@ function AudioBubble({ path, localUri, durationMs, mine }: { path: string | null
   const player = useAudioPlayer(url ? { uri: url } : null);
   const st = useAudioPlayerStatus(player);
   useEffect(() => () => releaseAudioFocus(player), [player]);
+  // Sécurité : si ce vocal se met à jouer (même sans passer par le bouton), il coupe tous les autres.
+  useEffect(() => {
+    if (st.playing) takeAudioFocus(player);
+  }, [st.playing, player]);
   const total = st.duration > 0 ? st.duration * 1000 : (durationMs ?? 0);
   const progress = total > 0 ? Math.min(1, (st.currentTime * 1000) / total) : 0;
   const toggle = () => {
