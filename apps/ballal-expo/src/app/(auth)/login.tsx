@@ -213,7 +213,9 @@ export default function Login() {
             {!useMail ? (
               <View style={[styles.row, { gap: 8 }]}>
                 <Pressable onPress={() => setPicker(true)} style={{ height: 52, borderRadius: 16, borderWidth: 1, borderColor: C.border, backgroundColor: C.field, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <RNText style={{ fontSize: 20 }}>{country.flag}</RNText>
+                  <View style={{ paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, backgroundColor: C.text }}>
+                    <RNText style={{ fontFamily: F.bold, fontSize: 11, color: '#fff' }}>{country.code}</RNText>
+                  </View>
                   <Text style={{ fontFamily: F.bold, fontSize: 14.5, color: C.text }}>{dial}</Text>
                   <Ionicons name="chevron-down" size={14} color={C.muted} />
                 </Pressable>
@@ -322,7 +324,9 @@ export default function Login() {
                   setCountryQ('');
                 }}
                 style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, backgroundColor: c.code === country.code ? C.primarySoft : '#fff' }}>
-                <RNText style={{ fontSize: 22 }}>{c.flag}</RNText>
+                <View style={{ width: 34, paddingVertical: 3, borderRadius: 6, backgroundColor: C.field, alignItems: 'center' }}>
+                  <RNText style={{ fontFamily: F.bold, fontSize: 11, color: C.text }}>{c.code}</RNText>
+                </View>
                 <RNText style={{ flex: 1, marginLeft: 12, fontFamily: F.semibold, fontSize: 15, color: C.text }}>{c.name}</RNText>
                 <RNText style={{ fontFamily: F.bold, fontSize: 14, color: C.muted }}>+{c.dial}</RNText>
               </Pressable>

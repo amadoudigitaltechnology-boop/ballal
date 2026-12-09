@@ -4,12 +4,12 @@ import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, Text as RNText, ScrollView, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Animated, Easing, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, Text as RNText, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/T';
 
-import { Button, FadeIn, Input, styles } from '@/components/ui';
+import { Button, Input, styles } from '@/components/ui';
 import { optimizePhoto } from '@/lib/images';
 import { localDigits, PHONE_COUNTRIES, type PhoneCountry, passwordScore, phoneValid, searchCountries } from '@/lib/phones';
 import { useSession } from '@/lib/session';
@@ -17,11 +17,66 @@ import { friendlyError, strongPassword, supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
 
 type Role = 'client' | 'seller' | 'courier';
-const ROLES: { k: Role; label: string; sub: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { k: 'client', label: 'Client', sub: 'J’achète', icon: 'bag-handle-outline' },
-  { k: 'seller', label: 'Vendeur', sub: 'Je vends', icon: 'storefront-outline' },
-  { k: 'courier', label: 'Livreur', sub: 'Je livre', icon: 'bicycle-outline' },
+const ROLES: { k: Role; label: string; sub: string; icon: keyof typeof Ionicons.glyphMap; tint: string }[] = [
+  { k: 'client', label: 'Client', sub: 'J’achète sur Bitiki. Inscription en 3 étapes.', icon: 'bag-handle-outline', tint: '#1A56DB' },
+  { k: 'seller', label: 'Vendeur professionnel', sub: 'Je vends mes produits avec ma boutique.', icon: 'storefront-outline', tint: '#E8590C' },
+  { k: 'courier', label: 'Livreur', sub: 'Je livre les commandes avec mon véhicule.', icon: 'bicycle-outline', tint: '#0F9F59' },
 ];
+type StepKey = 'role' | 'identity' | 'shop' | 'contact' | 'address' | 'logo' | 'vehicle' | 'id' | 'password';
+const FLOWS: Record<Role, StepKey[]> = {
+  client: ['role', 'identity', 'contact', 'password'],
+  seller: ['role', 'identity', 'shop', 'contact', 'address', 'logo', 'password'],
+  courier: ['role', 'identity', 'contact', 'address', 'vehicle', 'id', 'password'],
+};
+const TITLES: Record<StepKey, [string, string]> = {
+  role: ['Créer un compte', 'Quel est votre profil ?'],
+  identity: ['Qui êtes-vous ?', 'Votre nom et votre date de naissance.'],
+  shop: ['Votre boutique', 'Présentez votre activité.'],
+  contact: ['Vos coordonnées', 'Votre numéro devient votre identifiant.'],
+  address: ['Votre adresse', 'Où vous trouver.'],
+  logo: ['Image de la boutique', 'Votre logo ou une photo de votre boutique.'],
+  vehicle: ['Votre véhicule', 'Type et immatriculation.'],
+  id: ['Pièce d’identité', 'Obligatoire pour livrer sur Bitiki.'],
+  password: ['Mot de passe', 'Pour sécuriser votre compte.'],
+};
+
+/** Date JJ/MM/AAAA tapée → AAAA-MM-JJ (ou chaîne vide si invalide). */
+function isoBirth(t: string): string {
+  const m = t.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!m) return '';
+  const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  if (d.getDate() !== Number(m[1]) || d.getMonth() !== Number(m[2]) - 1) return '';
+  return `${m[3]}-${m[2]}-${m[1]}`;
+}
+function ageOf(iso: string): number {
+  const b = new Date(iso);
+  const n = new Date();
+  return n.getFullYear() - b.getFullYear() - (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate()) ? 1 : 0);
+}
+/** Saisie guidée de la date : les barres se placent toutes seules. */
+const maskBirth = (v: string) => {
+  const d = v.replace(/\D/g, '').slice(0, 8);
+  return d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+};
+
+/** Transition propre à chaque étape : glissement, montée avec zoom, ou bascule 3D. */
+function StepAnim({ k, back, children }: { k: string; back: boolean; children: React.ReactNode }) {
+  const [v] = useState(() => new Animated.Value(0));
+  const variant = k.length % 3;
+  useEffect(() => {
+    v.setValue(0);
+    Animated.timing(v, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [v, k]);
+  const transform =
+    back || variant === 0
+      ? [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [back ? -60 : 60, 0] }) }]
+      : variant === 1
+        ? [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }]
+        : [{ perspective: 900 }, { rotateY: v.interpolate({ inputRange: [0, 1], outputRange: ['-24deg', '0deg'] }) }, { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [30, 0] }) }];
+  return <Animated.View style={{ opacity: v, transform, gap: 12 }}>{children}</Animated.View>;
+}
+
+
 const SECTORS = ['Mode et beauté', 'Téléphones et électronique', 'Maison et électroménager', 'Alimentation', 'Véhicules et pièces', 'Santé', 'Services', 'Autre'];
 const VEHICLES = [
   { k: 'moto', l: 'Moto' },
@@ -43,7 +98,7 @@ async function uploadImage(bucket: string, uid: string, uri: string) {
   return path;
 }
 
-/** Création de compte selon le profil : client (court), vendeur ou livreur (détaillé). */
+/** Création de compte en plusieurs étapes, selon le profil : client (court), vendeur ou livreur (détaillé). */
 export default function Signup() {
   const insets = useSafeAreaInsets();
   const { refresh } = useSession();
@@ -55,13 +110,18 @@ export default function Signup() {
   });
   const [picker, setPicker] = useState(false);
   const [q, setQ] = useState('');
-  const [f, setF] = useState({ name: '', business: '', phone: '', email: '', password: '', city: '', address: '', sector: '', products: '', plate: '', vehicle: 'moto', doc: DOCS[0] });
+  const [f, setF] = useState({ name: '', birth: '', business: '', phone: '', email: '', password: '', password2: '', city: '', address: '', sector: '', products: '', plate: '', vehicle: 'moto', doc: DOCS[0] });
   const [logo, setLogo] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   const [idDoc, setIdDoc] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
+  const [step, setStep] = useState(0);
+  const [back, setBack] = useState(false);
   const set = (k: keyof typeof f) => (v: string) => setF((o) => ({ ...o, [k]: v }));
   const score = passwordScore(f.password);
+  const steps = FLOWS[role];
+  const key = steps[step];
+  const last = step === steps.length - 1;
 
   const pick = async (setter: (u: string) => void, camera = false) => {
     const r = camera
@@ -70,29 +130,58 @@ export default function Signup() {
     if (!r.canceled && r.assets[0]) setter(r.assets[0].uri);
   };
 
-  const check = (): string | null => {
-    if (f.name.trim().length < 2) return 'Indiquez votre nom complet.';
-    if (!phoneValid(country, f.phone)) return `Numéro invalide pour ${country.name}. Exemple : ${country.example}`;
-    if (!strongPassword(f.password)) return 'Mot de passe : 8 caractères minimum, avec au moins une lettre et un chiffre.';
-    if (role === 'client') return null;
-    if (!isEmail(f.email)) return 'Indiquez une adresse e-mail valide.';
-    if (f.city.trim().length < 2) return 'Indiquez votre ville.';
-    if (f.address.trim().length < 3) return role === 'seller' ? 'Indiquez l’adresse de votre boutique.' : 'Indiquez votre adresse.';
-    if (role === 'seller') {
-      if (f.business.trim().length < 2) return 'Indiquez le nom de votre entreprise ou boutique.';
-      if (!f.sector) return 'Choisissez votre secteur d’activité.';
-      if (f.products.trim().length < 2) return 'Indiquez le type de produits que vous vendez.';
-      if (!logo) return 'Ajoutez le logo ou une photo de votre boutique.';
-    } else {
-      if (f.plate.trim().length < 3 && f.vehicle !== 'velo') return 'Indiquez le numéro d’immatriculation de votre véhicule.';
-      if (!photo) return 'Ajoutez votre photo de profil.';
-      if (!idDoc) return 'Ajoutez la photo de votre pièce d’identité.';
+  /** Contrôle des étapes jusqu'à `upTo` incluse ; renvoie le premier problème trouvé. */
+  const checkStep = (upTo: number): string | null => {
+    for (const k of steps.slice(0, upTo + 1)) {
+      if (k === 'identity') {
+        if (f.name.trim().length < 2) return 'Indiquez votre nom complet.';
+        const iso = isoBirth(f.birth);
+        if (!iso) return 'Indiquez votre date de naissance au format JJ/MM/AAAA.';
+        const age = ageOf(iso);
+        if (age > 110 || age < 0) return 'Vérifiez votre date de naissance.';
+        if (role !== 'client' && age < 18) return 'Il faut avoir au moins 18 ans pour vendre ou livrer sur Bitiki.';
+        if (age < 13) return 'Il faut avoir au moins 13 ans pour utiliser Bitiki.';
+        if (role === 'courier' && !photo) return 'Ajoutez votre photo de profil.';
+      }
+      if (k === 'shop') {
+        if (f.business.trim().length < 2) return 'Indiquez le nom de votre entreprise ou boutique.';
+        if (!f.sector) return 'Choisissez votre secteur d’activité.';
+        if (f.products.trim().length < 2) return 'Indiquez le type de produits que vous vendez.';
+      }
+      if (k === 'contact') {
+        if (!phoneValid(country, f.phone)) return `Numéro invalide pour ${country.name}. Exemple : ${country.example}`;
+        if (role !== 'client' && !isEmail(f.email)) return 'Indiquez une adresse e-mail valide.';
+      }
+      if (k === 'address') {
+        if (f.city.trim().length < 2) return 'Indiquez votre ville.';
+        if (f.address.trim().length < 3) return role === 'seller' ? 'Indiquez l’adresse de votre boutique.' : 'Indiquez votre adresse.';
+      }
+      if (k === 'logo' && !logo) return 'Ajoutez le logo ou une photo de votre boutique.';
+      if (k === 'vehicle' && f.vehicle !== 'velo' && f.plate.trim().length < 3) return 'Indiquez le numéro d’immatriculation de votre véhicule.';
+      if (k === 'id' && !idDoc) return 'Ajoutez la photo de votre pièce d’identité.';
+      if (k === 'password') {
+        if (!strongPassword(f.password)) return 'Mot de passe : 8 caractères minimum, avec au moins une lettre et un chiffre.';
+        if (f.password !== f.password2) return 'Les deux mots de passe ne sont pas identiques.';
+      }
     }
     return null;
   };
 
+  const next = () => {
+    const err = checkStep(step);
+    if (err) return Alert.alert(TITLES[key][0], err);
+    if (last) return submit();
+    setBack(false);
+    setStep(step + 1);
+  };
+  const prev = () => {
+    if (step === 0) return router.back();
+    setBack(true);
+    setStep(step - 1);
+  };
+
   const submit = async () => {
-    const err = check();
+    const err = checkStep(steps.length - 1);
     if (err) return Alert.alert('Inscription', err);
     const digits = (country.dial + localDigits(country, f.phone)).slice(0, 15);
     const login = `${digits}@tel.bitiki.app`;
@@ -110,6 +199,7 @@ export default function Signup() {
         product_types: f.products.trim(),
         vehicle: f.vehicle,
         plate: f.plate.trim(),
+        birth_date: isoBirth(f.birth),
         terms_version: TERMS_VERSION,
       };
       const { data, error } = await supabase.functions.invoke('signup-phone', { body: { phone: digits, password: f.password, profile } });
@@ -122,6 +212,8 @@ export default function Signup() {
       const { data: s, error: e2 } = await supabase.auth.signInWithPassword({ email: login, password: f.password });
       if (e2 || !s.user) throw e2 ?? new Error('login');
       const uid = s.user.id;
+      // Date de naissance et e-mail de contact gardés dans le compte.
+      await supabase.auth.updateUser({ data: { birth_date: isoBirth(f.birth), contact_email: f.email.trim() || null, role } }).catch(() => undefined);
       // Photos : envoyées après la connexion (stockage réservé au propriétaire du compte).
       setBusy('Envoi des photos…');
       try {
@@ -151,137 +243,179 @@ export default function Signup() {
     }
   };
 
-  const chip = (on: boolean) => ({ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: on ? C.primary : C.field });
-  const label = (t: string) => <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.text, marginTop: 6 }}>{t}</Text>;
+  const chip = (on: boolean) => ({ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, borderWidth: 1.5, borderColor: on ? C.primary : C.border, backgroundColor: on ? C.primarySoft : '#fff' });
+  const chipText = (on: boolean) => ({ fontFamily: F.bold, fontSize: 13, color: on ? C.primary : C.text });
+  const label = (t: string) => <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.muted, marginTop: 4, letterSpacing: 0.2 }}>{t}</Text>;
   const photoBox = (uri: string | null, text: string, onPress: () => void, round = false) => (
-    <Pressable onPress={onPress} style={[styles.row, { backgroundColor: C.field, borderRadius: 14, padding: 10, gap: 12 }]}>
+    <Pressable onPress={onPress} style={{ alignItems: 'center', justifyContent: 'center', borderRadius: 20, borderWidth: 1.5, borderStyle: 'dashed', borderColor: uri ? C.success : C.border, backgroundColor: C.field, paddingVertical: 22, gap: 10 }}>
       {uri ? (
-        <Image source={{ uri }} style={{ width: 52, height: 52, borderRadius: round ? 26 : 12 }} contentFit="cover" />
+        <Image source={{ uri }} style={{ width: 120, height: 120, borderRadius: round ? 60 : 18 }} contentFit="cover" />
       ) : (
-        <View style={{ width: 52, height: 52, borderRadius: round ? 26 : 12, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="camera-outline" size={22} color={C.primary} />
+        <View style={{ width: 64, height: 64, borderRadius: round ? 32 : 18, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="camera-outline" size={28} color={C.primary} />
         </View>
       )}
-      <Text style={{ flex: 1, fontFamily: F.bold, fontSize: 13.5, color: C.text }}>{uri ? `${text} : ajoutée` : text}</Text>
-      {uri ? <Ionicons name="checkmark-circle" size={20} color={C.success} /> : null}
+      <Text style={{ fontFamily: F.bold, fontSize: 14, color: uri ? C.success : C.text }}>{uri ? 'Photo ajoutée · toucher pour changer' : text}</Text>
+    </Pressable>
+  );
+  const countryBtn = (wide = false) => (
+    <Pressable onPress={() => setPicker(true)} style={[styles.row, { height: 54, paddingHorizontal: 12, borderRadius: 16, backgroundColor: C.field, gap: 8 }, wide ? { alignSelf: 'stretch' } : null]}>
+      <View style={{ paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, backgroundColor: C.text }}>
+        <RNText style={{ fontFamily: F.bold, fontSize: 11, color: '#fff' }}>{country.code}</RNText>
+      </View>
+      <RNText style={{ fontFamily: F.bold, fontSize: 15, color: C.text, flexShrink: 1 }} numberOfLines={1}>{wide ? country.name : `+${country.dial}`}</RNText>
+      <Ionicons name="chevron-down" size={14} color={C.muted} />
     </Pressable>
   );
 
+  const content = () => {
+    switch (key) {
+      case 'role':
+        return ROLES.map((r) => {
+          const on = role === r.k;
+          return (
+            <Pressable key={r.k} onPress={() => setRole(r.k)} style={[styles.row, { padding: 16, borderRadius: 20, borderWidth: 1.5, borderColor: on ? r.tint : C.border, backgroundColor: on ? `${r.tint}10` : '#fff' }]}>
+              <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: on ? r.tint : C.field, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={r.icon} size={24} color={on ? '#fff' : C.muted} />
+              </View>
+              <View style={{ flex: 1, marginLeft: 14 }}>
+                <Text style={{ fontFamily: F.display, fontSize: 16, color: C.text }}>{r.label}</Text>
+                <Text style={{ fontFamily: F.medium, fontSize: 13, color: C.muted, marginTop: 2 }}>{r.sub}</Text>
+              </View>
+              <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? r.tint : C.border} />
+            </Pressable>
+          );
+        });
+      case 'identity':
+        return (
+          <>
+            {role === 'courier' ? photoBox(photo, 'Ajouter ma photo de profil', () => pick(setPhoto, true), true) : null}
+            <Input icon="person-outline" label="Nom complet" placeholder="Ex. Mamadou Diallo" value={f.name} onChangeText={set('name')} autoCapitalize="words" />
+            <Input icon="calendar-outline" label="Date de naissance" placeholder="JJ/MM/AAAA" value={f.birth} onChangeText={(v) => set('birth')(maskBirth(v))} keyboardType="number-pad" maxLength={10} />
+          </>
+        );
+      case 'shop':
+        return (
+          <>
+            <Input icon="storefront-outline" label="Nom de l’entreprise ou de la boutique" placeholder="Ex. Boutique Diallo" value={f.business} onChangeText={set('business')} autoCapitalize="words" />
+            {label('Secteur d’activité')}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {SECTORS.map((s) => (
+                <Pressable key={s} onPress={() => set('sector')(s)} style={chip(f.sector === s)}>
+                  <Text style={chipText(f.sector === s)}>{s}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Input icon="pricetags-outline" label="Types de produits vendus" placeholder="Ex. chaussures, sacs, montres" value={f.products} onChangeText={set('products')} />
+          </>
+        );
+      case 'contact':
+        return (
+          <>
+            {label('Numéro de téléphone')}
+            <View style={[styles.row, { gap: 8 }]}>
+              {countryBtn()}
+              <View style={{ flex: 1 }}>
+                <Input icon="call-outline" placeholder={country.example || 'Numéro'} value={f.phone} onChangeText={(v) => set('phone')(v.replace(/[^\d ]/g, '').slice(0, 18))} keyboardType="phone-pad" />
+              </View>
+            </View>
+            {role !== 'client' ? <Input icon="mail-outline" label="Adresse e-mail" placeholder="nom@exemple.com" value={f.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" /> : null}
+          </>
+        );
+      case 'address':
+        return (
+          <>
+            {label('Pays')}
+            {countryBtn(true)}
+            <Input icon="business-outline" label="Ville" placeholder="Ex. Conakry" value={f.city} onChangeText={set('city')} autoCapitalize="words" />
+            <Input icon="location-outline" label={role === 'seller' ? 'Adresse professionnelle' : 'Adresse'} placeholder="Quartier, rue, repère" value={f.address} onChangeText={set('address')} />
+          </>
+        );
+      case 'logo':
+        return photoBox(logo, 'Ajouter le logo ou une photo', () => pick(setLogo));
+      case 'vehicle':
+        return (
+          <>
+            {label('Type de véhicule')}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {VEHICLES.map((v) => (
+                <Pressable key={v.k} onPress={() => set('vehicle')(v.k)} style={[chip(f.vehicle === v.k), { minWidth: '47%', alignItems: 'center' }]}>
+                  <Text style={chipText(f.vehicle === v.k)}>{v.l}</Text>
+                </Pressable>
+              ))}
+            </View>
+            {f.vehicle !== 'velo' ? <Input icon="car-outline" label="Numéro d’immatriculation" placeholder="Ex. RC 1234 A" value={f.plate} onChangeText={(v) => set('plate')(v.toUpperCase())} autoCapitalize="characters" /> : null}
+          </>
+        );
+      case 'id':
+        return (
+          <>
+            {label('Type de pièce')}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {DOCS.map((d) => (
+                <Pressable key={d} onPress={() => set('doc')(d)} style={chip(f.doc === d)}>
+                  <Text style={chipText(f.doc === d)}>{d}</Text>
+                </Pressable>
+              ))}
+            </View>
+            {photoBox(idDoc, 'Photographier la pièce', () => pick(setIdDoc))}
+            <Text style={[styles.muted, { fontSize: 12.5 }]}>Premier mois gratuit. Ensuite, le badge vérifié (6 $) est obligatoire pour continuer à recevoir des courses.</Text>
+          </>
+        );
+      case 'password':
+        return (
+          <>
+            <Input icon="lock-closed-outline" label="Mot de passe" placeholder="8 caractères minimum" value={f.password} onChangeText={set('password')} secure />
+            {f.password ? (
+              <View style={[styles.row, { gap: 6 }]}>
+                {[0, 1, 2].map((i) => (
+                  <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i < score ? (score >= 3 ? C.success : score === 2 ? C.accent : '#DC2626') : C.border }} />
+                ))}
+                <Text style={{ fontFamily: F.bold, fontSize: 11.5, color: C.muted, marginLeft: 4 }}>{score >= 3 ? 'Fort' : score === 2 ? 'Moyen' : 'Faible'}</Text>
+              </View>
+            ) : null}
+            <Input icon="lock-closed-outline" label="Confirmer le mot de passe" placeholder="Retapez le mot de passe" value={f.password2} onChangeText={set('password2')} secure />
+            <Text style={[styles.muted, { fontSize: 11.5 }]}>En créant un compte, vous acceptez les conditions d’utilisation et la politique de confidentialité de Bitiki.</Text>
+          </>
+        );
+    }
+  };
+
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#fff' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 30, gap: 10 }} keyboardShouldPersistTaps="handled">
-        <Pressable onPress={() => router.back()} hitSlop={10} style={{ alignSelf: 'flex-start' }}>
-          <Ionicons name="chevron-back" size={26} color={C.text} />
-        </Pressable>
-        <Text style={[styles.h1, { fontSize: 28 }]}>Créer un compte</Text>
-        <Text style={[styles.muted, { marginBottom: 6 }]}>Choisissez votre profil.</Text>
-
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {ROLES.map((r) => {
-            const on = role === r.k;
-            return (
-              <Pressable key={r.k} onPress={() => setRole(r.k)} style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 16, borderWidth: 1.5, borderColor: on ? C.primary : C.border, backgroundColor: on ? C.primarySoft : '#fff' }}>
-                <Ionicons name={r.icon} size={24} color={on ? C.primary : C.muted} />
-                <Text style={{ fontFamily: F.bold, fontSize: 14, color: on ? C.primary : C.text, marginTop: 4 }}>{r.label}</Text>
-                <Text style={{ fontFamily: F.semibold, fontSize: 11.5, color: C.muted }}>{r.sub}</Text>
-              </Pressable>
-            );
-          })}
+      <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20 }}>
+        <View style={styles.row}>
+          <Pressable onPress={prev} hitSlop={10} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.field, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="chevron-back" size={22} color={C.text} />
+          </Pressable>
+          <Text style={{ flex: 1, textAlign: 'right', fontFamily: F.bold, fontSize: 13, color: C.muted }}>
+            Étape {step + 1} sur {steps.length}
+          </Text>
         </View>
-
-        <FadeIn key={role} style={{ gap: 10, marginTop: 6 }}>
-          <Input icon="person-outline" placeholder="Nom complet" value={f.name} onChangeText={set('name')} autoCapitalize="words" />
-          {role === 'seller' ? <Input icon="storefront-outline" placeholder="Nom de l’entreprise ou de la boutique" value={f.business} onChangeText={set('business')} autoCapitalize="words" /> : null}
-
-          <View style={[styles.row, { gap: 8 }]}>
-            <Pressable onPress={() => setPicker(true)} style={[styles.row, { height: 54, paddingHorizontal: 12, borderRadius: 16, backgroundColor: C.field, gap: 6 }]}>
-              <RNText style={{ fontSize: 22 }}>{country.flag}</RNText>
-              <RNText style={{ fontFamily: F.bold, fontSize: 15, color: C.text }}>+{country.dial}</RNText>
-              <Ionicons name="chevron-down" size={14} color={C.muted} />
-            </Pressable>
-            <View style={{ flex: 1 }}>
-              <Input icon="call-outline" placeholder={country.example || 'Numéro de téléphone'} value={f.phone} onChangeText={(v) => set('phone')(v.replace(/[^\d ]/g, '').slice(0, 18))} keyboardType="phone-pad" />
-            </View>
-          </View>
-          {role !== 'client' ? <Input icon="mail-outline" placeholder="Adresse e-mail" value={f.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" /> : null}
-          <Input icon="lock-closed-outline" placeholder="Mot de passe (8 caractères min.)" value={f.password} onChangeText={set('password')} secure />
-          {f.password ? (
-            <View style={[styles.row, { gap: 6 }]}>
-              {[0, 1, 2].map((i) => (
-                <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i < score ? (score >= 3 ? C.success : score === 2 ? C.accent : '#DC2626') : C.border }} />
-              ))}
-              <Text style={{ fontFamily: F.bold, fontSize: 11.5, color: C.muted, marginLeft: 4 }}>{score >= 3 ? 'Fort' : score === 2 ? 'Moyen' : 'Faible'}</Text>
-            </View>
-          ) : null}
-
-          {role !== 'client' ? (
-            <>
-              {label('Pays et ville')}
-              <View style={[styles.row, { gap: 8 }]}>
-                <Pressable onPress={() => setPicker(true)} style={[styles.row, { height: 54, paddingHorizontal: 12, borderRadius: 16, backgroundColor: C.field, gap: 6, maxWidth: '50%' }]}>
-                  <RNText style={{ fontSize: 20 }}>{country.flag}</RNText>
-                  <RNText style={{ fontFamily: F.bold, fontSize: 14, color: C.text }} numberOfLines={1}>{country.name}</RNText>
-                </Pressable>
-                <View style={{ flex: 1 }}>
-                  <Input icon="business-outline" placeholder="Ville" value={f.city} onChangeText={set('city')} autoCapitalize="words" />
-                </View>
-              </View>
-              <Input icon="location-outline" placeholder={role === 'seller' ? 'Adresse professionnelle' : 'Adresse (quartier, rue)'} value={f.address} onChangeText={set('address')} />
-            </>
-          ) : null}
-
-          {role === 'seller' ? (
-            <>
-              {label('Secteur d’activité')}
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {SECTORS.map((s) => (
-                  <Pressable key={s} onPress={() => set('sector')(s)} style={chip(f.sector === s)}>
-                    <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: f.sector === s ? '#fff' : C.text }}>{s}</Text>
-                  </Pressable>
-                ))}
-              </View>
-              <Input icon="pricetags-outline" placeholder="Types de produits vendus (ex. chaussures, sacs)" value={f.products} onChangeText={set('products')} />
-              {label('Logo ou photo de la boutique')}
-              {photoBox(logo, 'Logo de la boutique', () => pick(setLogo))}
-            </>
-          ) : null}
-
-          {role === 'courier' ? (
-            <>
-              {label('Type de véhicule')}
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {VEHICLES.map((v) => (
-                  <Pressable key={v.k} onPress={() => set('vehicle')(v.k)} style={chip(f.vehicle === v.k)}>
-                    <Text style={{ fontFamily: F.bold, fontSize: 13, color: f.vehicle === v.k ? '#fff' : C.text }}>{v.l}</Text>
-                  </Pressable>
-                ))}
-              </View>
-              {f.vehicle !== 'velo' ? <Input icon="car-outline" placeholder="Numéro d’immatriculation" value={f.plate} onChangeText={(v) => set('plate')(v.toUpperCase())} autoCapitalize="characters" /> : null}
-              {label('Photo de profil')}
-              {photoBox(photo, 'Photo de profil', () => pick(setPhoto, true), true)}
-              {label('Pièce d’identité')}
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {DOCS.map((d) => (
-                  <Pressable key={d} onPress={() => set('doc')(d)} style={chip(f.doc === d)}>
-                    <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: f.doc === d ? '#fff' : C.text }}>{d}</Text>
-                  </Pressable>
-                ))}
-              </View>
-              {photoBox(idDoc, 'Photo de la pièce', () => pick(setIdDoc))}
-              <Text style={[styles.muted, { fontSize: 12 }]}>Premier mois gratuit. Ensuite, le badge vérifié (6 $) est obligatoire pour continuer à recevoir des courses.</Text>
-            </>
-          ) : null}
-
-          <Button label={busy || 'Créer mon compte'} icon="arrow-forward" onPress={submit} loading={!!busy} style={{ marginTop: 10 }} />
-          <Pressable onPress={() => router.replace('/login')} style={{ alignSelf: 'center', paddingVertical: 12 }}>
+        {/* Barre de progression par étapes */}
+        <View style={[styles.row, { gap: 6, marginTop: 14 }]}>
+          {steps.map((s, i) => (
+            <View key={s} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i <= step ? C.primary : C.border }} />
+          ))}
+        </View>
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
+        <StepAnim k={`${role}-${key}`} back={back}>
+          <Text style={{ fontFamily: F.displayHeavy, fontSize: 28, color: C.text, letterSpacing: -0.5 }}>{TITLES[key][0]}</Text>
+          <Text style={{ fontFamily: F.medium, fontSize: 15, color: C.muted, marginTop: -4, marginBottom: 6 }}>{TITLES[key][1]}</Text>
+          {content()}
+        </StepAnim>
+      </ScrollView>
+      <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 14, borderTopWidth: 1, borderTopColor: C.border, backgroundColor: '#fff' }}>
+        <Button label={busy || (last ? 'Créer mon compte' : 'Suivant')} icon={last ? 'checkmark' : 'arrow-forward'} onPress={next} loading={!!busy} />
+        {step === 0 ? (
+          <Pressable onPress={() => router.replace('/login')} style={{ alignSelf: 'center', paddingTop: 12 }}>
             <Text style={{ fontFamily: F.medium, color: C.muted, fontSize: 14 }}>
               Déjà un compte ? <Text style={{ color: C.primary, fontFamily: F.heavy }}>Se connecter</Text>
             </Text>
           </Pressable>
-          <Text style={[styles.muted, { fontSize: 11.5, textAlign: 'center' }]}>En créant un compte, vous acceptez les conditions d’utilisation et la politique de confidentialité de Bitiki.</Text>
-        </FadeIn>
-      </ScrollView>
-
+        ) : null}
+      </View>
       <Modal visible={picker} transparent animationType="slide" onRequestClose={() => setPicker(false)}>
         <Pressable onPress={() => setPicker(false)} style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.45)' }} />
         <View style={{ height: '80%', backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingBottom: insets.bottom + 8 }}>
@@ -303,7 +437,9 @@ export default function Signup() {
                   setQ('');
                 }}
                 style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, backgroundColor: c.code === country.code ? C.primarySoft : '#fff' }}>
-                <RNText style={{ fontSize: 22 }}>{c.flag}</RNText>
+                <View style={{ width: 34, paddingVertical: 3, borderRadius: 6, backgroundColor: C.field, alignItems: 'center' }}>
+                  <RNText style={{ fontFamily: F.bold, fontSize: 11, color: C.text }}>{c.code}</RNText>
+                </View>
                 <RNText style={{ flex: 1, marginLeft: 12, fontFamily: F.semibold, fontSize: 15, color: C.text }}>{c.name}</RNText>
                 <RNText style={{ fontFamily: F.bold, fontSize: 14, color: C.muted }}>+{c.dial}</RNText>
               </Pressable>
