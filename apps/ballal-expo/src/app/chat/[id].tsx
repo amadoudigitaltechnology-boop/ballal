@@ -4,7 +4,7 @@ import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, 
 import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, FlatList, KeyboardAvoidingView, Pressable, View } from 'react-native';
 import { Text, TextInput } from '@/components/T';
@@ -25,6 +25,8 @@ const QUICK_ITEM = ['Bonjour', 'Toujours disponible ?', 'Dernier prix ?', 'On se
 /** Discussion en temps réel : bulles animées, accusés de lecture, « écrit… », envoi instantané. */
 export default function Chat() {
   useCurrency(); // re-rend quand la devise change
+  // En quittant la discussion (ou en ouvrant une autre), le vocal en cours s'arrête.
+  useFocusEffect(useCallback(() => () => stopAudio(), []));
   const p = useLocalSearchParams<{ id: string; name?: string; avatar?: string; pro?: string; other?: string }>();
   const id = p.id;
   const insets = useSafeAreaInsets();

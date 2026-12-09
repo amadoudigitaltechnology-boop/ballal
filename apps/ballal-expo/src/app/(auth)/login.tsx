@@ -277,8 +277,9 @@ export default function Login() {
 
           <Pressable
             onPress={() => {
-              if (!signup) setUseMail(false);
-              setSignup(!signup);
+              // Création de compte : formulaire par profil (client, vendeur, livreur).
+              if (!signup) return router.push('/signup');
+              setSignup(false);
             }}
             style={{ alignSelf: 'center', paddingVertical: 14 }}>
             <Text style={{ fontFamily: F.medium, color: C.muted, fontSize: 14 }}>
