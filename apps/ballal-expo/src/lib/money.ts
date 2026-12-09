@@ -67,10 +67,12 @@ export async function setCurrency(code: CurrencyCode, byUser = true) {
 const UEMOA = ['SN', 'CI', 'ML', 'BF', 'TG', 'BJ', 'NE', 'GW'];
 const CEMAC = ['CM', 'GA', 'CG', 'TD', 'CF', 'GQ'];
 /** Devise de la monnaie du pays (dollar pour les pays dont la monnaie n'est pas proposée). */
+const EURO = ['FR', 'BE', 'DE', 'ES', 'IT', 'PT', 'NL', 'LU', 'IE', 'AT', 'FI', 'GR', 'SK', 'SI', 'EE', 'LV', 'LT', 'MT', 'CY', 'HR', 'MC', 'AD', 'SM', 'VA', 'ME', 'XK'];
 export function currencyForCountry(country: string | null): CurrencyCode {
   if (country === 'GN') return 'GNF';
   if (country && UEMOA.includes(country)) return 'XOF';
   if (country && CEMAC.includes(country)) return 'XAF';
+  if (country && EURO.includes(country)) return 'EUR';
   return 'USD';
 }
 export async function applyCountryCurrency(country: string | null) {

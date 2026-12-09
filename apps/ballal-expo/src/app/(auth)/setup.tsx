@@ -30,6 +30,8 @@ const SOURCES: { key: string; label: string; icon: keyof typeof Ionicons.glyphMa
 ];
 
 /** Première connexion : nom, client ou professionnel, conditions — puis « Compte créé avec succès ». */
+const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
 export default function Setup() {
   const { session, profile, refresh } = useSession();
   const [name, setName] = useState(profile?.fullName ?? (session?.user.user_metadata?.full_name as string) ?? '');
@@ -41,6 +43,7 @@ export default function Setup() {
   const [done, setDone] = useState(false);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [countries, setCountries] = useState<Country[]>([]);
+  const [countryQ, setCountryQ] = useState('');
   const [country, setCountry] = useState<string | null>(null);
   const [city, setCity] = useState('');
   const [district, setDistrict] = useState('');
@@ -208,11 +211,14 @@ export default function Setup() {
 
       <Modal visible={picker} transparent animationType="slide" onRequestClose={() => setPicker(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.45)' }} onPress={() => setPicker(false)} />
-        <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: '75%', paddingTop: 10 }}>
+        <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 28, borderTopRightRadius: 28, height: '85%', paddingTop: 10 }}>
           <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: C.border, marginBottom: 8 }} />
           <Text style={[styles.h3, { marginLeft: 20, marginBottom: 6 }]}>Choisissez votre pays</Text>
-          <ScrollView contentContainerStyle={{ paddingBottom: 30 }}>
-            {countries.map((c) => {
+          <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+            <Input icon="search" placeholder="Rechercher un pays" value={countryQ} onChangeText={setCountryQ} autoCorrect={false} />
+          </View>
+          <ScrollView contentContainerStyle={{ paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
+            {countries.filter((c) => !countryQ.trim() || norm(c.name).includes(norm(countryQ)) || c.dial_code.includes(countryQ.trim())).map((c) => {
               const on = c.code === country;
               return (
                 <Pressable
@@ -221,6 +227,7 @@ export default function Setup() {
                     if (c.code !== country) setCity('');
                     setCountry(c.code);
                     setPicker(false);
+                    setCountryQ('');
                   }}
                   style={[styles.row, { paddingHorizontal: 20, paddingVertical: 14, backgroundColor: on ? C.primarySoft : '#fff' }]}>
                   <Text style={{ fontSize: 28, width: 40 }}>{flag(c.code)}</Text>

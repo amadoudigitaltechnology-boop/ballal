@@ -7,12 +7,12 @@ import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Alert, KeyboardAvoidingView, Modal, Pressable, Text as RNText, ScrollView, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, Modal, Pressable, Text as RNText, ScrollView, View } from 'react-native';
 import { Text } from '@/components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, FadeIn, Input, Logo, Pressy, Rise, styles } from '@/components/ui';
-import { localDigits, PHONE_COUNTRIES, type PhoneCountry, passwordScore, phoneValid } from '@/lib/phones';
+import { localDigits, PHONE_COUNTRIES, type PhoneCountry, passwordScore, phoneValid, searchCountries } from '@/lib/phones';
 import { friendlyError, strongPassword, supabase } from '@/lib/supabase';
 import { C, F, people } from '@/lib/theme';
 
@@ -25,6 +25,7 @@ export default function Login() {
   const [useMail, setUseMail] = useState(false);
   const [country, setCountry] = useState<PhoneCountry>(PHONE_COUNTRIES[0]);
   const [picker, setPicker] = useState(false);
+  const [countryQ, setCountryQ] = useState('');
   const [confirm, setConfirm] = useState('');
   const dial = '+' + country.dial;
   const [phone, setPhone] = useState('');
@@ -301,24 +302,31 @@ export default function Login() {
       {/* Choix du pays (indicatif) */}
       <Modal visible={picker} transparent animationType="slide" onRequestClose={() => setPicker(false)}>
         <Pressable onPress={() => setPicker(false)} style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.45)' }} />
-        <View style={{ maxHeight: '70%', backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingBottom: insets.bottom + 8 }}>
+        <View style={{ height: '80%', backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingBottom: insets.bottom + 8 }}>
           <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: C.border, marginBottom: 8 }} />
           <Text style={{ fontFamily: F.display, fontSize: 17, color: C.text, paddingHorizontal: 20, marginBottom: 6 }}>Votre pays</Text>
-          <ScrollView>
-            {PHONE_COUNTRIES.map((c) => (
+          <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+            <Input icon="search" placeholder="Rechercher un pays ou un indicatif" value={countryQ} onChangeText={setCountryQ} autoCorrect={false} />
+          </View>
+          <FlatList
+            data={searchCountries(countryQ)}
+            keyExtractor={(c) => c.code}
+            keyboardShouldPersistTaps="handled"
+            initialNumToRender={20}
+            renderItem={({ item: c }) => (
               <Pressable
-                key={c.code}
                 onPress={() => {
                   setCountry(c);
                   setPicker(false);
+                  setCountryQ('');
                 }}
                 style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, backgroundColor: c.code === country.code ? C.primarySoft : '#fff' }}>
                 <RNText style={{ fontSize: 22 }}>{c.flag}</RNText>
-                <Text style={{ flex: 1, marginLeft: 12, fontFamily: F.semibold, fontSize: 15, color: C.text }}>{c.name}</Text>
-                <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.muted }}>+{c.dial}</Text>
+                <RNText style={{ flex: 1, marginLeft: 12, fontFamily: F.semibold, fontSize: 15, color: C.text }}>{c.name}</RNText>
+                <RNText style={{ fontFamily: F.bold, fontSize: 14, color: C.muted }}>+{c.dial}</RNText>
               </Pressable>
-            ))}
-          </ScrollView>
+            )}
+          />
         </View>
       </Modal>
     </KeyboardAvoidingView>
