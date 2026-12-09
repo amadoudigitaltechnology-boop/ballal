@@ -4,10 +4,11 @@ import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { type ComponentProps, useEffect, useState } from 'react';
 import { Alert, Animated, Easing, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, Text as RNText, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Text } from '@/components/T';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Text, TextInput } from '@/components/T';
 
 import { Button, Input, styles } from '@/components/ui';
 import { optimizePhoto } from '@/lib/images';
@@ -18,9 +19,9 @@ import { C, F } from '@/lib/theme';
 
 type Role = 'client' | 'seller' | 'courier';
 const ROLES: { k: Role; label: string; sub: string; icon: keyof typeof Ionicons.glyphMap; tint: string }[] = [
-  { k: 'client', label: 'Client', sub: 'J’achète sur Bitiki. Inscription en 3 étapes.', icon: 'bag-handle-outline', tint: '#1A56DB' },
-  { k: 'seller', label: 'Vendeur professionnel', sub: 'Je vends mes produits avec ma boutique.', icon: 'storefront-outline', tint: '#E8590C' },
-  { k: 'courier', label: 'Livreur', sub: 'Je livre les commandes avec mon véhicule.', icon: 'bicycle-outline', tint: '#0F9F59' },
+  { k: 'client', label: 'Client', sub: 'Achetez facilement sur Bitiki', icon: 'person', tint: '#1A56DB' },
+  { k: 'seller', label: 'Vendeur professionnel', sub: 'Vendez vos produits avec votre boutique', icon: 'briefcase', tint: '#1A56DB' },
+  { k: 'courier', label: 'Livreur', sub: 'Livrez les commandes avec votre véhicule', icon: 'bicycle', tint: '#1A56DB' },
 ];
 type StepKey = 'role' | 'identity' | 'shop' | 'contact' | 'address' | 'logo' | 'vehicle' | 'id' | 'password';
 const FLOWS: Record<Role, StepKey[]> = {
@@ -96,6 +97,51 @@ async function uploadImage(bucket: string, uid: string, uri: string) {
   const { error } = await supabase.storage.from(bucket).upload(path, body, { contentType: 'image/jpeg' });
   if (error) throw error;
   return path;
+}
+
+
+const NAVY = '#0B1F5C';
+const LINE = '#E3E8F5';
+type IconName = keyof typeof Ionicons.glyphMap;
+/** Champ du formulaire : pastille d'icône bleue, carte blanche arrondie, libellé au-dessus. */
+function Field({ icon, label, right, secure, style, ...props }: ComponentProps<typeof TextInput> & { icon?: IconName; label?: string; right?: IconName; secure?: boolean }) {
+  const [focus, setFocus] = useState(false);
+  const [hidden, setHidden] = useState(true);
+  return (
+    <View style={{ gap: 8 }}>
+      {label ? <Text style={{ fontFamily: F.display, fontSize: 15.5, color: NAVY }}>{label}</Text> : null}
+      <View style={[{ flexDirection: 'row', alignItems: 'center', height: 60, borderRadius: 18, backgroundColor: '#fff', borderWidth: 1.5, borderColor: focus ? '#2F6BFF' : LINE, paddingHorizontal: 10, gap: 10, shadowColor: '#1A3FB8', shadowOpacity: focus ? 0.12 : 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 }, style]}>
+        {icon ? (
+          <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#EAF0FF', alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={icon} size={19} color="#1A47D1" />
+          </View>
+        ) : <View style={{ width: 4 }} />}
+        <TextInput
+          {...props}
+          secureTextEntry={secure ? hidden : props.secureTextEntry}
+          onFocus={(e) => {
+            setFocus(true);
+            props.onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocus(false);
+            props.onBlur?.(e);
+          }}
+          placeholderTextColor="#8A94AD"
+          style={{ flex: 1, fontFamily: F.semibold, fontSize: 16, color: NAVY, height: '100%' }}
+        />
+        {secure ? (
+          <Pressable onPress={() => setHidden(!hidden)} hitSlop={10}>
+            <Ionicons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={20} color="#8A94AD" />
+          </Pressable>
+        ) : right ? (
+          <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: '#EAF0FF', alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={right} size={17} color="#1A47D1" />
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
 }
 
 /** Création de compte en plusieurs étapes, selon le profil : client (court), vendeur ou livreur (détaillé). */
@@ -243,9 +289,9 @@ export default function Signup() {
     }
   };
 
-  const chip = (on: boolean) => ({ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, borderWidth: 1.5, borderColor: on ? C.primary : C.border, backgroundColor: on ? C.primarySoft : '#fff' });
-  const chipText = (on: boolean) => ({ fontFamily: F.bold, fontSize: 13, color: on ? C.primary : C.text });
-  const label = (t: string) => <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.muted, marginTop: 4, letterSpacing: 0.2 }}>{t}</Text>;
+  const chip = (on: boolean) => ({ paddingHorizontal: 16, paddingVertical: 11, borderRadius: 999, borderWidth: 1.5, borderColor: on ? '#2F6BFF' : LINE, backgroundColor: on ? '#E6EEFF' : '#fff' });
+  const chipText = (on: boolean) => ({ fontFamily: F.bold, fontSize: 13.5, color: on ? '#1A47D1' : NAVY });
+  const label = (t: string) => <Text style={{ fontFamily: F.display, fontSize: 15.5, color: NAVY, marginTop: 4 }}>{t}</Text>;
   const photoBox = (uri: string | null, text: string, onPress: () => void, round = false) => (
     <Pressable onPress={onPress} style={{ alignItems: 'center', justifyContent: 'center', borderRadius: 20, borderWidth: 1.5, borderStyle: 'dashed', borderColor: uri ? C.success : C.border, backgroundColor: C.field, paddingVertical: 22, gap: 10 }}>
       {uri ? (
@@ -259,12 +305,10 @@ export default function Signup() {
     </Pressable>
   );
   const countryBtn = (wide = false) => (
-    <Pressable onPress={() => setPicker(true)} style={[styles.row, { height: 54, paddingHorizontal: 12, borderRadius: 16, backgroundColor: C.field, gap: 8 }, wide ? { alignSelf: 'stretch' } : null]}>
-      <View style={{ paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, backgroundColor: C.text }}>
-        <RNText style={{ fontFamily: F.bold, fontSize: 11, color: '#fff' }}>{country.code}</RNText>
-      </View>
-      <RNText style={{ fontFamily: F.bold, fontSize: 15, color: C.text, flexShrink: 1 }} numberOfLines={1}>{wide ? country.name : `+${country.dial}`}</RNText>
-      <Ionicons name="chevron-down" size={14} color={C.muted} />
+    <Pressable onPress={() => setPicker(true)} style={[styles.row, { height: 60, paddingHorizontal: 14, borderRadius: 18, backgroundColor: '#fff', borderWidth: 1.5, borderColor: LINE, gap: 8, shadowColor: '#1A3FB8', shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 }, wide ? { alignSelf: 'stretch' } : null]}>
+      <RNText style={{ fontSize: 24 }}>{country.flag}</RNText>
+      <RNText style={{ fontFamily: F.bold, fontSize: 16, color: NAVY, flexShrink: 1 }} numberOfLines={1}>{wide ? country.name : `+${country.dial}`}</RNText>
+      <Ionicons name="chevron-down" size={16} color={NAVY} />
     </Pressable>
   );
 
@@ -274,15 +318,21 @@ export default function Signup() {
         return ROLES.map((r) => {
           const on = role === r.k;
           return (
-            <Pressable key={r.k} onPress={() => setRole(r.k)} style={[styles.row, { padding: 16, borderRadius: 20, borderWidth: 1.5, borderColor: on ? r.tint : C.border, backgroundColor: on ? `${r.tint}10` : '#fff' }]}>
-              <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: on ? r.tint : C.field, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name={r.icon} size={24} color={on ? '#fff' : C.muted} />
-              </View>
+            <Pressable key={r.k} onPress={() => setRole(r.k)} style={[styles.row, { padding: 16, borderRadius: 22, borderWidth: on ? 2 : 1.5, borderColor: on ? '#2F6BFF' : LINE, backgroundColor: on ? '#EEF3FF' : '#fff', shadowColor: '#1A3FB8', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 }]}>
+              {on ? (
+                <LinearGradient colors={['#2F6BFF', '#1A3FB8']} style={{ width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={r.icon} size={27} color="#fff" />
+                </LinearGradient>
+              ) : (
+                <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: '#EEF2FA', alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={r.icon} size={27} color="#1A47D1" />
+                </View>
+              )}
               <View style={{ flex: 1, marginLeft: 14 }}>
-                <Text style={{ fontFamily: F.display, fontSize: 16, color: C.text }}>{r.label}</Text>
-                <Text style={{ fontFamily: F.medium, fontSize: 13, color: C.muted, marginTop: 2 }}>{r.sub}</Text>
+                <Text style={{ fontFamily: F.displayHeavy, fontSize: 17, color: NAVY }}>{r.label}</Text>
+                <Text style={{ fontFamily: F.medium, fontSize: 13.5, color: '#3D4A6B', marginTop: 2 }}>{r.sub}</Text>
               </View>
-              <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? r.tint : C.border} />
+              {on ? <Ionicons name="checkmark-circle" size={28} color="#1A47D1" /> : <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#B8C2DA' }} />}
             </Pressable>
           );
         });
@@ -290,14 +340,14 @@ export default function Signup() {
         return (
           <>
             {role === 'courier' ? photoBox(photo, 'Ajouter ma photo de profil', () => pick(setPhoto, true), true) : null}
-            <Input icon="person-outline" label="Nom complet" placeholder="Ex. Mamadou Diallo" value={f.name} onChangeText={set('name')} autoCapitalize="words" />
-            <Input icon="calendar-outline" label="Date de naissance" placeholder="JJ/MM/AAAA" value={f.birth} onChangeText={(v) => set('birth')(maskBirth(v))} keyboardType="number-pad" maxLength={10} />
+            <Field icon="person" label="Nom complet" placeholder="Ex : Mamadou Diallo" value={f.name} onChangeText={set('name')} autoCapitalize="words" />
+            <Field icon="calendar" right="calendar-outline" label="Date de naissance" placeholder="JJ/MM/AAAA" value={f.birth} onChangeText={(v) => set('birth')(maskBirth(v))} keyboardType="number-pad" maxLength={10} />
           </>
         );
       case 'shop':
         return (
           <>
-            <Input icon="storefront-outline" label="Nom de l’entreprise ou de la boutique" placeholder="Ex. Boutique Diallo" value={f.business} onChangeText={set('business')} autoCapitalize="words" />
+            <Field icon="storefront" label="Nom de l’entreprise ou de la boutique" placeholder="Ex : Boutique Diallo" value={f.business} onChangeText={set('business')} autoCapitalize="words" />
             {label('Secteur d’activité')}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {SECTORS.map((s) => (
@@ -306,7 +356,7 @@ export default function Signup() {
                 </Pressable>
               ))}
             </View>
-            <Input icon="pricetags-outline" label="Types de produits vendus" placeholder="Ex. chaussures, sacs, montres" value={f.products} onChangeText={set('products')} />
+            <Field icon="pricetags" label="Types de produits vendus" placeholder="Ex. chaussures, sacs, montres" value={f.products} onChangeText={set('products')} />
           </>
         );
       case 'contact':
@@ -316,10 +366,17 @@ export default function Signup() {
             <View style={[styles.row, { gap: 8 }]}>
               {countryBtn()}
               <View style={{ flex: 1 }}>
-                <Input icon="call-outline" placeholder={country.example || 'Numéro'} value={f.phone} onChangeText={(v) => set('phone')(v.replace(/[^\d ]/g, '').slice(0, 18))} keyboardType="phone-pad" />
+                <Field placeholder={country.example || 'Numéro'} value={f.phone} onChangeText={(v) => set('phone')(v.replace(/[^\d ]/g, '').slice(0, 18))} keyboardType="phone-pad" />
               </View>
             </View>
-            {role !== 'client' ? <Input icon="mail-outline" label="Adresse e-mail" placeholder="nom@exemple.com" value={f.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" /> : null}
+            {role !== 'client' ? <Field icon="mail" label="Adresse e-mail" placeholder="nom@exemple.com" value={f.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" /> : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#E8F8EE', borderRadius: 20, padding: 16, marginTop: 10, gap: 14 }}>
+              <Ionicons name="shield-checkmark" size={40} color="#12A150" />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: F.displayHeavy, fontSize: 17, color: '#0B6B3A' }}>100 % sécurisé</Text>
+                <Text style={{ fontFamily: F.medium, fontSize: 13, color: '#1F5136', marginTop: 2 }}>Vos données sont protégées par notre système de sécurité.</Text>
+              </View>
+            </View>
           </>
         );
       case 'address':
@@ -327,8 +384,8 @@ export default function Signup() {
           <>
             {label('Pays')}
             {countryBtn(true)}
-            <Input icon="business-outline" label="Ville" placeholder="Ex. Conakry" value={f.city} onChangeText={set('city')} autoCapitalize="words" />
-            <Input icon="location-outline" label={role === 'seller' ? 'Adresse professionnelle' : 'Adresse'} placeholder="Quartier, rue, repère" value={f.address} onChangeText={set('address')} />
+            <Field icon="business" label="Ville" placeholder="Ex. Conakry" value={f.city} onChangeText={set('city')} autoCapitalize="words" />
+            <Field icon="location" label={role === 'seller' ? 'Adresse professionnelle' : 'Adresse'} placeholder="Quartier, rue, repère" value={f.address} onChangeText={set('address')} />
           </>
         );
       case 'logo':
@@ -344,7 +401,7 @@ export default function Signup() {
                 </Pressable>
               ))}
             </View>
-            {f.vehicle !== 'velo' ? <Input icon="car-outline" label="Numéro d’immatriculation" placeholder="Ex. RC 1234 A" value={f.plate} onChangeText={(v) => set('plate')(v.toUpperCase())} autoCapitalize="characters" /> : null}
+            {f.vehicle !== 'velo' ? <Field icon="car" label="Numéro d’immatriculation" placeholder="Ex. RC 1234 A" value={f.plate} onChangeText={(v) => set('plate')(v.toUpperCase())} autoCapitalize="characters" /> : null}
           </>
         );
       case 'id':
@@ -365,7 +422,7 @@ export default function Signup() {
       case 'password':
         return (
           <>
-            <Input icon="lock-closed-outline" label="Mot de passe" placeholder="8 caractères minimum" value={f.password} onChangeText={set('password')} secure />
+            <Field icon="lock-closed" label="Mot de passe" placeholder="8 caractères minimum" value={f.password} onChangeText={set('password')} secure />
             {f.password ? (
               <View style={[styles.row, { gap: 6 }]}>
                 {[0, 1, 2].map((i) => (
@@ -374,7 +431,7 @@ export default function Signup() {
                 <Text style={{ fontFamily: F.bold, fontSize: 11.5, color: C.muted, marginLeft: 4 }}>{score >= 3 ? 'Fort' : score === 2 ? 'Moyen' : 'Faible'}</Text>
               </View>
             ) : null}
-            <Input icon="lock-closed-outline" label="Confirmer le mot de passe" placeholder="Retapez le mot de passe" value={f.password2} onChangeText={set('password2')} secure />
+            <Field icon="lock-closed" label="Confirmer le mot de passe" placeholder="Retapez le mot de passe" value={f.password2} onChangeText={set('password2')} secure />
             <Text style={[styles.muted, { fontSize: 11.5 }]}>En créant un compte, vous acceptez les conditions d’utilisation et la politique de confidentialité de Bitiki.</Text>
           </>
         );
@@ -382,40 +439,50 @@ export default function Signup() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#fff' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <LinearGradient colors={['#E9F0FF', '#F7F9FF', '#FFFFFF']} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+      {/* Vagues bleu et orange avec la silhouette de la ville, en bas de l'écran */}
+      <Image source={require('../../../assets/signup-waves.webp')} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', aspectRatio: 1080 / 760 }} contentFit="cover" pointerEvents="none" />
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20 }}>
         <View style={styles.row}>
-          <Pressable onPress={prev} hitSlop={10} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.field, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="chevron-back" size={22} color={C.text} />
+          <Pressable onPress={prev} hitSlop={10} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', shadowColor: '#1A3FB8', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 }}>
+            <Ionicons name="chevron-back" size={22} color={NAVY} />
           </Pressable>
-          <Text style={{ flex: 1, textAlign: 'right', fontFamily: F.bold, fontSize: 13, color: C.muted }}>
-            Étape {step + 1} sur {steps.length}
-          </Text>
+          <View style={{ flex: 1, alignItems: 'center' }}>
+            <Image source={require('../../../assets/bitiki-logo-full.webp')} style={{ width: 128, height: 62 }} contentFit="contain" />
+          </View>
+          <View style={{ paddingHorizontal: 14, height: 40, borderRadius: 20, backgroundColor: '#fff', justifyContent: 'center', shadowColor: '#1A3FB8', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 }}>
+            <Text style={{ fontFamily: F.bold, fontSize: 13, color: NAVY }}>Étape {step + 1} sur {steps.length}</Text>
+          </View>
         </View>
-        {/* Barre de progression par étapes */}
-        <View style={[styles.row, { gap: 6, marginTop: 14 }]}>
-          {steps.map((s, i) => (
-            <View key={s} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i <= step ? C.primary : C.border }} />
-          ))}
+        {/* Barre de progression continue */}
+        <View style={{ height: 8, borderRadius: 4, backgroundColor: LINE, marginTop: 18, overflow: 'hidden' }}>
+          <LinearGradient colors={['#2F6BFF', '#1A3FB8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: `${((step + 1) / steps.length) * 100}%`, height: 8, borderRadius: 4 }} />
         </View>
       </View>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 160 }} keyboardShouldPersistTaps="handled">
         <StepAnim k={`${role}-${key}`} back={back}>
-          <Text style={{ fontFamily: F.displayHeavy, fontSize: 28, color: C.text, letterSpacing: -0.5 }}>{TITLES[key][0]}</Text>
-          <Text style={{ fontFamily: F.medium, fontSize: 15, color: C.muted, marginTop: -4, marginBottom: 6 }}>{TITLES[key][1]}</Text>
+          <Text style={{ fontFamily: F.displayHeavy, fontSize: 30, color: NAVY, letterSpacing: -0.6 }}>{TITLES[key][0]}</Text>
+          <Text style={{ fontFamily: F.medium, fontSize: 16, color: '#3D4A6B', marginTop: -4, marginBottom: 10 }}>{TITLES[key][1]}</Text>
           {content()}
         </StepAnim>
       </ScrollView>
-      <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 14, borderTopWidth: 1, borderTopColor: C.border, backgroundColor: '#fff' }}>
-        <Button label={busy || (last ? 'Créer mon compte' : 'Suivant')} icon={last ? 'checkmark' : 'arrow-forward'} onPress={next} loading={!!busy} />
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 22, paddingBottom: insets.bottom + 18 }}>
+        <Pressable onPress={busy ? undefined : next} style={{ borderRadius: 32, borderWidth: 2, borderColor: '#fff', shadowColor: '#0B2E9E', shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 8 }}>
+          <LinearGradient colors={['#2F6BFF', '#0B2E9E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: 62, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+            <Text style={{ fontFamily: F.displayHeavy, fontSize: 19, color: '#fff' }}>{busy || (last ? 'Créer mon compte' : 'Suivant')}</Text>
+            {busy ? null : <Ionicons name={last ? 'checkmark' : 'arrow-forward'} size={22} color="#fff" />}
+          </LinearGradient>
+        </Pressable>
         {step === 0 ? (
           <Pressable onPress={() => router.replace('/login')} style={{ alignSelf: 'center', paddingTop: 12 }}>
-            <Text style={{ fontFamily: F.medium, color: C.muted, fontSize: 14 }}>
-              Déjà un compte ? <Text style={{ color: C.primary, fontFamily: F.heavy }}>Se connecter</Text>
+            <Text style={{ fontFamily: F.semibold, color: '#fff', fontSize: 14 }}>
+              Déjà un compte ? <Text style={{ color: '#fff', fontFamily: F.heavy, textDecorationLine: 'underline' }}>Se connecter</Text>
             </Text>
           </Pressable>
         ) : null}
       </View>
+
       <Modal visible={picker} transparent animationType="slide" onRequestClose={() => setPicker(false)}>
         <Pressable onPress={() => setPicker(false)} style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.45)' }} />
         <View style={{ height: '80%', backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingBottom: insets.bottom + 8 }}>
@@ -437,9 +504,7 @@ export default function Signup() {
                   setQ('');
                 }}
                 style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, backgroundColor: c.code === country.code ? C.primarySoft : '#fff' }}>
-                <View style={{ width: 34, paddingVertical: 3, borderRadius: 6, backgroundColor: C.field, alignItems: 'center' }}>
-                  <RNText style={{ fontFamily: F.bold, fontSize: 11, color: C.text }}>{c.code}</RNText>
-                </View>
+                <RNText style={{ fontSize: 22 }}>{c.flag}</RNText>
                 <RNText style={{ flex: 1, marginLeft: 12, fontFamily: F.semibold, fontSize: 15, color: C.text }}>{c.name}</RNText>
                 <RNText style={{ fontFamily: F.bold, fontSize: 14, color: C.muted }}>+{c.dial}</RNText>
               </Pressable>
