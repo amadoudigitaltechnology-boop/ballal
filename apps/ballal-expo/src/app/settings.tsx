@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { dataSaver, setDataSaver } from '@/lib/images';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Switch, Text as RNText, View } from 'react-native';
 import { Text } from '@/components/T';
+import { Flag } from '@/components/brand';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card, FadeIn, Logo, Pressy, ScreenHeader, styles } from '@/components/ui';
@@ -80,7 +81,7 @@ export default function Settings() {
               const on = c.code === cur;
               return (
                 <Pressy key={c.code} onPress={() => setCurrency(c.code)} style={[styles.row, { padding: 9, borderRadius: 14, backgroundColor: on ? C.primarySoft : 'transparent', marginTop: i ? 2 : 0 }]}>
-                  <Text style={{ fontSize: 20, width: 32, textAlign: 'center' }}>{c.flag}</Text>
+                  <View style={{ width: 32, alignItems: 'center' }}>{c.iso ? <Flag code={c.iso} size={18} /> : <Ionicons name="earth" size={20} color={C.primary} />}</View>
                   <View style={{ flex: 1, marginLeft: 8 }}>
                     <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.text }}>{c.label}</Text>
                     <Text style={{ fontFamily: F.medium, fontSize: 12, color: C.muted }}>Exemple : {usd(88000, c.code)}</Text>
@@ -222,7 +223,7 @@ function LangRow() {
               onPress={() => setLang(o.k)}
               style={{ width: '31%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 12, borderWidth: 1.5, borderColor: lang === o.k ? C.primary : C.border, backgroundColor: lang === o.k ? C.primary + '12' : '#fff' }}
             >
-              <RNText style={{ fontSize: 18 }}>{o.flag}</RNText>
+              <Flag code={o.iso} size={16} />
               <RNText style={{ fontFamily: F.bold, fontSize: 12.5, color: lang === o.k ? C.primary : C.text }}>{o.label}</RNText>
             </Pressy>
           ))}

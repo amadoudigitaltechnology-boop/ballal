@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Alert, FlatList, KeyboardAvoidingView, Modal, Pressable, Text as RNText, ScrollView, View } from 'react-native';
 import { Text } from '@/components/T';
+import { Flag } from '@/components/brand';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, FadeIn, Input, Logo, Pressy, Rise, styles } from '@/components/ui';
@@ -213,9 +214,7 @@ export default function Login() {
             {!useMail ? (
               <View style={[styles.row, { gap: 8 }]}>
                 <Pressable onPress={() => setPicker(true)} style={{ height: 52, borderRadius: 16, borderWidth: 1, borderColor: C.border, backgroundColor: C.field, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <View style={{ paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, backgroundColor: C.text }}>
-                    <RNText style={{ fontFamily: F.bold, fontSize: 11, color: '#fff' }}>{country.code}</RNText>
-                  </View>
+                  <Flag code={country.code} size={20} />
                   <Text style={{ fontFamily: F.bold, fontSize: 14.5, color: C.text }}>{dial}</Text>
                   <Ionicons name="chevron-down" size={14} color={C.muted} />
                 </Pressable>
@@ -324,9 +323,7 @@ export default function Login() {
                   setCountryQ('');
                 }}
                 style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, backgroundColor: c.code === country.code ? C.primarySoft : '#fff' }}>
-                <View style={{ width: 34, paddingVertical: 3, borderRadius: 6, backgroundColor: C.field, alignItems: 'center' }}>
-                  <RNText style={{ fontFamily: F.bold, fontSize: 11, color: C.text }}>{c.code}</RNText>
-                </View>
+                <Flag code={c.code} size={22} />
                 <RNText style={{ flex: 1, marginLeft: 12, fontFamily: F.semibold, fontSize: 15, color: C.text }}>{c.name}</RNText>
                 <RNText style={{ fontFamily: F.bold, fontSize: 14, color: C.muted }}>+{c.dial}</RNText>
               </Pressable>

@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, Dimensions, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BLUE, INK2, LINE, NAVY, PillButton, SOFT } from '@/components/brand';
 
 import { Button, FadeIn, Pressy, styles, tap } from '@/components/ui';
 import { MARKET_CATEGORIES, categoryLabel, createListing, gnf, uploadMarketPhoto } from '@/lib/market';
@@ -153,28 +154,32 @@ export default function NewListing() {
   const main = photos[0];
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {/* En-tête orange avec progression */}
-      <LinearGradient colors={['#FF9A3D', C.accent, '#F25C05']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 6, paddingBottom: 16, paddingHorizontal: 12, borderBottomLeftRadius: 26, borderBottomRightRadius: 26 }}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <LinearGradient colors={['#E9F0FF', '#F5F8FF', '#FFFFFF']} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+      {/* En-tête Bitiki : retour, logo, progression */}
+      <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 18 }}>
         <View style={styles.row}>
-          <Pressable onPress={() => router.back()} hitSlop={10} style={{ padding: 6 }}>
-            <Ionicons name="close" size={26} color="#fff" />
+          <Pressable onPress={() => router.back()} hitSlop={10} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', ...shadow }}>
+            <Ionicons name="close" size={22} color={NAVY} />
           </Pressable>
-          <View style={{ flex: 1, marginLeft: 4 }}>
-            <Text style={{ color: '#fff', fontFamily: F.displayHeavy, fontSize: 21 }}>Vendre un article</Text>
-            <Text style={{ color: 'rgba(255,255,255,0.9)', fontFamily: F.medium, fontSize: 12.5 }}>Une belle annonce se vend plus vite</Text>
+          <View style={{ flex: 1, alignItems: 'center' }}>
+            <Image source={require('../../../assets/bitiki-logo-full.webp')} style={{ width: 120, height: 56 }} contentFit="contain" />
           </View>
-          <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 14 }}>{Math.round(progress * 100)} %</Text>
+          <View style={{ paddingHorizontal: 14, height: 40, borderRadius: 20, backgroundColor: '#fff', justifyContent: 'center', ...shadow }}>
+            <Text style={{ fontFamily: F.bold, fontSize: 13, color: NAVY }}>{Math.round(progress * 100)} %</Text>
+          </View>
         </View>
-        <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.3)', marginTop: 12, marginHorizontal: 6 }}>
-          <View style={{ width: `${Math.max(4, progress * 100)}%`, height: 6, borderRadius: 3, backgroundColor: '#fff' }} />
+        <View style={{ height: 8, borderRadius: 4, backgroundColor: LINE, marginTop: 16, overflow: 'hidden' }}>
+          <LinearGradient colors={['#2F6BFF', '#1A3FB8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: `${Math.max(4, progress * 100)}%`, height: 8, borderRadius: 4 }} />
         </View>
-      </LinearGradient>
+        <Text style={{ fontFamily: F.displayHeavy, fontSize: 28, color: NAVY, letterSpacing: -0.5, marginTop: 14 }}>Vendre un article</Text>
+        <Text style={{ fontFamily: F.medium, fontSize: 15, color: INK2 }}>Une belle annonce se vend plus vite</Text>
+      </View>
 
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 150, gap: 14 }} keyboardShouldPersistTaps="handled" overScrollMode="never">
+      <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 12, paddingBottom: 150, gap: 14 }} keyboardShouldPersistTaps="handled" overScrollMode="never">
         {/* Photos */}
         <FadeIn>
-          <Section icon="images" title="Photos" hint={`${photos.length}/${MAX_PHOTOS} · la première est la photo principale`}>
+          <Section n={1} icon="images" title="Photos" hint={`${photos.length}/${MAX_PHOTOS} · la première est la photo principale`}>
             {main ? (
               <View>
                 <Image source={main.uri} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 18 }} contentFit="cover" />
@@ -183,11 +188,11 @@ export default function NewListing() {
                 </View>
               </View>
             ) : (
-              <Pressy onPress={fromGallery} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: '#FDBA74', backgroundColor: '#FFF7ED', alignItems: 'center', justifyContent: 'center' }}>
-                <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: '#FFEDD5', alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name="images" size={30} color={C.accent} />
-                </View>
-                <Text style={{ fontFamily: F.heavy, fontSize: 15.5, color: C.text, marginTop: 10 }}>Ajoutez vos photos</Text>
+              <Pressy onPress={fromGallery} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: '#B9C8EE', backgroundColor: '#F7F9FF', alignItems: 'center', justifyContent: 'center' }}>
+                <LinearGradient colors={['#2F6BFF', '#1A3FB8']} style={{ width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="images" size={30} color="#fff" />
+                </LinearGradient>
+                <Text style={{ fontFamily: F.heavy, fontSize: 15.5, color: NAVY, marginTop: 10 }}>Ajoutez vos photos</Text>
                 <Text style={[styles.muted, { fontSize: 12.5, marginTop: 2 }]}>Jusqu’à {MAX_PHOTOS} photos, sélection multiple</Text>
               </Pressy>
             )}
@@ -196,7 +201,7 @@ export default function NewListing() {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 }}>
                 {photos.map((p, i) => (
                   <Pressable key={p.uri} onPress={() => i > 0 && makeMain(p.uri)}>
-                    <Image source={p.uri} style={{ width: TILE, height: TILE, borderRadius: 14, borderWidth: i === 0 ? 2.5 : 0, borderColor: C.accent }} contentFit="cover" />
+                    <Image source={p.uri} style={{ width: TILE, height: TILE, borderRadius: 14, borderWidth: i === 0 ? 2.5 : 0, borderColor: '#2F6BFF' }} contentFit="cover" />
                     <Pressable onPress={() => setPhotos(photos.filter((x) => x.uri !== p.uri))} hitSlop={8} style={{ position: 'absolute', right: -5, top: -5, backgroundColor: C.danger, borderRadius: 11, padding: 3, borderWidth: 2, borderColor: '#fff' }}>
                       <Ionicons name="close" size={11} color="#fff" />
                     </Pressable>
@@ -222,11 +227,11 @@ export default function NewListing() {
 
         {/* Informations */}
         <FadeIn index={1}>
-          <Section icon="create" title="Informations">
+          <Section n={2} icon="create" title="Informations">
             <FieldLabel text="Titre de l’annonce" count={`${title.length}/80`} />
             <Field icon="pricetag-outline" value={title} onChangeText={setTitle} placeholder="Ex. iPhone 13 128 Go, très propre" maxLength={80} />
             <FieldLabel text="Prix" />
-            <View style={[styles.row, { backgroundColor: C.field, borderRadius: 16, height: 58, paddingHorizontal: 16 }]}>
+            <View style={[styles.row, BOX, { height: 62, paddingHorizontal: 16 }]}>
               <TextInput
                 value={price}
                 onChangeText={setPrice}
@@ -234,15 +239,15 @@ export default function NewListing() {
                 placeholderTextColor="#94A3B8"
                 keyboardType="decimal-pad"
                 maxLength={18}
-                style={{ flex: 1, minWidth: 0, fontFamily: F.displayHeavy, fontSize: 24, color: C.text }}
+                style={{ flex: 1, minWidth: 0, fontFamily: F.displayHeavy, fontSize: 24, color: NAVY }}
               />
-              <View style={{ backgroundColor: '#FFEDD5', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 }}>
-                <Text style={{ fontFamily: F.heavy, color: C.accent, fontSize: 13 }}>{currencyInfo().symbol}</Text>
+              <View style={{ backgroundColor: SOFT, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 }}>
+                <Text style={{ fontFamily: F.heavy, color: BLUE, fontSize: 13 }}>{currencyInfo().symbol}</Text>
               </View>
             </View>
             {amount ? <Text style={{ fontFamily: F.semibold, color: C.muted, fontSize: 12.5, marginTop: 6, marginLeft: 4 }}>Affiché : {gnf(amount)}</Text> : null}
             <FieldLabel text="Ancien prix (facultatif, pour afficher une promo)" />
-            <View style={[styles.row, { backgroundColor: C.field, borderRadius: 16, height: 50, paddingHorizontal: 16 }]}>
+            <View style={[styles.row, BOX, { height: 54, paddingHorizontal: 16 }]}>
               <TextInput
                 value={oldPrice}
                 onChangeText={setOldPrice}
@@ -263,16 +268,16 @@ export default function NewListing() {
 
         {/* Catégorie */}
         <FadeIn index={2}>
-          <Section icon="grid" title="Catégorie">
+          <Section n={3} icon="grid" title="Catégorie">
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               {MARKET_CATEGORIES.map((c) => {
                 const on = category === c.key;
                 return (
                   <Pressy key={c.key} onPress={() => setCategory(c.key)} style={{ width: TILE, alignItems: 'center' }}>
-                    <View style={{ width: TILE, height: TILE * 0.82, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.accent : '#FFF7ED', borderWidth: on ? 0 : 1, borderColor: '#FED7AA' }}>
-                      <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={24} color={on ? '#fff' : C.accent} />
+                    <View style={{ width: TILE, height: TILE * 0.82, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#1A47D1' : '#F4F7FF', borderWidth: on ? 0 : 1, borderColor: LINE }}>
+                      <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={24} color={on ? '#fff' : BLUE} />
                     </View>
-                    <Text numberOfLines={1} style={{ fontFamily: on ? F.heavy : F.semibold, fontSize: 11.5, color: on ? C.accent : C.text, marginTop: 5 }}>{c.label}</Text>
+                    <Text numberOfLines={1} style={{ fontFamily: on ? F.heavy : F.semibold, fontSize: 11.5, color: on ? BLUE : NAVY, marginTop: 5 }}>{c.label}</Text>
                   </Pressy>
                 );
               })}
@@ -282,7 +287,7 @@ export default function NewListing() {
 
         {/* État + quartier */}
         <FadeIn index={3}>
-          <Section icon="pricetag" title="État et lieu">
+          <Section n={4} icon="pricetag" title="État et lieu">
             <View style={{ flexDirection: 'row', gap: 10 }}>
               {(
                 [
@@ -292,7 +297,7 @@ export default function NewListing() {
               ).map((o) => {
                 const on = condition === o.k;
                 return (
-                  <Pressy key={o.k} onPress={() => setCondition(o.k)} style={{ flex: 1, borderRadius: 16, padding: 12, backgroundColor: on ? C.primarySoft : C.field, borderWidth: 1.5, borderColor: on ? C.primary : 'transparent' }}>
+                  <Pressy key={o.k} onPress={() => setCondition(o.k)} style={{ flex: 1, borderRadius: 16, padding: 12, backgroundColor: on ? '#E6EEFF' : '#fff', borderWidth: 1.5, borderColor: on ? '#2F6BFF' : LINE }}>
                     <View style={styles.row}>
                       <Ionicons name={o.icon} size={18} color={on ? C.primary : C.muted} />
                       <Text style={{ marginLeft: 6, fontFamily: F.heavy, fontSize: 14.5, color: on ? C.primary : C.text }}>{o.label}</Text>
@@ -309,7 +314,7 @@ export default function NewListing() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginTop: 8 }}>
               {COMMUNES.map((c) => (
                 <Pressable key={c} onPress={() => setPlace(c)}>
-                  <View style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: place === c ? C.primary : '#fff', borderWidth: 1, borderColor: place === c ? C.primary : C.border }}>
+                  <View style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: place === c ? '#1A47D1' : '#fff', borderWidth: 1, borderColor: place === c ? '#1A47D1' : LINE }}>
                     <Text style={{ fontFamily: F.semibold, fontSize: 12, color: place === c ? '#fff' : C.text }}>{c}</Text>
                   </View>
                 </Pressable>
@@ -320,8 +325,8 @@ export default function NewListing() {
 
         {/* Vidéo et achat groupé */}
         <FadeIn index={4}>
-          <Section icon="videocam" title="Vidéo et achat groupé (facultatif)">
-            <Pressable onPress={video ? () => setVideo(null) : pickVideo} style={[styles.row, { backgroundColor: C.field, borderRadius: 14, padding: 12 }]}>
+          <Section n={5} icon="videocam" title="Vidéo et achat groupé (facultatif)">
+            <Pressable onPress={video ? () => setVideo(null) : pickVideo} style={[styles.row, BOX, { padding: 12, borderStyle: 'dashed' }]}>
               <Ionicons name={video ? 'checkmark-circle' : 'videocam-outline'} size={22} color={video ? C.success : C.primary} />
               <Text style={{ flex: 1, marginLeft: 10, fontFamily: F.bold, fontSize: 13.5, color: C.text }}>
                 {video ? `Vidéo ajoutée (${Math.round(video.duration / 1000)} s) · toucher pour retirer` : 'Ajouter une vidéo de 30 s (elle apparaît dans « Découvrir »)'}
@@ -329,8 +334,8 @@ export default function NewListing() {
             </Pressable>
             <FieldLabel text="Prix groupé et nombre d’acheteurs" />
             <View style={[styles.row, { gap: 8 }]}>
-              <TextInput value={groupPrice} onChangeText={setGroupPrice} placeholder={`Prix groupé (${currencyInfo().symbol})`} placeholderTextColor="#94A3B8" keyboardType="decimal-pad" style={{ flex: 1.4, height: 46, borderRadius: 14, backgroundColor: C.field, paddingHorizontal: 12, fontFamily: F.bold, fontSize: 14, color: C.text }} />
-              <TextInput value={groupSize} onChangeText={(t) => setGroupSize(t.replace(/\D/g, '').slice(0, 2))} placeholder="Acheteurs (2-20)" placeholderTextColor="#94A3B8" keyboardType="number-pad" style={{ flex: 1, height: 46, borderRadius: 14, backgroundColor: C.field, paddingHorizontal: 12, fontFamily: F.bold, fontSize: 14, color: C.text }} />
+              <TextInput value={groupPrice} onChangeText={setGroupPrice} placeholder={`Prix groupé (${currencyInfo().symbol})`} placeholderTextColor="#94A3B8" keyboardType="decimal-pad" style={{ flex: 1.4, height: 52, ...BOX, paddingHorizontal: 12, fontFamily: F.bold, fontSize: 14, color: C.text }} />
+              <TextInput value={groupSize} onChangeText={(t) => setGroupSize(t.replace(/\D/g, '').slice(0, 2))} placeholder="Acheteurs (2-20)" placeholderTextColor="#94A3B8" keyboardType="number-pad" style={{ flex: 1, height: 52, ...BOX, paddingHorizontal: 12, fontFamily: F.bold, fontSize: 14, color: C.text }} />
             </View>
             <Text style={[styles.muted, { fontSize: 12, marginTop: 6 }]}>Quand assez d’acheteurs rejoignent le groupe, chacun peut commander à ce prix pendant 48 h.</Text>
           </Section>
@@ -338,7 +343,7 @@ export default function NewListing() {
 
         {/* Description */}
         <FadeIn index={4}>
-          <Section icon="document-text" title="Description">
+          <Section n={6} icon="document-text" title="Description">
             <View style={styles.row}>
               <View style={{ flex: 1 }}>
                 <FieldLabel text="Décrivez votre article" count={`${description.length}/2000`} first />
@@ -360,7 +365,7 @@ export default function NewListing() {
                 <Text style={{ marginLeft: 5, fontFamily: F.bold, fontSize: 12, color: C.primary }}>Rédiger pour moi</Text>
               </Pressable>
             </View>
-            <View style={{ backgroundColor: C.field, borderRadius: 16, padding: 14, minHeight: 130 }}>
+            <View style={[BOX, { padding: 14, minHeight: 130 }]}>
               <TextInput
                 value={description}
                 onChangeText={setDescription}
@@ -381,21 +386,23 @@ export default function NewListing() {
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, paddingBottom: Math.max(insets.bottom, 14), backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, ...shadow }}>
         {step ? <Text style={[styles.muted, { textAlign: 'center', marginBottom: 8 }]}>{step}</Text> : null}
-        <Button label={amount ? `Publier · ${gnf(amount)}` : 'Publier l’article'} icon="rocket-outline" variant="accent" onPress={publish} loading={busy} />
+        <PillButton label={amount ? `Publier · ${gnf(amount)}` : 'Publier l’article'} icon="rocket" onPress={publish} loading={busy} />
       </View>
     </KeyboardAvoidingView>
   );
 }
 
-function Section({ icon, title, hint, children }: { icon: keyof typeof Ionicons.glyphMap; title: string; hint?: string; children: React.ReactNode }) {
+const BOX = { backgroundColor: '#fff', borderRadius: 18, borderWidth: 1.5, borderColor: LINE } as const;
+
+function Section({ n, icon, title, hint, children }: { n?: number; icon: keyof typeof Ionicons.glyphMap; title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <View style={[styles.card, { padding: 18 }]}>
-      <View style={[styles.row, { marginBottom: 12 }]}>
-        <View style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: '#FFEDD5', alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name={icon} size={16} color={C.accent} />
-        </View>
-        <Text style={{ marginLeft: 10, fontFamily: F.display, fontSize: 16, color: C.text }}>{title}</Text>
-        {hint ? <Text style={[styles.muted, { flex: 1, textAlign: 'right', fontSize: 11.5, marginLeft: 8 }]} numberOfLines={1}>{hint}</Text> : null}
+    <View style={{ backgroundColor: '#fff', borderRadius: 24, borderWidth: 1, borderColor: LINE, padding: 18, shadowColor: '#1A3FB8', shadowOpacity: 0.07, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3 }}>
+      <View style={[styles.row, { marginBottom: 14 }]}>
+        <LinearGradient colors={['#2F6BFF', '#1A3FB8']} style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }}>
+          {n ? <Text style={{ fontFamily: F.displayHeavy, fontSize: 15, color: '#fff' }}>{n}</Text> : <Ionicons name={icon} size={17} color="#fff" />}
+        </LinearGradient>
+        <Text style={{ marginLeft: 12, fontFamily: F.displayHeavy, fontSize: 17, color: NAVY, flexShrink: 1 }}>{title}</Text>
+        {hint ? <Text style={{ flex: 1, textAlign: 'right', fontSize: 11.5, marginLeft: 8, fontFamily: F.medium, color: INK2 }} numberOfLines={1}>{hint}</Text> : null}
       </View>
       {children}
     </View>
@@ -404,27 +411,29 @@ function Section({ icon, title, hint, children }: { icon: keyof typeof Ionicons.
 
 function FieldLabel({ text, count, first }: { text: string; count?: string; first?: boolean }) {
   return (
-    <View style={[styles.row, { marginTop: first ? 0 : 12, marginBottom: 6 }]}>
-      <Text style={{ flex: 1, fontFamily: F.bold, fontSize: 13, color: C.text }}>{text}</Text>
-      {count ? <Text style={{ fontFamily: F.medium, fontSize: 11.5, color: C.muted }}>{count}</Text> : null}
+    <View style={[styles.row, { marginTop: first ? 0 : 14, marginBottom: 8 }]}>
+      <Text style={{ flex: 1, fontFamily: F.display, fontSize: 14.5, color: NAVY }}>{text}</Text>
+      {count ? <Text style={{ fontFamily: F.medium, fontSize: 11.5, color: INK2 }}>{count}</Text> : null}
     </View>
   );
 }
 
 function Field({ icon, ...p }: { icon: keyof typeof Ionicons.glyphMap } & React.ComponentProps<typeof TextInput>) {
   return (
-    <View style={[styles.row, { backgroundColor: C.field, borderRadius: 16, height: 52, paddingHorizontal: 14 }]}>
-      <Ionicons name={icon} size={18} color={C.muted} />
-      <TextInput placeholderTextColor="#94A3B8" {...p} style={{ flex: 1, marginLeft: 10, fontFamily: F.body, fontSize: 14.5, color: C.text }} />
+    <View style={[styles.row, BOX, { height: 58, paddingHorizontal: 10 }]}>
+      <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: SOFT, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={18} color={BLUE} />
+      </View>
+      <TextInput placeholderTextColor="#94A3B8" {...p} style={{ flex: 1, marginLeft: 10, fontFamily: F.semibold, fontSize: 15, color: NAVY }} />
     </View>
   );
 }
 
 function PickBtn({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }) {
   return (
-    <Pressy onPress={onPress} style={[styles.row, { flex: 1, justifyContent: 'center', height: 46, borderRadius: 14, backgroundColor: '#FFF7ED', borderWidth: 1, borderColor: '#FED7AA' }]}>
-      <Ionicons name={icon} size={18} color={C.accent} />
-      <Text style={{ marginLeft: 6, fontFamily: F.bold, fontSize: 13.5, color: C.accent }}>{label}</Text>
+    <Pressy onPress={onPress} style={[styles.row, { flex: 1, justifyContent: 'center', height: 50, borderRadius: 16, backgroundColor: SOFT, borderWidth: 1, borderColor: '#C9D7FF' }]}>
+      <Ionicons name={icon} size={18} color={BLUE} />
+      <Text style={{ marginLeft: 6, fontFamily: F.bold, fontSize: 13.5, color: BLUE }}>{label}</Text>
     </Pressy>
   );
 }

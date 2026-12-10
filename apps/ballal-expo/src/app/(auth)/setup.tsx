@@ -2,11 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Alert, Animated, Modal, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/T';
+import { Flag } from '@/components/brand';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, FadeIn, Input, styles } from '@/components/ui';
-import { flag } from '@/lib/geo';
 import { useSession } from '@/lib/session';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
@@ -134,7 +134,7 @@ export default function Setup() {
             <Pressable
               onPress={() => setPicker(true)}
               style={[styles.row, { backgroundColor: C.field, borderRadius: 18, height: 56, paddingHorizontal: 16, borderWidth: 1.5, borderColor: country ? C.primary : 'transparent' }]}>
-              <Text style={{ fontSize: 26 }}>{current ? flag(current.code) : ''}</Text>
+              {current ? <Flag code={current.code} size={22} /> : null}
               {!current ? <Ionicons name="earth-outline" size={22} color={C.muted} /> : null}
               <Text style={{ flex: 1, marginLeft: 10, fontFamily: F.semibold, fontSize: 15, color: current ? C.text : C.muted }}>
                 {current ? current.name : 'Choisissez votre pays'}
@@ -230,7 +230,7 @@ export default function Setup() {
                     setCountryQ('');
                   }}
                   style={[styles.row, { paddingHorizontal: 20, paddingVertical: 14, backgroundColor: on ? C.primarySoft : '#fff' }]}>
-                  <Text style={{ fontSize: 28, width: 40 }}>{flag(c.code)}</Text>
+                  <Flag code={c.code} size={24} />
                   <Text style={{ flex: 1, marginLeft: 12, fontFamily: on ? F.bold : F.semibold, fontSize: 15, color: C.text }}>{c.name}</Text>
                   <Text style={[styles.muted, { fontSize: 13 }]}>{c.dial_code}</Text>
                 </Pressable>

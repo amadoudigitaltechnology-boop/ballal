@@ -6,11 +6,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Pressable, View } from 'react-native';
 import { Text } from '@/components/T';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BLUE, BrandScreen, Field, INK2, LINE, NAVY, Pastille, PillButton, SoftCard } from '@/components/brand';
 
-import { Button, Card, FadeIn, Input, styles } from '@/components/ui';
+import { Card, FadeIn, styles } from '@/components/ui';
 import { startPayment } from '@/lib/api';
 import { optimizePhoto } from '@/lib/images';
 import { useMoney } from '@/lib/money';
@@ -26,7 +26,6 @@ type Doc = { id: string; status: 'pending' | 'approved' | 'rejected'; payment_re
 /** Vérification du compte : informations sur l'entreprise (RCCM et pièce d'identité facultatifs) + paiement GeniusPay. */
 export default function Verification() {
   const gnf = useMoney();
-  const insets = useSafeAreaInsets();
   const { session, profile } = useSession();
   const uid = session?.user.id ?? '';
   const [doc, setDoc] = useState<Doc | null | undefined>(undefined);
@@ -130,115 +129,149 @@ export default function Verification() {
 
   const paid = !!doc?.payment_reference;
 
-  return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <LinearGradient colors={['#0E9F6E', '#057A55']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 6, paddingBottom: 22, paddingHorizontal: 12, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
-        <View style={styles.row}>
-          <Pressable onPress={() => router.back()} hitSlop={10} style={{ padding: 6 }}>
-            <Ionicons name="chevron-back" size={26} color="#fff" />
-          </Pressable>
-          <View style={{ flex: 1, marginLeft: 4 }}>
-            <Text style={{ color: '#fff', fontFamily: F.displayHeavy, fontSize: 22 }}>Compte vérifié</Text>
-            <Text style={{ color: 'rgba(255,255,255,0.88)', fontFamily: F.medium, fontSize: 13 }}>Le badge qui inspire confiance aux clients</Text>
-          </View>
-          <Ionicons name="shield-checkmark" size={34} color="#fff" />
+  const stepHead = (n: number, title: string, sub: string, done?: boolean) => (
+    <View style={[styles.row, { marginBottom: 14 }]}>
+      {done ? (
+        <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#12A150', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="checkmark" size={18} color="#fff" />
         </View>
-      </LinearGradient>
-
-      {doc === undefined ? (
-        <ActivityIndicator color={C.primary} style={{ marginTop: 40 }} />
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 30 }}>
-          {doc?.status === 'approved' ? (
-            <FadeIn>
-              <Card style={{ alignItems: 'center', padding: 24 }}>
-                <Ionicons name="checkmark-circle" size={70} color={C.success} />
-                <Text style={[styles.h2, { marginTop: 10 }]}>Votre compte est vérifié</Text>
-                <Text style={[styles.muted, { textAlign: 'center', marginTop: 6 }]}>Le badge vérifié apparaît sur votre profil et vos annonces.</Text>
-              </Card>
-            </FadeIn>
-          ) : doc?.status === 'pending' && paid ? (
-            <FadeIn>
-              <Card style={{ alignItems: 'center', padding: 24 }}>
-                <Ionicons name="time" size={64} color={C.accent} />
-                <Text style={[styles.h2, { marginTop: 10, textAlign: 'center' }]}>Paiement reçu, activation du badge</Text>
-                <Text style={[styles.muted, { textAlign: 'center', marginTop: 6 }]}>Votre badge vérifié s’active dans quelques instants. Vous recevrez une notification.</Text>
-              </Card>
-            </FadeIn>
-          ) : (
+        <LinearGradient colors={['#2F6BFF', '#1A3FB8']} style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: F.displayHeavy, color: '#fff', fontSize: 15 }}>{n}</Text>
+        </LinearGradient>
+      )}
+      <View style={{ flex: 1, marginLeft: 12 }}>
+        <Text style={{ fontFamily: F.displayHeavy, fontSize: 17, color: NAVY }}>{title}</Text>
+        <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: INK2 }}>{sub}</Text>
+      </View>
+    </View>
+  );
+  const editing = !doc || doc.status === 'rejected';
+
+  return (
+    <BrandScreen
+      title="Vérification du compte"
+      subtitle="Le badge qui inspire confiance aux clients"
+      right={<Pastille icon="shield-checkmark" size={46} solid />}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/account'))}
+      footer={doc && doc.status !== 'rejected' && (doc.status === 'approved' || paid) ? undefined : <PillButton label={busy || `Payer ${fee ? gnf(fee) : ''}`} icon="lock-closed" onPress={submitAndPay} loading={!!busy} />}>
+      {doc === undefined ? (
+        <ActivityIndicator color={BLUE} style={{ marginTop: 40 }} />
+      ) : doc?.status === 'approved' ? (
+        <FadeIn>
+          <SoftCard style={{ alignItems: 'center', padding: 28 }}>
+            <Pastille icon="checkmark-circle" size={84} color="#12A150" bg="#E8F8EE" />
+            <Text style={{ fontFamily: F.displayHeavy, fontSize: 21, color: NAVY, marginTop: 14 }}>Votre compte est vérifié</Text>
+            <Text style={{ fontFamily: F.medium, color: INK2, textAlign: 'center', marginTop: 6 }}>Le badge vérifié apparaît sur votre profil et vos annonces.</Text>
+          </SoftCard>
+        </FadeIn>
+      ) : doc?.status === 'pending' && paid ? (
+        <FadeIn>
+          <SoftCard style={{ alignItems: 'center', padding: 28 }}>
+            <Pastille icon="time" size={84} color="#E8590C" bg="#FFF1E6" />
+            <Text style={{ fontFamily: F.displayHeavy, fontSize: 20, color: NAVY, marginTop: 14, textAlign: 'center' }}>Paiement reçu, activation du badge</Text>
+            <Text style={{ fontFamily: F.medium, color: INK2, textAlign: 'center', marginTop: 6 }}>Votre badge vérifié s’active dans quelques instants. Vous recevrez une notification.</Text>
+          </SoftCard>
+        </FadeIn>
+      ) : (
+        <>
+          <FadeIn>
+            <BadgePreview name={profile?.fullName ?? 'Votre nom'} />
+          </FadeIn>
+          <FadeIn index={1}>
+            <SoftCard>
+              {[
+                ['shield-checkmark', 'Badge « Vérifié » sur votre profil'],
+                ['trending-up', 'Mieux classé dans les recherches'],
+                ['people', 'Plus de confiance, plus de clients'],
+              ].map(([icon, label]) => (
+                <View key={label} style={[styles.row, { marginBottom: 12 }]}>
+                  <Pastille icon={icon as keyof typeof Ionicons.glyphMap} size={34} color="#12A150" bg="#E8F8EE" />
+                  <Text style={{ marginLeft: 12, fontFamily: F.semibold, fontSize: 14.5, color: NAVY, flex: 1 }}>{label}</Text>
+                </View>
+              ))}
+              <View style={[styles.row, { marginTop: 4, paddingTop: 14, borderTopWidth: 1, borderTopColor: LINE, justifyContent: 'space-between' }]}>
+                <Text style={{ fontFamily: F.semibold, color: INK2 }}>Frais uniques</Text>
+                <Text style={{ fontFamily: F.displayHeavy, fontSize: 22, color: '#E8590C' }}>{fee ? gnf(fee) : '…'}</Text>
+              </View>
+            </SoftCard>
+          </FadeIn>
+
+          {doc?.status === 'rejected' ? (
+            <View style={[styles.row, { backgroundColor: '#FEF2F2', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: '#FECACA', gap: 12 }]}>
+              <Ionicons name="alert-circle" size={26} color="#DC2626" />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: F.bold, color: '#B91C1C' }}>Demande refusée</Text>
+                <Text style={{ fontFamily: F.medium, fontSize: 13, color: '#7F1D1D', marginTop: 2 }}>{doc.rejection_reason || 'Corrigez vos informations et renvoyez votre demande.'}</Text>
+              </View>
+            </View>
+          ) : null}
+
+          {editing ? (
             <>
-              <FadeIn>
-                <BadgePreview name={profile?.fullName ?? 'Votre nom'} />
-              </FadeIn>
-              <FadeIn index={1}>
-                <Card style={{ padding: 18 }}>
-                  {[
-                    ['shield-checkmark-outline', 'Badge « Vérifié » sur votre profil'],
-                    ['trending-up-outline', 'Mieux classé dans les recherches'],
-                    ['people-outline', 'Plus de confiance, plus de clients'],
-                  ].map(([icon, label]) => (
-                    <View key={label} style={[styles.row, { marginBottom: 10 }]}>
-                      <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={20} color={C.success} />
-                      <Text style={{ marginLeft: 10, fontFamily: F.semibold, color: C.text }}>{label}</Text>
+              <FadeIn index={2}>
+                <SoftCard style={{ gap: 14 }}>
+                  {stepHead(1, 'Votre entreprise', 'Informations affichées sur votre badge')}
+                  <Field icon="business" label="Entreprise ou nom commercial" placeholder="Ex. Amadou Technology" value={company} onChangeText={setCompany} maxLength={120} />
+                  <Field icon="construct" label="Activité principale" placeholder="Ex. électricien, création de sites web" value={trade} onChangeText={setTrade} maxLength={80} />
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    <View style={{ flex: 1.4 }}>
+                      <Field icon="location" label="Quartier" placeholder="Ex. Kipé" value={quartier} onChangeText={setQuartier} maxLength={80} />
                     </View>
-                  ))}
-                  <View style={[styles.row, { marginTop: 6, justifyContent: 'space-between' }]}>
-                    <Text style={styles.muted}>Frais uniques</Text>
-                    <Text style={{ fontFamily: F.displayHeavy, fontSize: 20, color: C.accent }}>{fee ? gnf(fee) : '…'}</Text>
+                    <View style={{ flex: 1 }}>
+                      <Field icon="time" label="Expérience" placeholder="Années" value={years} onChangeText={(v) => setYears(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" />
+                    </View>
                   </View>
-                </Card>
+                  <Field icon="document-text" label="Numéro RCCM (facultatif)" placeholder="Ex. GN.TCC.2024.A.12345" value={rccm} onChangeText={setRccm} maxLength={40} autoCapitalize="characters" />
+                </SoftCard>
               </FadeIn>
-
-              {doc?.status === 'rejected' ? (
-                <Card style={{ padding: 14, backgroundColor: '#FEF2F2' }}>
-                  <Text style={{ fontFamily: F.bold, color: C.danger }}>Demande refusée</Text>
-                  <Text style={[styles.muted, { marginTop: 4 }]}>{doc.rejection_reason || 'Corrigez vos informations et renvoyez votre demande.'}</Text>
-                </Card>
-              ) : null}
-
-              {!doc || doc.status === 'rejected' ? (
-                <FadeIn index={1} style={{ gap: 12 }}>
-                  <Text style={{ fontFamily: F.bold, color: C.text }}>1. Votre entreprise</Text>
-                  <Input label="Entreprise ou nom commercial" icon="business-outline" placeholder="Ex. Amadou Technology" value={company} onChangeText={setCompany} maxLength={120} />
-                  <Input label="Activité principale" icon="construct-outline" placeholder="Ex. électricien, création de sites web…" value={trade} onChangeText={setTrade} maxLength={80} multiline />
-                  <Input label="Quartier / commune" icon="location-outline" placeholder="Ex. Kipé, Ratoma" value={quartier} onChangeText={setQuartier} maxLength={80} />
-                  <Input label="Années d’expérience" icon="time-outline" placeholder="Ex. 5" value={years} onChangeText={(v) => setYears(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" />
-                  <Input label="Numéro RCCM" hint="Facultatif" icon="document-text-outline" placeholder="Ex. GN.TCC.2024.A.12345" value={rccm} onChangeText={setRccm} maxLength={40} autoCapitalize="characters" />
-
-                  <Text style={{ fontFamily: F.bold, color: C.text, marginTop: 4 }}>Photo de la pièce d’identité (facultatif)</Text>
-                  <Text style={[styles.muted, { fontSize: 12.5, marginTop: -6 }]}>Recommandé : la vérification est plus rapide avec une pièce d’identité.</Text>
+              <FadeIn index={3}>
+                <SoftCard style={{ gap: 12 }}>
+                  {stepHead(2, 'Pièce d’identité', 'Facultatif, mais la vérification est plus rapide', !!photo)}
                   {photo ? (
                     <View>
-                      <Image source={photo.uri} style={{ width: '100%', height: 170, borderRadius: 18 }} contentFit="cover" />
-                      <Pressable onPress={() => setPhoto(null)} style={{ position: 'absolute', right: 10, top: 10, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 14, padding: 6 }}>
+                      <Image source={photo.uri} style={{ width: '100%', height: 180, borderRadius: 18 }} contentFit="cover" />
+                      <Pressable onPress={() => setPhoto(null)} style={{ position: 'absolute', right: 10, top: 10, backgroundColor: 'rgba(11,31,92,0.7)', borderRadius: 16, padding: 7 }}>
                         <Ionicons name="close" size={16} color="#fff" />
                       </Pressable>
                     </View>
-                  ) : null}
-                  <View style={{ flexDirection: 'row', gap: 10 }}>
-                    <Button label="Prendre en photo" icon="camera-outline" variant="outline" onPress={() => pick(true)} style={{ flex: 1 }} />
-                    <Button label="Galerie" icon="images-outline" variant="outline" onPress={() => pick(false)} style={{ flex: 1 }} />
-                  </View>
-                  <Text style={{ fontFamily: F.bold, color: C.text, marginTop: 4 }}>2. Paiement sécurisé</Text>
-                </FadeIn>
-              ) : (
-                <Text style={{ fontFamily: F.bold, color: C.text }}>Demande reçue. Il reste le paiement.</Text>
-              )}
-
-              <View style={[styles.row, { gap: 8, justifyContent: 'center' }]}>
-                {['Carte', 'Wave', 'Orange Money', 'MTN'].map((m) => (
-                  <View key={m} style={{ backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: C.border }}>
-                    <Text style={{ fontFamily: F.semibold, fontSize: 12, color: C.text }}>{m}</Text>
-                  </View>
-                ))}
-              </View>
-              <Button label={busy || `Payer ${fee ? gnf(fee) : ''}`} icon="lock-closed" onPress={submitAndPay} loading={!!busy} />
-              <Text style={[styles.muted, { textAlign: 'center', fontSize: 12 }]}>Paiement sécurisé par GeniusPay. Bitiki ne voit jamais vos codes.</Text>
+                  ) : (
+                    <View style={{ flexDirection: 'row', gap: 10 }}>
+                      {([['camera', 'Prendre en photo', true], ['images', 'Depuis la galerie', false]] as const).map(([icon, l, cam]) => (
+                        <Pressable key={l} onPress={() => pick(cam)} style={{ flex: 1, alignItems: 'center', gap: 8, paddingVertical: 18, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#B9C8EE', backgroundColor: '#F7F9FF' }}>
+                          <Pastille icon={icon} size={46} />
+                          <Text style={{ fontFamily: F.bold, fontSize: 13, color: NAVY }}>{l}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  )}
+                </SoftCard>
+              </FadeIn>
             </>
+          ) : (
+            <SoftCard style={[styles.row, { gap: 12 }]}>
+              <Pastille icon="checkmark-done" size={40} color="#12A150" bg="#E8F8EE" />
+              <Text style={{ flex: 1, fontFamily: F.bold, color: NAVY }}>Demande reçue. Il reste le paiement.</Text>
+            </SoftCard>
           )}
-        </ScrollView>
+
+          <SoftCard style={{ gap: 12 }}>
+            {stepHead(editing ? 3 : 2, 'Paiement sécurisé', 'Carte bancaire ou mobile money')}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {['Carte', 'Wave', 'Orange Money', 'MTN'].map((m) => (
+                <View key={m} style={{ backgroundColor: '#F4F7FF', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: LINE }}>
+                  <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: NAVY }}>{m}</Text>
+                </View>
+              ))}
+            </View>
+            <View style={[styles.row, { gap: 8 }]}>
+              <Ionicons name="lock-closed" size={14} color="#12A150" />
+              <Text style={{ flex: 1, fontFamily: F.medium, fontSize: 12, color: INK2 }}>Paiement sécurisé par GeniusPay. Bitiki ne voit jamais vos codes.</Text>
+            </View>
+          </SoftCard>
+        </>
       )}
-    </View>
+    </BrandScreen>
   );
 }
 

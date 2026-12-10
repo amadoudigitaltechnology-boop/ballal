@@ -10,10 +10,10 @@ import { supabase } from './supabase';
  */
 export type CurrencyCode = 'USD' | 'EUR' | 'GNF' | 'XOF' | 'XAF';
 
-export const CURRENCIES: { code: CurrencyCode; label: string; symbol: string; flag: string }[] = [
-  { code: 'USD', label: 'Dollar américain', symbol: '$', flag: '🇺🇸' },
-  { code: 'EUR', label: 'Euro', symbol: '€', flag: '🇪🇺' },
-  { code: 'GNF', label: 'Franc guinéen', symbol: 'GNF', flag: '🇬🇳' },
+export const CURRENCIES: { code: CurrencyCode; label: string; symbol: string; flag: string; iso?: string }[] = [
+  { code: 'USD', label: 'Dollar américain', symbol: '$', flag: '🇺🇸', iso: 'us' },
+  { code: 'EUR', label: 'Euro', symbol: '€', flag: '🇪🇺', iso: 'eu' },
+  { code: 'GNF', label: 'Franc guinéen', symbol: 'GNF', flag: '🇬🇳', iso: 'gn' },
   { code: 'XOF', label: 'Franc CFA (Afrique de l’Ouest)', symbol: 'FCFA', flag: '🌍' },
   { code: 'XAF', label: 'Franc CFA (Afrique centrale)', symbol: 'FCFA', flag: '🌍' },
 ];

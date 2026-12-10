@@ -4,17 +4,17 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import { Text } from '@/components/T';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BrandScreen, INK2, LINE, NAVY, Pastille, PillButton, SectionTitle, SoftCard } from '@/components/brand';
 
-import { Button, Card, FadeIn, styles } from '@/components/ui';
+import { FadeIn, styles } from '@/components/ui';
 import { startPayment } from '@/lib/api';
 import { marketPhoto } from '@/lib/market';
 import { useMoney } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
-import { C, F } from '@/lib/theme';
+import { F } from '@/lib/theme';
 
 const RETURN_URL = 'com.amadoutechnology.ballal://payment-return';
 type Plan = { name?: string; days: number; price_gnf: number };
@@ -30,7 +30,6 @@ export default function Boost() {
     return isWelcome || !router.canGoBack() ? router.replace('/') : router.back();
   };
   const [item, setItem] = useState<{ title: string; photo: string | null } | null>(null);
-  const insets = useSafeAreaInsets();
   const { session } = useSession();
   const uid = session?.user.id ?? '';
   const [plans, setPlans] = useState<Plan[] | null>(null);
@@ -97,87 +96,79 @@ export default function Boost() {
 
   const selected = plans?.find((p) => p.days === choice);
 
+  const title = isListing ? (fresh === '1' ? 'Annonce publiée !' : 'Booster mon annonce') : isWelcome ? 'Votre compte est prêt' : 'Sponsoriser mon profil';
+  const subtitle = isListing ? 'Boostez-la pour être contacté par plus d’acheteurs' : isWelcome ? 'Boostez votre profil pour recevoir vos premiers clients' : 'Soyez vu en premier par les clients';
+  const perks = isListing
+    ? [['trending-up', 'En tête du Marketplace'], ['megaphone', 'Mention « Sponsorisé »'], ['chatbubbles', 'Plus d’acheteurs']]
+    : [['trending-up', 'En tête des recherches'], ['megaphone', 'Mention « Sponsorisé »'], ['people', 'Plus de clients']];
+
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <LinearGradient colors={['#FF9A3D', C.accent, '#F25C05']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 6, paddingBottom: 24, paddingHorizontal: 12, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
-        <View style={styles.row}>
-          {isWelcome ? null : (
-            <Pressable onPress={leave} hitSlop={10} style={{ padding: 6 }}>
-              <Ionicons name="chevron-back" size={26} color="#fff" />
+    <BrandScreen
+      title={title}
+      subtitle={subtitle}
+      onBack={leave}
+      right={<Pastille icon="rocket" size={46} color="#fff" bg="#FF8A1F" />}
+      footer={plans && isPro ? (
+        <View style={{ gap: 8 }}>
+          <PillButton label={busy || `Payer ${selected ? gnf(selected.price_gnf) : ''}`} icon="lock-closed" tone="orange" onPress={pay} loading={!!busy} />
+          {isWelcome ? (
+            <Pressable onPress={leave} style={{ alignSelf: 'center', paddingVertical: 4, paddingHorizontal: 24 }}>
+              <Text style={{ fontFamily: F.bold, color: INK2, fontSize: 14.5 }}>Plus tard</Text>
             </Pressable>
-          )}
-          <View style={{ flex: 1, marginLeft: isWelcome ? 8 : 4 }}>
-            <Text style={{ color: '#fff', fontFamily: F.displayHeavy, fontSize: 22 }}>
-              {isListing ? (fresh === '1' ? 'Annonce publiée !' : 'Booster mon annonce') : isWelcome ? 'Votre compte est prêt' : 'Sponsoriser mon profil'}
-            </Text>
-            <Text style={{ color: 'rgba(255,255,255,0.9)', fontFamily: F.medium, fontSize: 13 }}>
-              {isListing
-                ? 'Boostez-la pour être contacté par plus d’acheteurs'
-                : isWelcome
-                  ? 'Boostez votre profil pour recevoir vos premiers clients'
-                  : 'Soyez vu en premier par les clients'}
-            </Text>
-          </View>
-          <Ionicons name="rocket" size={32} color="#fff" />
-        </View>
-      </LinearGradient>
-
-      {plans === null ? (
-        <ActivityIndicator color={C.accent} style={{ marginTop: 40 }} />
-      ) : !isPro ? (
-        <View style={{ alignItems: 'center', margin: 30, gap: 16 }}>
-          <Text style={[styles.muted, { textAlign: 'center' }]}>La sponsorisation est réservée aux comptes professionnels.</Text>
-          <Button label="Continuer" icon="arrow-forward" onPress={leave} />
-        </View>
-      ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 30 }}>
-          {until ? (
-            <Card style={{ padding: 14, backgroundColor: '#FFF4EA', flexDirection: 'row', alignItems: 'center' }}>
-              <Ionicons name="flash" size={22} color={C.accent} />
-              <Text style={{ flex: 1, marginLeft: 10, fontFamily: F.semibold, color: C.text }}>
-                {isListing ? 'Annonce boostée' : 'Sponsorisé'} jusqu’au {new Date(until).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}. Une nouvelle période s’ajoute à la suite.
-              </Text>
-            </Card>
           ) : null}
-
-          {isListing && item ? (
-            <FadeIn>
-              <Card style={{ padding: 12, flexDirection: 'row', alignItems: 'center' }}>
-                {item.photo ? <Image source={{ uri: marketPhoto(item.photo) ?? undefined }} style={{ width: 64, height: 64, borderRadius: 14 }} contentFit="cover" /> : null}
+        </View>
+      ) : undefined}>
+      {plans === null ? (
+        <ActivityIndicator color="#E8590C" style={{ marginTop: 40 }} />
+      ) : !isPro ? (
+        <SoftCard style={{ alignItems: 'center', gap: 16, padding: 24 }}>
+          <Pastille icon="briefcase" size={64} />
+          <Text style={{ fontFamily: F.semibold, color: INK2, textAlign: 'center' }}>La sponsorisation est réservée aux comptes professionnels.</Text>
+          <PillButton label="Continuer" icon="arrow-forward" onPress={leave} style={{ alignSelf: 'stretch' }} />
+        </SoftCard>
+      ) : (
+        <>
+          {/* Aperçu : la carte telle qu'elle apparaîtra, avec le bandeau Sponsorisé */}
+          <FadeIn>
+            <LinearGradient colors={['#FF9A3D', '#E8590C']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 26, padding: 16, overflow: 'hidden' }}>
+              <View style={{ position: 'absolute', right: -30, top: -30, width: 130, height: 130, borderRadius: 65, backgroundColor: 'rgba(255,255,255,0.12)' }} />
+              <Text style={{ fontFamily: F.bold, fontSize: 12, color: 'rgba(255,255,255,0.85)', letterSpacing: 0.5 }}>APERÇU APRÈS PAIEMENT</Text>
+              <View style={[styles.row, { marginTop: 12, backgroundColor: '#fff', borderRadius: 20, padding: 12 }]}>
+                {isListing && item?.photo ? (
+                  <Image source={{ uri: marketPhoto(item.photo) ?? undefined }} style={{ width: 62, height: 62, borderRadius: 14 }} contentFit="cover" />
+                ) : (
+                  <Pastille icon={isListing ? 'cube' : 'storefront'} size={56} />
+                )}
                 <View style={{ flex: 1, marginLeft: 12 }}>
-                  <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 15.5, color: C.text }}>{item.title}</Text>
-                  <View style={[styles.row, { marginTop: 6, alignSelf: 'flex-start', backgroundColor: '#FFF4EA', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }]}>
-                    <Ionicons name="flash" size={12} color={C.accent} />
-                    <Text style={{ marginLeft: 4, fontFamily: F.heavy, fontSize: 11, color: C.accent }}>SPONSORISÉ APRÈS PAIEMENT</Text>
+                  <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 15.5, color: NAVY }}>{isListing ? item?.title ?? 'Votre annonce' : 'Votre profil professionnel'}</Text>
+                  <View style={[styles.row, { marginTop: 6, alignSelf: 'flex-start', backgroundColor: '#FFF1E6', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 }]}>
+                    <Ionicons name="flash" size={12} color="#E8590C" />
+                    <Text style={{ marginLeft: 4, fontFamily: F.heavy, fontSize: 11, color: '#E8590C' }}>SPONSORISÉ</Text>
                   </View>
                 </View>
-              </Card>
-            </FadeIn>
-          ) : null}
-          <FadeIn>
-            <Card style={{ padding: 18 }}>
-              {(isListing
-                ? [
-                    ['trending-up-outline', 'En tête du Marketplace et des recherches'],
-                    ['megaphone-outline', 'Mention « Sponsorisé » bien visible'],
-                    ['chatbubbles-outline', 'Plus d’acheteurs vous contactent'],
-                  ]
-                : [
-                    ['trending-up-outline', 'En tête des recherches et de l’accueil'],
-                    ['megaphone-outline', 'Mention « Sponsorisé » bien visible'],
-                    ['people-outline', 'Plus de clients vous contactent'],
-                  ]
-              ).map(([icon, label]) => (
-                <View key={label} style={[styles.row, { marginBottom: 10 }]}>
-                  <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={20} color={C.accent} />
-                  <Text style={{ marginLeft: 10, fontFamily: F.semibold, color: C.text }}>{label}</Text>
-                </View>
-              ))}
-            </Card>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+                {perks.map(([icon, label]) => (
+                  <View key={label} style={{ flex: 1, alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 16, paddingVertical: 10, paddingHorizontal: 4 }}>
+                    <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={20} color="#fff" />
+                    <Text numberOfLines={2} style={{ fontFamily: F.bold, fontSize: 11, color: '#fff', textAlign: 'center' }}>{label}</Text>
+                  </View>
+                ))}
+              </View>
+            </LinearGradient>
           </FadeIn>
 
+          {until ? (
+            <SoftCard style={[styles.row, { gap: 12, backgroundColor: '#FFF7F0', borderColor: '#FFD9BD' }]}>
+              <Pastille icon="flash" size={38} color="#E8590C" bg="#FFE6D2" />
+              <Text style={{ flex: 1, fontFamily: F.semibold, fontSize: 13.5, color: NAVY }}>
+                {isListing ? 'Annonce boostée' : 'Sponsorisé'} jusqu’au {new Date(until).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}. Une nouvelle période s’ajoute à la suite.
+              </Text>
+            </SoftCard>
+          ) : null}
+
           {credit > 0 ? (
-            <Pressable
+            <SoftCard
               onPress={async () => {
                 const { error } = await supabase.rpc('use_boost_credit', { p_listing: isListing ? listing : null, p_days: credit });
                 if (error) return Alert.alert('Bitiki', String(error.message).includes('target_not_found') ? 'Publiez d’abord votre profil professionnel.' : 'Impossible d’utiliser vos jours offerts.');
@@ -185,50 +176,51 @@ export default function Boost() {
                 setCredit(0);
                 load();
               }}
-              style={[styles.row, { backgroundColor: '#ECFDF3', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: '#A7F3D0' }]}>
-              <Ionicons name="gift" size={22} color={C.success} />
-              <View style={{ flex: 1, marginLeft: 10 }}>
-                <Text style={{ fontFamily: F.bold, color: C.text }}>{credit} jours offerts par vos parrainages</Text>
-                <Text style={[styles.muted, { fontSize: 12 }]}>Touchez pour les utiliser gratuitement</Text>
+              style={[styles.row, { gap: 12, backgroundColor: '#ECFDF3', borderColor: '#A7F3D0' }]}>
+              <Pastille icon="gift" size={42} color="#0B7A44" bg="#D1FADF" />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: F.bold, color: NAVY }}>{credit} jours offerts par vos parrainages</Text>
+                <Text style={{ fontFamily: F.medium, fontSize: 12, color: INK2 }}>Touchez pour les utiliser gratuitement</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={C.success} />
-            </Pressable>
+              <Ionicons name="chevron-forward" size={18} color="#0B7A44" />
+            </SoftCard>
           ) : null}
-          <Text style={{ fontFamily: F.bold, color: C.text }}>Choisissez votre formule</Text>
+
+          <SectionTitle>Choisissez votre formule</SectionTitle>
           {plans.map((p, i) => {
             const on = p.days === choice;
+            const popular = p.days === 9;
             return (
               <FadeIn key={p.days} index={i}>
-                <Pressable
-                  onPress={() => setChoice(p.days)}
-                  style={[styles.row, { backgroundColor: '#fff', borderRadius: 20, padding: 16, borderWidth: 2, borderColor: on ? C.accent : C.border }]}>
-                  <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: on ? C.accent : C.border, alignItems: 'center', justifyContent: 'center' }}>
-                    {on ? <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: C.accent }} /> : null}
+                <Pressable onPress={() => setChoice(p.days)} style={[styles.row, { backgroundColor: on ? '#FFF7F0' : '#fff', borderRadius: 22, padding: 16, borderWidth: 2, borderColor: on ? '#FF8A1F' : LINE, shadowColor: '#E8590C', shadowOpacity: on ? 0.15 : 0.04, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: on ? 4 : 1 }]}>
+                  <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: on ? '#FF8A1F' : '#F4F7FF', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontFamily: F.displayHeavy, fontSize: 19, color: on ? '#fff' : NAVY }}>{p.days}</Text>
+                    <Text style={{ fontFamily: F.bold, fontSize: 9.5, color: on ? '#fff' : INK2, marginTop: -3 }}>JOURS</Text>
                   </View>
-                  <View style={{ flex: 1, marginLeft: 12 }}>
-                    <Text style={{ fontFamily: F.display, fontSize: 16, color: C.text }}>{p.name ?? `${p.days} jours`}</Text>
-                    <Text style={[styles.muted, { fontSize: 12.5 }]}>{p.days} jours de visibilité</Text>
-                  </View>
-                  {p.days === 9 ? (
-                    <View style={{ backgroundColor: C.accentSoft, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, marginRight: 8 }}>
-                      <Text style={{ color: C.accent, fontFamily: F.heavy, fontSize: 10.5 }}>POPULAIRE</Text>
+                  <View style={{ flex: 1, marginLeft: 14 }}>
+                    <View style={styles.row}>
+                      <Text style={{ fontFamily: F.display, fontSize: 16, color: NAVY }}>{p.name ?? `${p.days} jours`}</Text>
+                      {popular ? (
+                        <View style={{ backgroundColor: '#0B2E9E', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, marginLeft: 8 }}>
+                          <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 9.5 }}>POPULAIRE</Text>
+                        </View>
+                      ) : null}
                     </View>
-                  ) : null}
-                  <Text style={{ fontFamily: F.displayHeavy, fontSize: 16, color: C.text }}>{gnf(p.price_gnf)}</Text>
+                    <Text style={{ fontFamily: F.displayHeavy, fontSize: 17, color: on ? '#E8590C' : NAVY, marginTop: 2 }}>{gnf(p.price_gnf)}</Text>
+                  </View>
+                  <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: on ? '#FF8A1F' : '#B8C2DA', alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#FF8A1F' : '#fff' }}>
+                    {on ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}
+                  </View>
                 </Pressable>
               </FadeIn>
             );
           })}
-
-          <Button label={busy || `Payer ${selected ? gnf(selected.price_gnf) : ''}`} icon="lock-closed" variant="accent" onPress={pay} loading={!!busy} style={{ marginTop: 6 }} />
-          <Text style={[styles.muted, { textAlign: 'center', fontSize: 12 }]}>Carte bancaire, ou Wave, Orange Money, MTN selon le pays. Paiement sécurisé par GeniusPay.</Text>
-          {isWelcome ? (
-            <Pressable onPress={leave} style={{ alignSelf: 'center', paddingVertical: 12, paddingHorizontal: 24 }}>
-              <Text style={{ fontFamily: F.bold, color: C.muted, fontSize: 15 }}>Plus tard</Text>
-            </Pressable>
-          ) : null}
-        </ScrollView>
+          <View style={[styles.row, { gap: 8, justifyContent: 'center' }]}>
+            <Ionicons name="lock-closed" size={13} color="#12A150" />
+            <Text style={{ fontFamily: F.medium, fontSize: 12, color: INK2, textAlign: 'center', flexShrink: 1 }}>Carte, Wave, Orange Money ou MTN. Paiement sécurisé par GeniusPay.</Text>
+          </View>
+        </>
       )}
-    </View>
+    </BrandScreen>
   );
 }

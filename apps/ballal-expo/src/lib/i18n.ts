@@ -9,13 +9,13 @@ import STRINGS from '../i18n/strings.json';
 import { supabase } from '@/lib/supabase';
 
 export type Lang = 'fr' | 'en' | 'ar' | 'zh' | 'pt' | 'es';
-export const LANGS: { k: Lang; label: string; flag: string }[] = [
-  { k: 'fr', label: 'Français', flag: '🇫🇷' },
-  { k: 'en', label: 'English', flag: '🇬🇧' },
-  { k: 'ar', label: 'العربية', flag: '🇸🇦' },
-  { k: 'zh', label: '中文', flag: '🇨🇳' },
-  { k: 'pt', label: 'Português', flag: '🇵🇹' },
-  { k: 'es', label: 'Español', flag: '🇪🇸' },
+export const LANGS: { k: Lang; label: string; flag: string; iso: string }[] = [
+  { k: 'fr', label: 'Français', flag: '🇫🇷', iso: 'fr' },
+  { k: 'en', label: 'English', flag: '🇬🇧', iso: 'gb' },
+  { k: 'ar', label: 'العربية', flag: '🇸🇦', iso: 'sa' },
+  { k: 'zh', label: '中文', flag: '🇨🇳', iso: 'cn' },
+  { k: 'pt', label: 'Português', flag: '🇵🇹', iso: 'pt' },
+  { k: 'es', label: 'Español', flag: '🇪🇸', iso: 'es' },
 ];
 const KEY = 'bitiki_lang';
 const isLang = (v: unknown): v is Lang => LANGS.some((l) => l.k === v);
