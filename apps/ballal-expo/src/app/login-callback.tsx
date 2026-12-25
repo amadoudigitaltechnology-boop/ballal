@@ -1,3 +1,4 @@
+import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
@@ -20,6 +21,15 @@ export default function LoginCallback() {
     (async () => {
       try {
         if (error_description) throw new Error(String(error_description));
+        // Flux implicite : les jetons arrivent après « # » dans l'adresse de retour.
+        const url = await Linking.getInitialURL();
+        const hash = new URLSearchParams((url?.split('#')[1] ?? '').trim());
+        const access_token = hash.get('access_token');
+        const refresh_token = hash.get('refresh_token');
+        if (access_token && refresh_token && !(await supabase.auth.getSession()).data.session) {
+          const { error } = await supabase.auth.setSession({ access_token, refresh_token });
+          if (error) throw error;
+        }
         if (code) {
           const { data } = await supabase.auth.getSession();
           if (!data.session) {

@@ -164,11 +164,22 @@ export default function Login() {
       if (error || !data.url) throw error ?? new Error('oauth');
       const res = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
       if (res.type === 'success') {
-        const code = new URL(res.url).searchParams.get('code');
-        if (code) {
+        // Google renvoie soit les jetons après « # » (flux implicite), soit ?code= (flux PKCE), soit une erreur.
+        const u = new URL(res.url);
+        const hash = new URLSearchParams(u.hash.replace(/^#/, ''));
+        const err = hash.get('error_description') || u.searchParams.get('error_description');
+        if (err) throw new Error(err.replace(/\+/g, ' '));
+        const access_token = hash.get('access_token');
+        const refresh_token = hash.get('refresh_token');
+        const code = u.searchParams.get('code');
+        if (access_token && refresh_token) {
+          const { error: e2 } = await supabase.auth.setSession({ access_token, refresh_token });
+          if (e2) throw e2;
+        } else if (code) {
           const { error: e2 } = await supabase.auth.exchangeCodeForSession(code);
           if (e2 && !(await supabase.auth.getSession()).data.session) throw e2;
         }
+        if (!(await supabase.auth.getSession()).data.session) throw new Error('Connexion Google interrompue. Réessayez.');
       }
     } catch (e) {
       Alert.alert('BITIKI', friendlyError(e));
