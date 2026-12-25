@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
+import { LinearGradient } from '@/components/Flat';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, View } from 'react-native';
@@ -9,11 +8,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChatbotButton } from '@/components/ChatbotButton';
 import { ProTile } from '@/components/ProTile';
-import { FadeIn, Pressy, Rise, styles } from '@/components/ui';
+import { FadeIn, Pressy, styles } from '@/components/ui';
 import { categoryIcon, families, searchPros, type Category, type ProCard } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
-import { C, F, brandGradient, people } from '@/lib/theme';
+import { C, F } from '@/lib/theme';
 
 /** Onglet « Pros » : les gens qui ont publié leur métier (plombier, électricien…), à contacter directement. */
 export default function Pros() {
@@ -57,12 +56,12 @@ export default function Pros() {
     <>
       {/* Recherche */}
       <Pressy onPress={() => router.push('/search')} style={{ marginHorizontal: 16, marginTop: 4 }}>
-        <View style={[styles.row, { backgroundColor: '#fff', height: 44, borderRadius: 22, paddingLeft: 16, paddingRight: 4, borderWidth: 1, borderColor: C.border }]}>
-          <Ionicons name="search" size={18} color={C.muted} />
-          <Text style={{ flex: 1, marginLeft: 10, color: '#94A3B8', fontFamily: F.body, fontSize: 14 }}>Plombier, coiffeuse, électricien…</Text>
-          <LinearGradient colors={brandGradient} style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="arrow-forward" size={17} color="#fff" />
-          </LinearGradient>
+        <View style={[styles.row, { backgroundColor: '#fff', height: 42, borderRadius: 6, paddingLeft: 12, borderWidth: 1, borderColor: '#D4D4D8', overflow: 'hidden' }]}>
+          <Ionicons name="search" size={17} color="#8A8A90" />
+          <Text style={{ flex: 1, marginLeft: 8, color: '#8A8A90', fontFamily: F.body, fontSize: 14 }}>Plombier, coiffeuse, électricien…</Text>
+          <View style={{ height: '100%', paddingHorizontal: 16, backgroundColor: C.accent, justifyContent: 'center' }}>
+            <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 13 }}>Rechercher</Text>
+          </View>
         </View>
       </Pressy>
 
@@ -70,30 +69,18 @@ export default function Pros() {
       {isPro && myState !== 'published' ? (
         <Pressy onPress={() => router.push(myState === 'unverified' ? '/verification' : '/pro-edit')} style={{ marginHorizontal: 16, marginTop: 10 }}>
           <LinearGradient
-            colors={myState === 'unverified' ? ['#10B981', '#057A55'] : ['#FF9A3D', C.accent]}
+            colors={['#FEF3E7']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
-            style={[styles.row, { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 9 }]}>
-            <Ionicons name={myState === 'unverified' ? 'shield-checkmark' : 'briefcase'} size={18} color="#fff" />
-            <Text numberOfLines={1} style={{ flex: 1, marginLeft: 10, color: '#fff', fontFamily: F.bold, fontSize: 13 }}>
-              {myState === 'unverified' ? 'Faites vérifier votre profil pour être recommandé' : 'Publiez votre métier pour recevoir des clients'}
+            style={[styles.row, { borderRadius: 6, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: '#FAD7B0' }]}>
+            <Ionicons name={myState === 'unverified' ? 'shield-checkmark-outline' : 'briefcase-outline'} size={18} color="#C2610C" />
+            <Text numberOfLines={1} style={{ flex: 1, marginLeft: 10, color: '#7C3A06', fontFamily: F.semibold, fontSize: 13 }}>
+              {myState === 'unverified' ? 'Faire vérifier mon profil' : 'Publier mon métier'}
             </Text>
-            <Ionicons name="chevron-forward" size={17} color="#fff" />
+            <Ionicons name="chevron-forward" size={17} color="#C2610C" />
           </LinearGradient>
         </Pressy>
       ) : null}
-
-      {/* Bannière fine */}
-      <FadeIn index={1}>
-        <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: 112, marginHorizontal: 16, marginTop: 12, borderRadius: 20, overflow: 'hidden', paddingLeft: 16, justifyContent: 'center' }}>
-          <View style={{ position: 'absolute', right: -24, bottom: -60, width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(255,255,255,0.12)' }} />
-          <Rise style={{ position: 'absolute', right: 6, top: 6, bottom: 0, width: '40%' }}>
-            <Image source={people.builder} style={{ flex: 1 }} contentFit="contain" contentPosition="bottom" />
-          </Rise>
-          <Text style={{ color: '#fff', fontFamily: F.displayHeavy, fontSize: 16, lineHeight: 21, width: '60%' }}>Le bon pro, près de chez vous</Text>
-          <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: F.medium, fontSize: 12, marginTop: 4, width: '60%' }}>Contactez-le par message ou par appel.</Text>
-        </LinearGradient>
-      </FadeIn>
 
       {/* Métiers */}
       <SectionTitle title="Métiers" />
@@ -101,7 +88,7 @@ export default function Pros() {
         {cats.map((c, i) => (
           <FadeIn key={c.id} index={i} style={{ width: 72, alignItems: 'center' }}>
             <Pressy onPress={() => router.push({ pathname: '/search', params: { category: c.id, name: c.name } })} style={{ alignItems: 'center' }}>
-              <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: i % 2 ? C.accentSoft : C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name={categoryIcon(c.icon) as keyof typeof Ionicons.glyphMap} size={22} color={i % 2 ? C.accent : C.primary} />
               </View>
               <Text numberOfLines={1} style={{ fontFamily: F.semibold, fontSize: 11, marginTop: 5, color: C.text, maxWidth: 68 }}>
@@ -120,7 +107,7 @@ export default function Pros() {
       <View style={[styles.row, { paddingHorizontal: 16, height: 52 }]}>
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: F.displayHeavy, color: C.text, fontSize: 19 }}>Pros près de vous</Text>
-          <Text numberOfLines={1} style={{ fontFamily: F.medium, color: C.muted, fontSize: 12 }}>Artisans et prestataires de confiance</Text>
+          <Text numberOfLines={1} style={{ fontFamily: F.medium, color: C.muted, fontSize: 12 }}>Artisans et prestataires</Text>
         </View>
         <ChatbotButton />
       </View>

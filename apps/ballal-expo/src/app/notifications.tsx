@@ -98,7 +98,7 @@ export default function Notifications() {
             return (
               <FadeIn index={index % 8}>
                 <Pressable onPress={() => open(item)} style={[styles.row, { alignItems: 'flex-start', backgroundColor: item.read_at ? '#fff' : '#FFF7ED', borderRadius: 16, padding: 12, borderWidth: 1, borderColor: item.read_at ? C.border : '#FED7AA' }]}>
-                  <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: `${ic.color}18`, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name={ic.icon} size={19} color={ic.color} />
                   </View>
                   <View style={{ flex: 1, marginLeft: 10 }}>

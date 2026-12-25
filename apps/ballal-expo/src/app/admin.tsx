@@ -224,7 +224,7 @@ const title = { fontFamily: F.display, fontSize: 14.5, color: C.text };
 function Big({ label, amount, sub, color, icon, index }: { label: string; amount: number; sub: string; color: string; icon: keyof typeof Ionicons.glyphMap; index: number }) {
   return (
     <Tilt3D index={index} style={[box, { flex: 1 }]}>
-      <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: `${color}18`, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name={icon} size={17} color={color} />
       </View>
       <Text style={[styles.muted, { fontSize: 12, marginTop: 8 }]}>{label}</Text>

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
+import { LinearGradient } from '@/components/Flat';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { Text } from '@/components/T';

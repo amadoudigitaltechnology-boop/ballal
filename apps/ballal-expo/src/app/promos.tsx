@@ -103,7 +103,7 @@ export default function Promos() {
             return (
               <FadeIn key={p.id} index={i % 6}>
                 <View style={[styles.row, { backgroundColor: '#fff', borderRadius: 16, padding: 12, borderWidth: 1, borderColor: C.border }]}>
-                  <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name="pricetag" size={19} color={C.accent} />
                   </View>
                   <View style={{ flex: 1, marginLeft: 10 }}>

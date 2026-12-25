@@ -2,7 +2,7 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import { LinearGradient } from '@/components/Flat';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Dimensions, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
@@ -150,14 +150,13 @@ export default function Market() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       {/* En-tête dégradé orange : retour, titre, « Mes annonces », recherche */}
-      <LinearGradient colors={['#FF9A3D', C.accent, '#F25C05']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 6, paddingBottom: 18, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
-        <View style={{ position: 'absolute', right: -40, top: -30, width: 160, height: 160, borderRadius: 80, backgroundColor: 'rgba(255,255,255,0.12)' }} />
+      <LinearGradient colors={['#FF9A3D', C.accent, '#F25C05']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 6, paddingBottom: 18 }}>
         <View style={[styles.row, { paddingHorizontal: 12 }]}>
           <Pressable onPress={() => router.back()} hitSlop={10} style={{ padding: 6 }}>
             <Ionicons name="chevron-back" size={26} color="#fff" />
           </Pressable>
           <View style={{ flex: 1, marginLeft: 4 }}>
-            <Text style={{ color: '#fff', fontFamily: F.displayHeavy, fontSize: 24 }}>Marketplace</Text>
+            <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 20 }}>Marketplace</Text>
             <Text style={{ color: 'rgba(255,255,255,0.88)', fontFamily: F.medium, fontSize: 12.5 }} numberOfLines={1}>Commandez auprès des pros près de vous</Text>
           </View>
           {isPro ? (
@@ -278,15 +277,13 @@ export default function Market() {
           ListHeaderComponent={
             isPro && !mine && (items?.length ?? 0) > 0 ? (
               <Pressy onPress={() => router.push('/market/new')} style={{ marginHorizontal: 16 }}>
-                <LinearGradient colors={['#1E3A8A', C.primary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.row, { borderRadius: 20, padding: 14 }]}>
-                  <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name="storefront" size={22} color="#fff" />
+                <LinearGradient colors={['#FFFFFF']} style={[styles.row, { borderRadius: 6, padding: 12, borderWidth: 1, borderColor: C.border }]}>
+                  <Ionicons name="add-circle-outline" size={24} color={C.accent} />
+                  <View style={{ flex: 1, marginLeft: 10 }}>
+                    <Text style={{ fontFamily: F.semibold, color: C.text, fontSize: 14.5 }}>Vendre un article</Text>
+                    <Text style={{ fontFamily: F.body, color: C.muted, fontSize: 12.5 }}>Ajoutez un article avec photos</Text>
                   </View>
-                  <View style={{ flex: 1, marginLeft: 12 }}>
-                    <Text style={{ fontFamily: F.display, color: '#fff', fontSize: 15 }}>Vendez vos articles</Text>
-                    <Text style={{ fontFamily: F.medium, color: 'rgba(255,255,255,0.85)', fontSize: 12.5 }}>Publiez en 1 minute, avec plusieurs photos</Text>
-                  </View>
-                  <Ionicons name="arrow-forward-circle" size={28} color="#fff" />
+                  <Ionicons name="chevron-forward" size={18} color="#A1A1AA" />
                 </LinearGradient>
               </Pressy>
             ) : undefined

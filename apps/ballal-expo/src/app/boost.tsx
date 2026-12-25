@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
+import { LinearGradient } from '@/components/Flat';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
@@ -96,8 +96,8 @@ export default function Boost() {
 
   const selected = plans?.find((p) => p.days === choice);
 
-  const title = isListing ? (fresh === '1' ? 'Annonce publiée !' : 'Booster mon annonce') : isWelcome ? 'Votre compte est prêt' : 'Sponsoriser mon profil';
-  const subtitle = isListing ? 'Boostez-la pour être contacté par plus d’acheteurs' : isWelcome ? 'Boostez votre profil pour recevoir vos premiers clients' : 'Soyez vu en premier par les clients';
+  const title = isListing ? (fresh === '1' ? 'Annonce publiée' : 'Booster mon annonce') : isWelcome ? 'Votre compte est prêt' : 'Sponsoriser mon profil';
+  const subtitle = isListing ? 'Mettez-la en avant dans le Marketplace' : isWelcome ? 'Mettez votre profil en avant dans les résultats' : 'Apparaître en tête des résultats';
   const perks = isListing
     ? [['trending-up', 'En tête du Marketplace'], ['megaphone', 'Mention « Sponsorisé »'], ['chatbubbles', 'Plus d’acheteurs']]
     : [['trending-up', 'En tête des recherches'], ['megaphone', 'Mention « Sponsorisé »'], ['people', 'Plus de clients']];
@@ -131,7 +131,6 @@ export default function Boost() {
           {/* Aperçu : la carte telle qu'elle apparaîtra, avec le bandeau Sponsorisé */}
           <FadeIn>
             <LinearGradient colors={['#FF9A3D', '#E8590C']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 26, padding: 16, overflow: 'hidden' }}>
-              <View style={{ position: 'absolute', right: -30, top: -30, width: 130, height: 130, borderRadius: 65, backgroundColor: 'rgba(255,255,255,0.12)' }} />
               <Text style={{ fontFamily: F.bold, fontSize: 12, color: 'rgba(255,255,255,0.85)', letterSpacing: 0.5 }}>APERÇU APRÈS PAIEMENT</Text>
               <View style={[styles.row, { marginTop: 12, backgroundColor: '#fff', borderRadius: 20, padding: 12 }]}>
                 {isListing && item?.photo ? (
@@ -162,7 +161,7 @@ export default function Boost() {
             <SoftCard style={[styles.row, { gap: 12, backgroundColor: '#FFF7F0', borderColor: '#FFD9BD' }]}>
               <Pastille icon="flash" size={38} color="#E8590C" bg="#FFE6D2" />
               <Text style={{ flex: 1, fontFamily: F.semibold, fontSize: 13.5, color: NAVY }}>
-                {isListing ? 'Annonce boostée' : 'Sponsorisé'} jusqu’au {new Date(until).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}. Une nouvelle période s’ajoute à la suite.
+                {isListing ? 'Annonce boostée' : 'Sponsorisé'} jusqu’au {new Date(until).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}. Un nouvel achat prolonge la durée.
               </Text>
             </SoftCard>
           ) : null}

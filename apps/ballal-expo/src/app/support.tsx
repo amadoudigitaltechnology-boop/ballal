@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import { LinearGradient } from '@/components/Flat';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { LayoutAnimation, Linking, Pressable, ScrollView, View } from 'react-native';
@@ -39,7 +39,7 @@ export default function Support() {
   ];
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 6, paddingBottom: 26, paddingHorizontal: 12, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
+      <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 6, paddingBottom: 26, paddingHorizontal: 12 }}>
         <View style={styles.row}>
           <Pressable onPress={() => router.back()} hitSlop={10} style={{ padding: 6 }}>
             <Ionicons name="chevron-back" size={26} color="#fff" />
@@ -54,7 +54,7 @@ export default function Support() {
         {items.map((it, i) => (
           <FadeIn key={it.title} index={i}>
             <Card onPress={() => Linking.openURL(it.url)} style={{ flexDirection: 'row', alignItems: 'center', padding: 16 }}>
-              <View style={{ width: 52, height: 52, borderRadius: 18, backgroundColor: it.color + '1A', alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 52, height: 52, borderRadius: 18, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name={it.icon} size={26} color={it.color} />
               </View>
               <View style={{ flex: 1, marginLeft: 14 }}>

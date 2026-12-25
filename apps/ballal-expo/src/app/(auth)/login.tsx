@@ -1,6 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
@@ -12,10 +11,10 @@ import { Text } from '@/components/T';
 import { Flag } from '@/components/brand';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, FadeIn, Input, Logo, Pressy, Rise, styles } from '@/components/ui';
+import { Button, FadeIn, Input, Logo, Pressy, styles } from '@/components/ui';
 import { localDigits, PHONE_COUNTRIES, type PhoneCountry, passwordScore, phoneValid, searchCountries } from '@/lib/phones';
 import { friendlyError, strongPassword, supabase } from '@/lib/supabase';
-import { C, F, people } from '@/lib/theme';
+import { C, F } from '@/lib/theme';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -174,31 +173,19 @@ export default function Login() {
         overScrollMode="never"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 12 }}>
-        {/* Haut d'écran : la dame détourée (sans fond, non rognée) entourée du disque bleu, logo à droite */}
-        <View style={{ flex: 1, minHeight: 150, maxHeight: 340 }}>
-          <LinearGradient colors={['#E8F0FF', '#D6E4FF']} style={{ position: 'absolute', inset: 0, borderBottomLeftRadius: 48, borderBottomRightRadius: 120 }} />
-          <View style={{ position: 'absolute', right: -60, top: -40, width: 220, height: 220, borderRadius: 110, backgroundColor: C.primary }} />
-          <View style={{ position: 'absolute', right: 46, bottom: 40, width: 54, height: 54, borderRadius: 27, backgroundColor: C.accent, opacity: 0.9 }} />
-          <View style={{ position: 'absolute', left: 10, bottom: 0, top: insets.top + 30, width: '62%', alignItems: 'center', justifyContent: 'flex-end' }}>
-            <View style={{ position: 'absolute', bottom: 0, width: '92%', aspectRatio: 1, maxHeight: '88%', borderRadius: 999, backgroundColor: 'rgba(26,86,219,0.14)', borderWidth: 3, borderColor: '#fff' }} />
-            <Rise style={{ width: '100%', height: '100%' }}>
-              <Image source={people.woman_phone} style={{ flex: 1 }} contentFit="contain" contentPosition="bottom" />
-            </Rise>
-          </View>
-          <View style={{ position: 'absolute', right: 16, top: insets.top + 54, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 }}>
-            <Logo height={22} />
-          </View>
+        <View style={{ paddingTop: insets.top + 24, paddingHorizontal: 24, paddingBottom: 8 }}>
+          <Logo height={34} />
         </View>
 
         <FadeIn index={1} style={{ paddingHorizontal: 24, paddingTop: 12 }}>
-          <Text style={[styles.h1, { fontSize: 28 }]}>{signup ? 'Créez votre compte' : 'Bon retour !'}</Text>
+          <Text style={[styles.h1, { fontSize: 24 }]}>{signup ? 'Créer un compte' : 'Connexion'}</Text>
           <Text style={[styles.muted, { fontSize: 14, marginTop: 2 }]}>
-            {signup ? 'Gratuit, en moins d’une minute.' : 'Connectez-vous pour continuer.'}
+            {signup ? 'Inscription gratuite.' : 'Entrez votre numéro et votre mot de passe.'}
           </Text>
 
           {/* 1 toucher : Google */}
           <Pressy onPress={withGoogle} disabled={google} style={{ marginTop: 16 }}>
-            <View style={[styles.row, { justifyContent: 'center', height: 54, borderRadius: 27, backgroundColor: '#fff', borderWidth: 1.5, borderColor: C.border, shadowColor: '#0B2A6F', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 }]}>
+            <View style={[styles.row, { justifyContent: 'center', height: 48, borderRadius: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: '#D4D4D8' }]}>
               <Image source={require('../../../assets/google-g.png')} style={{ width: 22, height: 22, marginRight: 12 }} />
               <Text style={{ fontFamily: F.bold, fontSize: 15.5, color: C.text }}>{google ? 'Ouverture…' : 'Continuer avec Google'}</Text>
             </View>

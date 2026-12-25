@@ -102,7 +102,7 @@ export default function Settings() {
               {sec.rows.map((r, i) => (
                 <View key={r.label}>
                   <Pressy onPress={r.onPress} style={[styles.row, { padding: 8, borderRadius: 14 }]}>
-                    <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: r.color + '18', alignItems: 'center', justifyContent: 'center' }}>
+                    <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                       <Ionicons name={r.icon} size={20} color={r.color} />
                     </View>
                     <Text style={{ flex: 1, marginLeft: 12, fontFamily: F.semibold, fontSize: 14.5, color: C.text }}>{r.label}</Text>
@@ -163,7 +163,7 @@ function NotifPrefs() {
       <Card style={{ padding: 6, marginBottom: 18 }}>
         {rows.map((r, i) => (
           <View key={r.k} style={[styles.row, { padding: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.border }]}>
-            <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: r.color + '18', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name={r.icon} size={19} color={r.color} />
             </View>
             <View style={{ flex: 1, marginLeft: 12 }}>
@@ -184,7 +184,7 @@ function DataSaverRow() {
   return (
     <FadeIn>
       <Card style={[styles.row, { padding: 14, marginBottom: 18 }]}>
-        <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: '#0E9F6E18', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="cellular-outline" size={19} color="#0E9F6E" />
         </View>
         <View style={{ flex: 1, marginLeft: 12 }}>

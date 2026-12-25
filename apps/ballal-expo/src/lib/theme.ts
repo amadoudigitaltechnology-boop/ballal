@@ -3,14 +3,14 @@ export const C = {
   primary: '#1A56DB',
   primaryDark: '#0B2A6F',
   primarySoft: '#E8F0FF',
-  accent: '#FF7A1A',
-  accentSoft: '#FFF1E6',
-  bg: '#F3F6FD',
-  field: '#F0F3F9',
+  accent: '#F68B1E',
+  accentSoft: '#FEF3E7',
+  bg: '#F1F1F2',
+  field: '#F5F5F5',
   white: '#FFFFFF',
-  text: '#0F172A',
-  muted: '#64748B',
-  border: '#E2E8F0',
+  text: '#1F1F1F',
+  muted: '#75757A',
+  border: '#E4E4E7',
   success: '#16A34A',
   danger: '#DC2626',
   star: '#F5A623',
@@ -19,8 +19,8 @@ export const C = {
 export const brandGradient = ['#2F6BFF', '#1A56DB', '#0B2A6F'] as const;
 
 export const F = {
-  display: 'Sora-700',
-  displayHeavy: 'Sora-800',
+  display: 'Jakarta-700',
+  displayHeavy: 'Jakarta-800',
   body: 'Jakarta-400',
   medium: 'Jakarta-500',
   semibold: 'Jakarta-600',
@@ -40,14 +40,14 @@ export const fontAssets = {
   'Jakarta-800': require('../../assets/fonts/PlusJakartaSans-800.ttf'),
 };
 
-export const radius = 20;
+export const radius = 10;
 
 export const shadow = {
-  shadowColor: '#1A56DB',
-  shadowOpacity: 0.08,
-  shadowRadius: 14,
-  shadowOffset: { width: 0, height: 6 },
-  elevation: 3,
+  shadowColor: '#000',
+  shadowOpacity: 0.04,
+  shadowRadius: 4,
+  shadowOffset: { width: 0, height: 1 },
+  elevation: 1,
 } as const;
 
 export const people = {

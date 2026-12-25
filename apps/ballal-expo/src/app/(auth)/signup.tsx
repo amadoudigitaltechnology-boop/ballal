@@ -7,7 +7,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Animated, Easing, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, Text as RNText, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
+import { LinearGradient } from '@/components/Flat';
 import { Text } from '@/components/T';
 import { Field, Flag, LINE, NAVY } from '@/components/brand';
 
@@ -246,9 +246,9 @@ export default function Signup() {
     }
   };
 
-  const chip = (on: boolean) => ({ paddingHorizontal: 16, paddingVertical: 11, borderRadius: 999, borderWidth: 1.5, borderColor: on ? '#2F6BFF' : LINE, backgroundColor: on ? '#E6EEFF' : '#fff' });
-  const chipText = (on: boolean) => ({ fontFamily: F.bold, fontSize: 13.5, color: on ? '#1A47D1' : NAVY });
-  const label = (t: string) => <Text style={{ fontFamily: F.display, fontSize: 15.5, color: NAVY, marginTop: 4 }}>{t}</Text>;
+  const chip = (on: boolean) => ({ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 6, borderWidth: 1, borderColor: on ? '#F68B1E' : '#D4D4D8', backgroundColor: on ? '#FEF3E7' : '#fff' });
+  const chipText = (on: boolean) => ({ fontFamily: F.medium, fontSize: 13.5, color: on ? '#C2610C' : NAVY });
+  const label = (t: string) => <Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: '#3F3F46', marginTop: 4 }}>{t}</Text>;
   const photoBox = (uri: string | null, text: string, onPress: () => void, round = false) => (
     <Pressable onPress={onPress} style={{ alignItems: 'center', justifyContent: 'center', borderRadius: 20, borderWidth: 1.5, borderStyle: 'dashed', borderColor: uri ? C.success : C.border, backgroundColor: C.field, paddingVertical: 22, gap: 10 }}>
       {uri ? (
@@ -262,7 +262,7 @@ export default function Signup() {
     </Pressable>
   );
   const countryBtn = (wide = false) => (
-    <Pressable onPress={() => setPicker(true)} style={[styles.row, { height: 60, paddingHorizontal: 14, borderRadius: 18, backgroundColor: '#fff', borderWidth: 1.5, borderColor: LINE, gap: 8, shadowColor: '#1A3FB8', shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 }, wide ? { alignSelf: 'stretch' } : null]}>
+    <Pressable onPress={() => setPicker(true)} style={[styles.row, { height: 50, paddingHorizontal: 12, borderRadius: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: '#D4D4D8', gap: 8 }, wide ? { alignSelf: 'stretch' } : null]}>
       <Flag code={country.code} size={26} />
       <RNText style={{ fontFamily: F.bold, fontSize: 16, color: NAVY, flexShrink: 1 }} numberOfLines={1}>{wide ? country.name : `+${country.dial}`}</RNText>
       <Ionicons name="chevron-down" size={16} color={NAVY} />
@@ -275,21 +275,13 @@ export default function Signup() {
         return ROLES.map((r) => {
           const on = role === r.k;
           return (
-            <Pressable key={r.k} onPress={() => setRole(r.k)} style={[styles.row, { padding: 16, borderRadius: 22, borderWidth: on ? 2 : 1.5, borderColor: on ? '#2F6BFF' : LINE, backgroundColor: on ? '#EEF3FF' : '#fff', shadowColor: '#1A3FB8', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 }]}>
-              {on ? (
-                <LinearGradient colors={['#2F6BFF', '#1A3FB8']} style={{ width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#D6E2FF' }}>
-                  <MaterialCommunityIcons name={r.icon} size={32} color="#fff" />
-                </LinearGradient>
-              ) : (
-                <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: '#E6EDFF', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#F2F5FF' }}>
-                  <MaterialCommunityIcons name={r.icon} size={32} color="#1A47D1" />
-                </View>
-              )}
+            <Pressable key={r.k} onPress={() => setRole(r.k)} style={[styles.row, { padding: 14, borderRadius: 8, borderWidth: on ? 1.5 : 1, borderColor: on ? '#F68B1E' : '#D4D4D8', backgroundColor: on ? '#FEF3E7' : '#fff' }]}>
+              <MaterialCommunityIcons name={r.icon} size={28} color={on ? '#C2610C' : '#52525B'} />
               <View style={{ flex: 1, marginLeft: 14 }}>
-                <Text style={{ fontFamily: F.displayHeavy, fontSize: 17, color: NAVY }}>{r.label}</Text>
-                <Text style={{ fontFamily: F.medium, fontSize: 13.5, color: '#3D4A6B', marginTop: 2 }}>{r.sub}</Text>
+                <Text style={{ fontFamily: F.semibold, fontSize: 16, color: NAVY }}>{r.label}</Text>
+                <Text style={{ fontFamily: F.body, fontSize: 13, color: '#6B6B70', marginTop: 2 }}>{r.sub}</Text>
               </View>
-              {on ? <Ionicons name="checkmark-circle" size={28} color="#1A47D1" /> : <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#B8C2DA' }} />}
+              <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? '#F68B1E' : '#A1A1AA'} />
             </Pressable>
           );
         });
@@ -327,12 +319,9 @@ export default function Signup() {
               </View>
             </View>
             {role !== 'client' ? <Field icon="mail" label="Adresse e-mail" placeholder="nom@exemple.com" value={f.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" /> : null}
-            <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#E8F8EE', borderRadius: 20, padding: 16, marginTop: 10, gap: 14 }}>
-              <Ionicons name="shield-checkmark" size={40} color="#12A150" />
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: F.displayHeavy, fontSize: 17, color: '#0B6B3A' }}>100 % sécurisé</Text>
-                <Text style={{ fontFamily: F.medium, fontSize: 13, color: '#1F5136', marginTop: 2 }}>Vos données sont protégées par notre système de sécurité.</Text>
-              </View>
+            <View style={[styles.row, { gap: 8, marginTop: 4 }]}>
+              <Ionicons name="lock-closed-outline" size={15} color="#6B6B70" />
+              <Text style={{ flex: 1, fontFamily: F.body, fontSize: 12.5, color: '#6B6B70' }}>Votre numéro sert à vous connecter. Il n’est pas affiché publiquement.</Text>
             </View>
           </>
         );
@@ -397,44 +386,40 @@ export default function Signup() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <LinearGradient colors={['#E9F0FF', '#F7F9FF', '#FFFFFF']} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#fff' }} />
       {/* Vagues bleu et orange avec la silhouette de la ville, en bas de l'écran */}
-      <Image source={require('../../../assets/signup-waves.webp')} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', aspectRatio: 1080 / 760 }} contentFit="cover" pointerEvents="none" />
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20 }}>
         <View style={styles.row}>
-          <Pressable onPress={prev} hitSlop={10} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', shadowColor: '#1A3FB8', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 }}>
+          <Pressable onPress={prev} hitSlop={10} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="chevron-back" size={22} color={NAVY} />
           </Pressable>
           <View style={{ flex: 1, alignItems: 'center' }}>
-            <Image source={require('../../../assets/bitiki-logo-full.webp')} style={{ width: 150, height: 72 }} contentFit="contain" />
+            <Image source={require('../../../assets/bitiki-logo-full.webp')} style={{ width: 100, height: 44 }} contentFit="contain" />
           </View>
-          <View style={{ paddingHorizontal: 14, height: 40, borderRadius: 20, backgroundColor: '#fff', justifyContent: 'center', shadowColor: '#1A3FB8', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 }}>
-            <Text style={{ fontFamily: F.bold, fontSize: 13, color: NAVY }}>Étape {step + 1} sur {steps.length}</Text>
+          <View style={{ paddingHorizontal: 4, height: 40, justifyContent: 'center' }}>
+            <Text style={{ fontFamily: F.medium, fontSize: 13, color: '#6B6B70' }}>{step + 1}/{steps.length}</Text>
           </View>
         </View>
         {/* Barre de progression continue */}
-        <View style={{ height: 8, borderRadius: 4, backgroundColor: LINE, marginTop: 18, overflow: 'hidden' }}>
-          <LinearGradient colors={['#2F6BFF', '#1A3FB8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: `${((step + 1) / steps.length) * 100}%`, height: 8, borderRadius: 4 }} />
+        <View style={{ height: 4, borderRadius: 2, backgroundColor: LINE, marginTop: 10, overflow: 'hidden' }}>
+          <LinearGradient colors={['#F68B1E']} style={{ width: `${((step + 1) / steps.length) * 100}%`, height: 4, borderRadius: 2 }} />
         </View>
       </View>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 160 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 14, paddingBottom: 150 }} keyboardShouldPersistTaps="handled">
         <StepAnim k={`${role}-${key}`} back={back}>
-          <Text style={{ fontFamily: F.displayHeavy, fontSize: 30, color: NAVY, letterSpacing: -0.6 }}>{TITLES[key][0]}</Text>
-          <Text style={{ fontFamily: F.medium, fontSize: 16, color: '#3D4A6B', marginTop: -4, marginBottom: 10 }}>{TITLES[key][1]}</Text>
+          <Text style={{ fontFamily: F.heavy, fontSize: 22, color: NAVY }}>{TITLES[key][0]}</Text>
+          <Text style={{ fontFamily: F.body, fontSize: 14.5, color: '#6B6B70', marginTop: -6, marginBottom: 8 }}>{TITLES[key][1]}</Text>
           {content()}
         </StepAnim>
       </ScrollView>
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 22, paddingBottom: insets.bottom + 18 }}>
-        <Pressable onPress={busy ? undefined : next} style={{ borderRadius: 32, borderWidth: 2, borderColor: '#fff', shadowColor: '#0B2E9E', shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 8 }}>
-          <LinearGradient colors={['#2F6BFF', '#0B2E9E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: 62, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-            <Text style={{ fontFamily: F.displayHeavy, fontSize: 19, color: '#fff' }}>{busy || (last ? 'Créer mon compte' : 'Suivant')}</Text>
-            {busy ? null : <Ionicons name={last ? 'checkmark' : 'arrow-forward'} size={22} color="#fff" />}
-          </LinearGradient>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 14, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: LINE }}>
+        <Pressable onPress={busy ? undefined : next} style={({ pressed }) => ({ height: 50, borderRadius: 8, backgroundColor: '#F68B1E', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
+          <Text style={{ fontFamily: F.bold, fontSize: 16, color: '#fff' }}>{busy || (last ? 'Créer mon compte' : 'Continuer')}</Text>
         </Pressable>
         {step === 0 ? (
           <Pressable onPress={() => router.replace('/login')} style={{ alignSelf: 'center', paddingTop: 12 }}>
-            <Text style={{ fontFamily: F.semibold, color: '#fff', fontSize: 14 }}>
-              Déjà un compte ? <Text style={{ color: '#fff', fontFamily: F.heavy, textDecorationLine: 'underline' }}>Se connecter</Text>
+            <Text style={{ fontFamily: F.body, color: '#52525B', fontSize: 14 }}>
+              Déjà un compte ? <Text style={{ color: '#C2610C', fontFamily: F.semibold }}>Se connecter</Text>
             </Text>
           </Pressable>
         ) : null}

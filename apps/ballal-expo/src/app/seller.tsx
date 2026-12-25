@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import { LinearGradient } from '@/components/Flat';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -39,26 +39,24 @@ export default function Seller() {
   const rows: { icon: keyof typeof Ionicons.glyphMap; label: string; sub?: string; href: Href; badge?: number }[] = [
     { icon: 'cube-outline', label: 'Mes produits', sub: 'Modifier, marquer vendu, booster', href: { pathname: '/market', params: { mine: '1' } } },
     { icon: 'receipt-outline', label: 'Commandes reçues', sub: 'Confirmer et livrer', href: { pathname: '/orders', params: { role: 'seller' } }, badge: stats.pending },
-    { icon: 'shield-checkmark-outline', label: verified ? 'Boutique vérifiée' : 'Faire vérifier ma boutique', sub: verified ? 'Badge actif' : 'Inspirez confiance aux acheteurs', href: '/verification' },
+    { icon: 'shield-checkmark-outline', label: verified ? 'Boutique vérifiée' : 'Faire vérifier ma boutique', sub: verified ? 'Badge actif' : 'Badge vérifié sur votre boutique', href: '/verification' },
     { icon: 'rocket-outline', label: 'Sponsoriser ma boutique', sub: 'Apparaître en premier', href: '/boost' },
     { icon: 'pricetag-outline', label: 'Codes promo', sub: 'Ex. TABASKI10 : -10 %', href: '/promos' },
     { icon: 'storefront-outline', label: 'Voir ma boutique', sub: 'Comme la voient les clients', href: `/shop/${session?.user.id ?? ''}` as Href },
   ];
 
   const tiles: { icon: keyof typeof Ionicons.glyphMap; label: string; href: Href; tone: string; bg: string }[] = [
-    { icon: 'cube', label: 'Produits', href: rows[0].href, tone: BLUE, bg: SOFT },
-    { icon: 'receipt', label: 'Commandes', href: rows[1].href, tone: '#E8590C', bg: '#FFF1E6' },
-    { icon: 'rocket', label: 'Sponsoriser', href: '/boost', tone: '#7C3AED', bg: '#F3EEFF' },
-    { icon: 'pricetag', label: 'Promos', href: '/promos', tone: '#0B7A44', bg: '#E8F8EE' },
+    { icon: 'cube-outline', label: 'Produits', href: rows[0].href, tone: BLUE, bg: SOFT },
+    { icon: 'receipt-outline', label: 'Commandes', href: rows[1].href, tone: BLUE, bg: SOFT },
+    { icon: 'rocket-outline', label: 'Sponsoriser', href: '/boost', tone: BLUE, bg: SOFT },
+    { icon: 'pricetag-outline', label: 'Promos', href: '/promos', tone: BLUE, bg: SOFT },
   ];
 
   return (
     <BrandScreen logo onBack={() => (router.canGoBack() ? router.back() : router.replace('/account'))} right={<Pressable onPress={() => router.push(`/shop/${session?.user.id ?? ''}` as Href)} hitSlop={8}><Pastille icon="eye-outline" size={44} bg="#fff" /></Pressable>}>
       {/* Carte identité boutique */}
       <Tilt3D index={0}>
-        <LinearGradient colors={['#2F6BFF', '#0B2E9E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 26, padding: 18, overflow: 'hidden' }}>
-          <View style={{ position: 'absolute', right: -40, top: -40, width: 160, height: 160, borderRadius: 80, backgroundColor: 'rgba(255,255,255,0.08)' }} />
-          <View style={{ position: 'absolute', right: 30, bottom: -60, width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(255,154,61,0.25)' }} />
+        <LinearGradient colors={['#1F2A44']} style={{ borderRadius: 8, padding: 16, overflow: 'hidden' }}>
           <View style={styles.row}>
             <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="storefront" size={26} color={BLUE} />
@@ -75,7 +73,7 @@ export default function Seller() {
           <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: F.semibold, fontSize: 12.5, marginTop: 18 }}>Ventes livrées</Text>
           <CountUp value={stats.revenue} format={gnf} style={{ color: '#fff', fontFamily: F.displayHeavy, fontSize: 30, letterSpacing: -0.5 }} />
           {stats.pending ? (
-            <Pressable onPress={() => router.push(rows[1].href)} style={[styles.row, { marginTop: 12, alignSelf: 'flex-start', backgroundColor: '#FF9A3D', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 }]}>
+            <Pressable onPress={() => router.push(rows[1].href)} style={[styles.row, { marginTop: 12, alignSelf: 'flex-start', backgroundColor: '#F68B1E', borderRadius: 4, paddingHorizontal: 12, paddingVertical: 7 }]}>
               <Ionicons name="notifications" size={14} color="#fff" />
               <Text style={{ marginLeft: 6, color: '#fff', fontFamily: F.bold, fontSize: 12.5 }}>{stats.pending} commande(s) à confirmer</Text>
             </Pressable>
@@ -97,7 +95,7 @@ export default function Seller() {
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {tiles.map((t, i) => (
           <FadeIn key={t.label} index={i} style={{ flex: 1 }}>
-            <Pressy onPress={() => router.push(t.href)} style={{ backgroundColor: '#fff', borderRadius: 20, borderWidth: 1, borderColor: LINE, paddingVertical: 14, alignItems: 'center', gap: 8 }}>
+            <Pressy onPress={() => router.push(t.href)} style={{ backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: LINE, paddingVertical: 12, alignItems: 'center', gap: 6 }}>
               <Pastille icon={t.icon} size={44} color={t.tone} bg={t.bg} />
               <Text numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 12, color: NAVY }}>{t.label}</Text>
             </Pressy>

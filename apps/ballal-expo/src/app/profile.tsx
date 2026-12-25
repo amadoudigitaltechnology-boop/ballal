@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import { LinearGradient } from '@/components/Flat';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -71,7 +71,6 @@ export default function Profile() {
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
         {/* Carte d'identité */}
         <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 6, paddingBottom: 54, paddingHorizontal: 20, borderBottomLeftRadius: 34, borderBottomRightRadius: 34 }}>
-          <View style={{ position: 'absolute', right: -50, top: -40, width: 200, height: 200, borderRadius: 100, backgroundColor: 'rgba(255,255,255,0.10)' }} />
           <View style={{ position: 'absolute', left: -30, bottom: -50, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,122,26,0.25)' }} />
           <Pressy onPress={() => router.back()} style={{ alignSelf: 'flex-start', marginBottom: 14, marginLeft: -6, padding: 6 }}>
             <Ionicons name="chevron-back" size={26} color="#fff" />
@@ -131,7 +130,7 @@ export default function Profile() {
               {sec.rows.map((r, i) => (
                 <FadeIn key={r.label} index={i}>
                   <Pressy onPress={r.onPress} style={[styles.row, { padding: 10, borderRadius: 16 }]}>
-                    <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: r.color + '18', alignItems: 'center', justifyContent: 'center' }}>
+                    <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                       <Ionicons name={r.icon} size={20} color={r.color} />
                     </View>
                     <View style={{ flex: 1, marginLeft: 12 }}>

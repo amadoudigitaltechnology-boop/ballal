@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import { LinearGradient } from '@/components/Flat';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Share, View } from 'react-native';
@@ -86,7 +86,7 @@ export default function Invite() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <LinearGradient colors={['#FF9A3D', C.accent, '#F25C05']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 4, paddingHorizontal: 12, paddingBottom: 26, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
+      <LinearGradient colors={['#FF9A3D', C.accent, '#F25C05']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 4, paddingHorizontal: 12, paddingBottom: 26 }}>
         <View style={styles.row}>
           <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/account'))} hitSlop={10} style={{ padding: 6 }}>
             <Ionicons name="chevron-back" size={24} color="#fff" />
@@ -142,7 +142,7 @@ export default function Invite() {
                 ['gift-outline', `Vous recevez ${r.reward_days} jours de boost pour vos articles ou votre boutique.`],
               ].map(([icon, t], i) => (
                 <View key={i} style={[styles.row, { marginBottom: 10, alignItems: 'flex-start' }]}>
-                  <View style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={16} color={C.accent} />
                   </View>
                   <Text style={{ flex: 1, marginLeft: 10, fontFamily: F.medium, fontSize: 13, color: C.text, marginTop: 6 }}>{t}</Text>
@@ -180,7 +180,7 @@ export default function Invite() {
 function Stat({ n, l, icon, color }: { n: number; l: string; icon: keyof typeof Ionicons.glyphMap; color: string }) {
   return (
     <View style={{ flex: 1, backgroundColor: '#fff', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: C.border }}>
-      <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: `${color}18`, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name={icon} size={17} color={color} />
       </View>
       <Text style={{ fontFamily: F.displayHeavy, fontSize: 22, color: C.text, marginTop: 8 }}>{n}</Text>

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
+import { LinearGradient } from '@/components/Flat';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useState } from 'react';
@@ -122,7 +122,7 @@ export default function ListingScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: mine ? 200 : 130 }} overScrollMode="never" bounces={false}>
-        <View style={{ height: W * 0.9, backgroundColor: C.field, borderBottomLeftRadius: 30, borderBottomRightRadius: 30, overflow: 'hidden' }}>
+        <View style={{ height: W * 0.9, backgroundColor: C.field, overflow: 'hidden' }}>
           <FlatList
             data={photos}
             horizontal
@@ -148,40 +148,37 @@ export default function ListingScreen() {
               ))}
             </View>
           ) : null}
-          <Pressable onPress={() => router.back()} style={{ position: 'absolute', top: insets.top + 8, left: 14, width: 44, height: 44, backgroundColor: 'rgba(255,255,255,0.96)', borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="chevron-back" size={22} color="#0B1F5C" />
+          <Pressable onPress={() => router.back()} style={{ position: 'absolute', top: insets.top + 8, left: 14, width: 40, height: 40, backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="chevron-back" size={22} color="#1F1F1F" />
           </Pressable>
           {!mine && session ? (
             <Pressable
               onPress={() => toggleFavorite(session.user.id, item.id)}
-              style={{ position: 'absolute', top: insets.top + 8, right: 14, width: 44, height: 44, backgroundColor: 'rgba(255,255,255,0.96)', borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}>
+              style={{ position: 'absolute', top: insets.top + 8, right: 14, width: 40, height: 40, backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name={favs.has(item.id) ? 'heart' : 'heart-outline'} size={22} color={favs.has(item.id) ? '#F43F5E' : C.text} />
             </Pressable>
           ) : null}
           <Pressable
             onPress={share}
-            style={{ position: 'absolute', top: insets.top + 8, right: !mine && session ? 66 : 14, width: 44, height: 44, backgroundColor: 'rgba(255,255,255,0.96)', borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="share-social-outline" size={21} color="#0B1F5C" />
+            style={{ position: 'absolute', top: insets.top + 8, right: !mine && session ? 66 : 14, width: 40, height: 40, backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="share-social-outline" size={20} color="#1F1F1F" />
           </Pressable>
         </View>
 
         <FadeIn>
-          <Card style={{ marginHorizontal: 16, marginTop: -30, borderRadius: 24, padding: 18, borderWidth: 1, borderColor: '#E3E8F5' }}>
+          <Card style={{ borderRadius: 0, padding: 16, shadowOpacity: 0, elevation: 0 }}>
             <View style={[styles.row, { gap: 8, marginBottom: 8 }]}>
-              <View style={{ backgroundColor: item.condition === 'new' ? '#E8F8EE' : '#EAF0FF', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-                <Text style={{ fontFamily: F.heavy, fontSize: 11, color: item.condition === 'new' ? '#0B7A44' : '#1A47D1' }}>{item.condition === 'new' ? 'NEUF' : 'OCCASION'}</Text>
+              <View style={{ backgroundColor: '#F4F4F5', borderRadius: 3, paddingHorizontal: 6, paddingVertical: 2 }}>
+                <Text style={{ fontFamily: F.semibold, fontSize: 11, color: '#52525B' }}>{item.condition === 'new' ? 'NEUF' : 'OCCASION'}</Text>
               </View>
               {item.featured ? (
-                <LinearGradient colors={['#FF9A3D', '#E8590C']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.row, { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }]}>
-                  <Ionicons name="flash" size={11} color="#fff" />
-                  <Text style={{ marginLeft: 4, fontFamily: F.heavy, fontSize: 11, color: '#fff' }}>SPONSORISÉ</Text>
-                </LinearGradient>
+                <Text style={{ fontFamily: F.medium, fontSize: 11.5, color: '#8A8A90' }}>Sponsorisé</Text>
               ) : null}
             </View>
-            <Text style={{ fontFamily: F.displayHeavy, fontSize: 22, color: '#0B1F5C', letterSpacing: -0.4 }}>{item.title}</Text>
+            <Text style={{ fontFamily: F.body, fontSize: 18, lineHeight: 24, color: '#1F1F1F' }}>{item.title}</Text>
             <View style={[styles.row, { marginTop: 8 }]}>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: F.displayHeavy, fontSize: 26, color: '#E8590C', letterSpacing: -0.5 }}>{gnf(item.priceGnf)}</Text>
+                <Text style={{ fontFamily: F.bold, fontSize: 24, color: '#1F1F1F' }}>{gnf(item.priceGnf)}</Text>
                 {discount(item.priceGnf, item.oldPriceGnf) ? (
                   <View style={[styles.row, { gap: 8, marginTop: 2 }]}>
                     <Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: C.muted, textDecorationLine: 'line-through' }}>{gnf(item.oldPriceGnf ?? 0)}</Text>
@@ -192,7 +189,7 @@ export default function ListingScreen() {
                 ) : null}
               </View>
             </View>
-            <View style={[styles.row, { marginTop: 12, gap: 8, flexWrap: 'wrap' }]}>
+            <View style={[styles.row, { marginTop: 10, gap: 14, flexWrap: 'wrap' }]}>
               <Meta icon="location-outline" text={item.locationName || 'Conakry'} />
               <Meta icon="pricetag-outline" text={categoryLabel(item.category)} />
               <Meta icon="time-outline" text={timeAgo(item.createdAt)} />
@@ -204,12 +201,10 @@ export default function ListingScreen() {
               </View>
             ) : null}
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: '#E3E8F5' }}>
-              {([['shield-checkmark', 'Paiement sécurisé', '#0B7A44', '#E8F8EE'], ['bicycle', 'Livraison Bitiki', '#1A47D1', '#EAF0FF'], ['chatbubbles', 'Vendeur joignable', '#E8590C', '#FFF1E6']] as const).map(([ic, l, col, bg]) => (
-                <View key={l} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
-                  <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name={ic} size={18} color={col} />
-                  </View>
-                  <Text numberOfLines={2} style={{ fontFamily: F.bold, fontSize: 11, color: '#0B1F5C', textAlign: 'center' }}>{l}</Text>
+              {([['shield-checkmark-outline', 'Paiement sécurisé'], ['bicycle-outline', 'Livraison Bitiki'], ['chatbubbles-outline', 'Vendeur joignable']] as const).map(([ic, l]) => (
+                <View key={l} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
+                  <Ionicons name={ic} size={20} color="#52525B" />
+                  <Text numberOfLines={2} style={{ fontFamily: F.medium, fontSize: 11, color: '#52525B', textAlign: 'center' }}>{l}</Text>
                 </View>
               ))}
             </View>
@@ -218,7 +213,7 @@ export default function ListingScreen() {
 
         {item.description ? (
           <FadeIn index={1}>
-            <Card style={{ marginHorizontal: 16, marginTop: 12 }}>
+            <Card style={{ marginTop: 8, borderRadius: 0, shadowOpacity: 0, elevation: 0 }}>
               <Text style={styles.h3}>Description</Text>
               <Text style={[styles.body, { marginTop: 6, lineHeight: 22 }]}>{item.description}</Text>
             </Card>
@@ -226,7 +221,7 @@ export default function ListingScreen() {
         ) : null}
 
         <FadeIn index={2}>
-          <Card onPress={() => router.push(`/shop/${item.sellerId}`)} style={[styles.row, { marginHorizontal: 16, marginTop: 12 }]}>
+          <Card onPress={() => router.push(`/shop/${item.sellerId}`)} style={[styles.row, { marginTop: 8, borderRadius: 0, shadowOpacity: 0, elevation: 0 }]}>
             <ProPhoto path={item.sellerAvatar} name={item.sellerName} size={48} radius={24} />
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={[styles.muted, { fontSize: 12 }]}>Vendeur</Text>
@@ -252,7 +247,7 @@ export default function ListingScreen() {
         ) : null}
       </ScrollView>
 
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, paddingBottom: Math.max(insets.bottom, 14), backgroundColor: 'rgba(255,255,255,0.97)', borderTopWidth: 1, borderTopColor: '#E3E8F5', borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, paddingBottom: Math.max(insets.bottom, 14), backgroundColor: 'rgba(255,255,255,0.97)', borderTopWidth: 1, borderTopColor: '#E4E4E7' }}>
         {mine ? (
           <View style={{ gap: 10 }}>
           {item.status === 'active' ? (
@@ -308,9 +303,9 @@ export default function ListingScreen() {
 
 function Meta({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: string }) {
   return (
-    <View style={[styles.row, { backgroundColor: '#F4F7FF', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 }]}>
-      <Ionicons name={icon} size={13} color="#1A47D1" />
-      <Text style={{ fontFamily: F.semibold, fontSize: 12, color: '#3D4A6B', marginLeft: 4 }}>{text}</Text>
+    <View style={styles.row}>
+      <Ionicons name={icon} size={13} color="#8A8A90" />
+      <Text style={{ fontFamily: F.body, fontSize: 12.5, color: '#6B6B70', marginLeft: 4 }}>{text}</Text>
     </View>
   );
 }

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
+import { LinearGradient } from '@/components/Flat';
 import { router } from 'expo-router';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/T';
@@ -10,7 +10,7 @@ import { FadeIn, Pressy, styles } from '@/components/ui';
 import { gnf, marketPhoto } from '@/lib/market';
 import { useCurrency } from '@/lib/money';
 import { cartCount, cartTotal, clearCart, setQty, useCart } from '@/lib/shop';
-import { C, F, people } from '@/lib/theme';
+import { C, F } from '@/lib/theme';
 
 /** Panier : articles, quantités, récapitulatif, puis commande (paiement à la livraison). */
 export default function Cart() {
@@ -41,15 +41,12 @@ export default function Cart() {
       {!n ? (
         <ScrollView contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24, paddingBottom: 120 }}>
           <FadeIn style={{ alignItems: 'center', alignSelf: 'stretch' }}>
-            <LinearGradient colors={['#FFF4EA', '#FFFFFF']} style={{ width: 230, height: 200, borderRadius: 115, alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' }}>
-              <Image source={people.bitiki_woman} style={{ width: 210, height: 184 }} contentFit="contain" contentPosition="bottom" />
-            </LinearGradient>
-            <Text style={{ fontFamily: F.displayHeavy, fontSize: 20, color: C.text, marginTop: 16 }}>Votre panier vous attend</Text>
-            <Text style={[styles.muted, { textAlign: 'center', marginTop: 6, fontSize: 13.5 }]}>Découvrez les promos du jour et ajoutez vos articles préférés.</Text>
+            <Ionicons name="cart-outline" size={64} color="#A1A1AA" />
+            <Text style={{ fontFamily: F.bold, fontSize: 18, color: C.text, marginTop: 12 }}>Votre panier est vide</Text>
+            <Text style={[styles.muted, { textAlign: 'center', marginTop: 6, fontSize: 13.5 }]}>Ajoutez des articles pour passer commande.</Text>
             <Pressy onPress={() => router.push('/market')} style={{ alignSelf: 'stretch', marginTop: 18 }}>
-              <LinearGradient colors={['#FF9A3D', C.accent]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.row, { height: 48, borderRadius: 24, justifyContent: 'center' }]}>
-                <Ionicons name="storefront" size={18} color="#fff" />
-                <Text style={{ marginLeft: 8, color: '#fff', fontFamily: F.bold, fontSize: 15 }}>Découvrir les articles</Text>
+              <LinearGradient colors={['#FF9A3D', C.accent]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.row, { height: 48, borderRadius: 8, justifyContent: 'center' }]}>
+                <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 15 }}>Voir les articles</Text>
               </LinearGradient>
             </Pressy>
           </FadeIn>

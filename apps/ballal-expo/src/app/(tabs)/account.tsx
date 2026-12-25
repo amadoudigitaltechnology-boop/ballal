@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { LinearGradient } from 'expo-linear-gradient';
+import { LinearGradient } from '@/components/Flat';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
@@ -14,7 +14,7 @@ import { IMMUTABLE_CACHE, optimizePhoto } from '@/lib/images';
 import { t, useLang } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { friendlyError, publicUrl, supabase } from '@/lib/supabase';
-import { C, F, brandGradient } from '@/lib/theme';
+import { C, F } from '@/lib/theme';
 
 type Row = { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; sub?: string; href: Href };
 
@@ -140,9 +140,7 @@ export default function Account() {
               {coverUrl ? (
                 <Image source={coverUrl} cachePolicy="memory-disk" style={{ flex: 1 }} contentFit="cover" transition={250} />
               ) : (
-                <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }}>
-                  <View style={{ position: 'absolute', right: -30, top: -50, width: 170, height: 170, borderRadius: 85, backgroundColor: 'rgba(255,255,255,0.08)' }} />
-                  <View style={{ position: 'absolute', left: 40, bottom: -70, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.06)' }} />
+                <LinearGradient colors={['#E4E4E7']} style={{ flex: 1 }}>
                 </LinearGradient>
               )}
               <View style={[styles.row, { position: 'absolute', right: 10, top: 10, backgroundColor: 'rgba(15,23,42,0.55)', borderRadius: 999, paddingHorizontal: 10, height: 30 }]}>
@@ -188,7 +186,7 @@ export default function Account() {
             { icon: 'chatbubble-ellipses-outline' as const, label: 'Messages', href: '/messages' as Href, color: '#0E9F6E' },
           ].map((q) => (
             <Pressy key={q.label} onPress={() => router.push(q.href)} style={{ flex: 1, backgroundColor: '#fff', borderRadius: 18, paddingVertical: 12, alignItems: 'center', borderWidth: 1, borderColor: C.border }}>
-              <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: `${q.color}14`, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name={q.icon} size={19} color={q.color} />
               </View>
               <Text style={{ marginTop: 6, fontFamily: F.bold, fontSize: 12, color: C.text }}>{q.label}</Text>
@@ -202,7 +200,7 @@ export default function Account() {
             <View style={{ backgroundColor: '#fff', borderRadius: 20, borderWidth: 1, borderColor: C.border, overflow: 'hidden' }}>
               {g.rows.map((r, i) => (
                 <Pressy key={r.label} onPress={() => router.push(r.href)} style={[styles.row, { paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: C.border }]}>
-                  <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: `${r.color}18`, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name={r.icon} size={20} color={r.color} />
                   </View>
                   <View style={{ flex: 1, marginLeft: 12 }}>

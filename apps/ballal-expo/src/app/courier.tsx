@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Crypto from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
-import { LinearGradient } from 'expo-linear-gradient';
+import { LinearGradient } from '@/components/Flat';
 import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -294,7 +294,6 @@ export default function CourierHome() {
             {/* Carte d'identité du livreur, disponibilité en un toucher */}
             <Tilt3D index={0}>
               <LinearGradient colors={me.active ? ['#0F9F59', '#0B6B3D'] : ['#475569', '#1E293B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 22, padding: 16, overflow: 'hidden' }}>
-                <View style={{ position: 'absolute', right: -30, top: -30, width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(255,255,255,0.12)' }} />
                 <View style={styles.row}>
                   <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name="bicycle" size={26} color="#fff" />
@@ -372,7 +371,7 @@ export default function CourierHome() {
                 <Tilt3D key={f.id} index={6 + i}>
                   <Card style={{ gap: 10 }}>
                     <View style={styles.row}>
-                      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: '#FFF1E6', alignItems: 'center', justifyContent: 'center' }}>
+                      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                         <Ionicons name="cube" size={20} color={C.accent} />
                       </View>
                       <View style={{ flex: 1, marginLeft: 10 }}>

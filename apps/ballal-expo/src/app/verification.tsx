@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { LinearGradient } from 'expo-linear-gradient';
+import { LinearGradient } from '@/components/Flat';
 import { router, useFocusEffect } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
@@ -132,16 +132,16 @@ export default function Verification() {
   const stepHead = (n: number, title: string, sub: string, done?: boolean) => (
     <View style={[styles.row, { marginBottom: 14 }]}>
       {done ? (
-        <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#12A150', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#12A150', alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="checkmark" size={18} color="#fff" />
         </View>
       ) : (
-        <LinearGradient colors={['#2F6BFF', '#1A3FB8']} style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontFamily: F.displayHeavy, color: '#fff', fontSize: 15 }}>{n}</Text>
+        <LinearGradient colors={['#3F3F46']} style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: F.bold, color: '#fff', fontSize: 13 }}>{n}</Text>
         </LinearGradient>
       )}
       <View style={{ flex: 1, marginLeft: 12 }}>
-        <Text style={{ fontFamily: F.displayHeavy, fontSize: 17, color: NAVY }}>{title}</Text>
+        <Text style={{ fontFamily: F.bold, fontSize: 16, color: NAVY }}>{title}</Text>
         <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: INK2 }}>{sub}</Text>
       </View>
     </View>
@@ -151,7 +151,7 @@ export default function Verification() {
   return (
     <BrandScreen
       title="Vérification du compte"
-      subtitle="Le badge qui inspire confiance aux clients"
+      subtitle="Badge vérifié sur votre profil"
       right={<Pastille icon="shield-checkmark" size={46} solid />}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/account'))}
       footer={doc && doc.status !== 'rejected' && (doc.status === 'approved' || paid) ? undefined : <PillButton label={busy || `Payer ${fee ? gnf(fee) : ''}`} icon="lock-closed" onPress={submitAndPay} loading={!!busy} />}>
@@ -182,8 +182,8 @@ export default function Verification() {
             <SoftCard>
               {[
                 ['shield-checkmark', 'Badge « Vérifié » sur votre profil'],
-                ['trending-up', 'Mieux classé dans les recherches'],
-                ['people', 'Plus de confiance, plus de clients'],
+                ['trending-up', 'Placé avant les profils non vérifiés'],
+                ['people', 'Affiché sur vos annonces'],
               ].map(([icon, label]) => (
                 <View key={label} style={[styles.row, { marginBottom: 12 }]}>
                   <Pastille icon={icon as keyof typeof Ionicons.glyphMap} size={34} color="#12A150" bg="#E8F8EE" />
@@ -238,7 +238,7 @@ export default function Verification() {
                   ) : (
                     <View style={{ flexDirection: 'row', gap: 10 }}>
                       {([['camera', 'Prendre en photo', true], ['images', 'Depuis la galerie', false]] as const).map(([icon, l, cam]) => (
-                        <Pressable key={l} onPress={() => pick(cam)} style={{ flex: 1, alignItems: 'center', gap: 8, paddingVertical: 18, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#B9C8EE', backgroundColor: '#F7F9FF' }}>
+                        <Pressable key={l} onPress={() => pick(cam)} style={{ flex: 1, alignItems: 'center', gap: 8, paddingVertical: 18, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#D4D4D8', backgroundColor: '#FAFAFA' }}>
                           <Pastille icon={icon} size={46} />
                           <Text style={{ fontFamily: F.bold, fontSize: 13, color: NAVY }}>{l}</Text>
                         </Pressable>
@@ -291,7 +291,7 @@ function BadgePreview({ name }: { name: string }) {
   return (
     <View>
       <Text style={{ fontFamily: F.bold, color: C.muted, fontSize: 12.5, marginBottom: 8, marginLeft: 4 }}>APERÇU DE VOTRE PROFIL APRÈS PAIEMENT</Text>
-      <Card style={{ flexDirection: 'row', alignItems: 'center', padding: 16, borderWidth: 2, borderColor: '#BFDBFE' }}>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', padding: 16, borderWidth: 1, borderColor: '#E4E4E7' }}>
         <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontFamily: F.displayHeavy, fontSize: 22, color: C.primary }}>{name.trim().charAt(0).toUpperCase() || 'B'}</Text>
         </View>
