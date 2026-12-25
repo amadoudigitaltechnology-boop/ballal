@@ -13,7 +13,7 @@ import { Field, Flag, LINE, NAVY } from '@/components/brand';
 
 import { Input, styles } from '@/components/ui';
 import { optimizePhoto } from '@/lib/images';
-import { localDigits, PHONE_COUNTRIES, type PhoneCountry, passwordScore, phoneValid, searchCountries } from '@/lib/phones';
+import { localDigits, PHONE_COUNTRIES, type PhoneCountry, phoneValid, searchCountries } from '@/lib/phones';
 import { useSession } from '@/lib/session';
 import { friendlyError, strongPassword, supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
@@ -24,14 +24,15 @@ const ROLES: { k: Role; label: string; sub: string; icon: keyof typeof MaterialC
   { k: 'seller', label: 'Vendeur professionnel', sub: 'Vendez vos produits avec votre boutique', icon: 'briefcase-variant', tint: '#1A56DB' },
   { k: 'courier', label: 'Livreur', sub: 'Livrez les commandes avec votre véhicule', icon: 'moped', tint: '#1A56DB' },
 ];
-type StepKey = 'role' | 'identity' | 'shop' | 'contact' | 'address' | 'logo' | 'vehicle' | 'id' | 'password';
+type StepKey = 'role' | 'quick' | 'identity' | 'shop' | 'contact' | 'address' | 'logo' | 'vehicle' | 'id' | 'password';
 const FLOWS: Record<Role, StepKey[]> = {
-  client: ['role', 'identity', 'contact', 'password'],
+  client: ['role', 'quick'],
   seller: ['role', 'identity', 'shop', 'contact', 'address', 'logo', 'password'],
   courier: ['role', 'identity', 'contact', 'address', 'vehicle', 'id', 'password'],
 };
 const TITLES: Record<StepKey, [string, string]> = {
   role: ['Créer un compte', 'Quel est votre profil ?'],
+  quick: ['Vos informations', 'Votre numéro sert à vous connecter.'],
   identity: ['Qui êtes-vous ?', 'Votre nom et votre date de naissance.'],
   shop: ['Votre boutique', 'Présentez votre activité.'],
   contact: ['Vos coordonnées', 'Votre numéro devient votre identifiant.'],
@@ -107,13 +108,11 @@ export default function Signup() {
   const { refresh } = useSession();
   const params = useLocalSearchParams<{ role?: Role }>();
   const [role, setRole] = useState<Role>(params.role === 'seller' || params.role === 'courier' ? params.role : 'client');
-  const [country, setCountry] = useState<PhoneCountry>(() => {
-    const region = (Intl.DateTimeFormat().resolvedOptions().locale ?? '').split('-')[1]?.toUpperCase();
-    return PHONE_COUNTRIES.find((x) => x.code === region) ?? PHONE_COUNTRIES[0];
-  });
+  // Guinée par défaut (le pays du téléphone est souvent réglé sur la France) ; modifiable en un toucher.
+  const [country, setCountry] = useState<PhoneCountry>(() => PHONE_COUNTRIES.find((x) => x.code === 'GN') ?? PHONE_COUNTRIES[0]);
   const [picker, setPicker] = useState(false);
   const [q, setQ] = useState('');
-  const [f, setF] = useState({ name: '', birth: '', business: '', phone: '', email: '', password: '', password2: '', city: '', address: '', sector: '', products: '', plate: '', vehicle: 'moto', doc: DOCS[0] });
+  const [f, setF] = useState({ name: '', birth: '', business: '', phone: '', email: '', password: '', city: '', address: '', sector: '', products: '', plate: '', vehicle: 'moto', doc: DOCS[0] });
   const [logo, setLogo] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   const [idDoc, setIdDoc] = useState<string | null>(null);
@@ -121,7 +120,6 @@ export default function Signup() {
   const [step, setStep] = useState(0);
   const [back, setBack] = useState(false);
   const set = (k: keyof typeof f) => (v: string) => setF((o) => ({ ...o, [k]: v }));
-  const score = passwordScore(f.password);
   const steps = FLOWS[role];
   const key = steps[step];
   const last = step === steps.length - 1;
@@ -136,6 +134,11 @@ export default function Signup() {
   /** Contrôle des étapes jusqu'à `upTo` incluse ; renvoie le premier problème trouvé. */
   const checkStep = (upTo: number): string | null => {
     for (const k of steps.slice(0, upTo + 1)) {
+      if (k === 'quick') {
+        if (f.name.trim().length < 2) return 'Indiquez votre nom.';
+        if (!phoneValid(country, f.phone)) return `Numéro invalide pour ${country.name}. Exemple : ${country.example}`;
+        if (!strongPassword(f.password)) return 'Mot de passe : au moins 8 caractères, avec une lettre et un chiffre.';
+      }
       if (k === 'identity') {
         if (f.name.trim().length < 2) return 'Indiquez votre nom complet.';
         const iso = isoBirth(f.birth);
@@ -163,8 +166,7 @@ export default function Signup() {
       if (k === 'vehicle' && f.vehicle !== 'velo' && f.plate.trim().length < 3) return 'Indiquez le numéro d’immatriculation de votre véhicule.';
       if (k === 'id' && !idDoc) return 'Ajoutez la photo de votre pièce d’identité.';
       if (k === 'password') {
-        if (!strongPassword(f.password)) return 'Mot de passe : 8 caractères minimum, avec au moins une lettre et un chiffre.';
-        if (f.password !== f.password2) return 'Les deux mots de passe ne sont pas identiques.';
+        if (!strongPassword(f.password)) return 'Mot de passe : au moins 8 caractères, avec une lettre et un chiffre.';
       }
     }
     return null;
@@ -269,6 +271,34 @@ export default function Signup() {
     </Pressable>
   );
 
+  const phoneRow = () => (
+    <>
+      {label('Numéro de téléphone')}
+      <View style={[styles.row, { gap: 8 }]}>
+        {countryBtn()}
+        <View style={{ flex: 1 }}>
+          <Field placeholder={country.example || 'Numéro'} value={f.phone} onChangeText={(v) => set('phone')(v.replace(/[^\d ]/g, '').slice(0, 18))} keyboardType="phone-pad" />
+        </View>
+      </View>
+    </>
+  );
+  const rule = (ok: boolean, t: string) => (
+    <View key={t} style={[styles.row, { gap: 6 }]}>
+      <Ionicons name={ok ? 'checkmark-circle' : 'ellipse-outline'} size={15} color={ok ? C.success : '#A1A1AA'} />
+      <Text style={{ fontFamily: F.body, fontSize: 12.5, color: ok ? '#166534' : '#6B6B70' }}>{t}</Text>
+    </View>
+  );
+  const pwField = () => (
+    <>
+      <Field icon="lock-closed" label="Mot de passe" placeholder="Ex. bitiki2026" value={f.password} onChangeText={set('password')} secure />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+        {rule(f.password.length >= 8, '8 caractères')}
+        {rule(/[A-Za-zÀ-ÿ]/.test(f.password), 'une lettre')}
+        {rule(/[0-9]/.test(f.password), 'un chiffre')}
+      </View>
+    </>
+  );
+
   const content = () => {
     switch (key) {
       case 'role':
@@ -285,6 +315,15 @@ export default function Signup() {
             </Pressable>
           );
         });
+      case 'quick':
+        return (
+          <>
+            <Field icon="person" label="Nom complet" placeholder="Ex : Mamadou Diallo" value={f.name} onChangeText={set('name')} autoCapitalize="words" />
+            {phoneRow()}
+            {pwField()}
+            <Text style={[styles.muted, { fontSize: 11.5 }]}>En créant un compte, vous acceptez les conditions d’utilisation et la politique de confidentialité de Bitiki.</Text>
+          </>
+        );
       case 'identity':
         return (
           <>
@@ -368,16 +407,7 @@ export default function Signup() {
       case 'password':
         return (
           <>
-            <Field icon="lock-closed" label="Mot de passe" placeholder="8 caractères minimum" value={f.password} onChangeText={set('password')} secure />
-            {f.password ? (
-              <View style={[styles.row, { gap: 6 }]}>
-                {[0, 1, 2].map((i) => (
-                  <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i < score ? (score >= 3 ? C.success : score === 2 ? C.accent : '#DC2626') : C.border }} />
-                ))}
-                <Text style={{ fontFamily: F.bold, fontSize: 11.5, color: C.muted, marginLeft: 4 }}>{score >= 3 ? 'Fort' : score === 2 ? 'Moyen' : 'Faible'}</Text>
-              </View>
-            ) : null}
-            <Field icon="lock-closed" label="Confirmer le mot de passe" placeholder="Retapez le mot de passe" value={f.password2} onChangeText={set('password2')} secure />
+            {pwField()}
             <Text style={[styles.muted, { fontSize: 11.5 }]}>En créant un compte, vous acceptez les conditions d’utilisation et la politique de confidentialité de Bitiki.</Text>
           </>
         );

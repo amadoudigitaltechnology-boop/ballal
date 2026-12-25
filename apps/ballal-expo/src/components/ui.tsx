@@ -216,7 +216,7 @@ export function PeopleStage({ names, arch = true }: { names: (keyof typeof peopl
     <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
       {arch ? (
         <LinearGradient
-          colors={[C.primarySoft, '#FFE7D3']}
+          colors={['#FEF3E7']}
           style={{ position: 'absolute', bottom: 0, width: '94%', height: '80%', borderTopLeftRadius: 400, borderTopRightRadius: 400 }}
         />
       ) : null}

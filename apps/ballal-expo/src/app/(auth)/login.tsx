@@ -23,7 +23,7 @@ export default function Login() {
   const insets = useSafeAreaInsets();
   const [signup, setSignup] = useState(false);
   const [useMail, setUseMail] = useState(false);
-  const [country, setCountry] = useState<PhoneCountry>(PHONE_COUNTRIES[0]);
+  const [country, setCountry] = useState<PhoneCountry>(() => PHONE_COUNTRIES.find((x) => x.code === 'GN') ?? PHONE_COUNTRIES[0]);
   const [picker, setPicker] = useState(false);
   const [countryQ, setCountryQ] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -37,13 +37,7 @@ export default function Login() {
   useEffect(() => {
     AsyncStorage.getItem('last_email').then((e) => e && setEmail(e));
     AsyncStorage.getItem('last_phone').then((p) => {
-      if (!p) {
-        // Pays deviné depuis le téléphone (ex. fr-SN → Sénégal), Guinée par défaut.
-        const region = (Intl.DateTimeFormat().resolvedOptions().locale ?? '').split('-')[1]?.toUpperCase();
-        const guess = PHONE_COUNTRIES.find((x) => x.code === region);
-        if (guess) setCountry(guess);
-        return;
-      }
+      if (!p) return;
       const [d, n] = p.split('|');
       const c = PHONE_COUNTRIES.find((x) => x.code === d || '+' + x.dial === d);
       if (c) setCountry(c);
