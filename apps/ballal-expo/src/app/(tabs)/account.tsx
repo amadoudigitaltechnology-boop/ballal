@@ -30,6 +30,7 @@ export default function Account() {
   const [cover, setCover] = useState<string | null>(null);
   const [place, setPlace] = useState('');
   const [busy, setBusy] = useState<'' | 'avatar' | 'cover'>('');
+  const [isCourier, setIsCourier] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -45,6 +46,7 @@ export default function Account() {
           setCover((data.cover_path as string | null) ?? null);
           setPlace([data.district, data.city].filter(Boolean).join(', '));
         });
+      supabase.from('couriers').select('user_id').eq('user_id', uid).maybeSingle().then(({ data }) => setIsCourier(!!data));
     }, [uid]),
   );
   const avatarUrl = avatar ? (avatar.startsWith('http') ? avatar : publicUrl('avatars', avatar)) : null;
@@ -104,28 +106,63 @@ export default function Account() {
   };
 
   const isAdmin = !!profile?.roles.some((r) => r === 'admin' || r === 'super_admin');
+  // Chaque profil voit d'abord ce qui le concerne : vendeur, livreur ou client.
+  const roleLabel = isPro ? 'Vendeur' : isCourier ? 'Livreur' : 'Client';
   const groups: { title: string; rows: Row[] }[] = [
     ...(isAdmin
-      ? [{ title: 'Administration', rows: [{ icon: 'stats-chart-outline', color: '#7C3AED', label: 'Tableau de bord', sub: 'Utilisateurs, ventes, boosts, vérifications', href: '/admin' } as Row] }]
+      ? [{ title: 'Administration', rows: [{ icon: 'stats-chart-outline', color: '#52525B', label: 'Tableau de bord', sub: 'Utilisateurs, ventes, boosts, vérifications', href: '/admin' } as Row] }]
+      : []),
+    ...(isPro
+      ? [
+          {
+            title: 'Ma boutique',
+            rows: [
+              { icon: 'storefront-outline', color: C.accent, label: 'Espace vendeur', sub: 'Produits, commandes, chiffres', href: '/seller' },
+              { icon: 'add-circle-outline', color: C.accent, label: 'Vendre un article', href: '/market/new' },
+              { icon: 'briefcase-outline', color: '#52525B', label: 'Profil de la boutique', sub: 'Nom, photos, contacts', href: '/pro-edit' },
+              { icon: 'shield-checkmark-outline', color: '#52525B', label: 'Badge vérifié', href: '/verification' },
+              { icon: 'rocket-outline', color: '#52525B', label: 'Sponsoriser', href: '/boost' },
+            ] as Row[],
+          },
+        ]
+      : []),
+    ...(isCourier
+      ? [
+          {
+            title: 'Livraisons',
+            rows: [
+              { icon: 'bicycle-outline', color: C.accent, label: 'Espace livreur', sub: 'Courses proposées, carte, messages', href: '/courier' },
+              { icon: 'shield-checkmark-outline', color: '#52525B', label: 'Badge livreur vérifié', href: '/verification' },
+            ] as Row[],
+          },
+        ]
       : []),
     {
-      title: 'Vendre et proposer mes services',
-      rows: isPro
-        ? [
-            { icon: 'storefront-outline', color: C.accent, label: 'Espace vendeur', sub: 'Produits, commandes, statistiques', href: '/seller' },
-            { icon: 'briefcase-outline', color: C.primary, label: 'Mon profil professionnel', sub: 'Métier, photos, contacts', href: '/pro-edit' },
-            { icon: 'shield-checkmark-outline', color: '#0E9F6E', label: 'Badge vérifié', sub: 'Être recommandé en priorité', href: '/verification' },
-          ]
-        : [{ icon: 'storefront-outline', color: C.accent, label: 'Devenir vendeur ou pro', sub: 'Vendez ou proposez vos services', href: '/support' }],
+      title: 'Mes achats',
+      rows: [
+        { icon: 'receipt-outline', color: '#52525B', label: 'Mes commandes', href: '/orders' },
+        { icon: 'heart-outline', color: '#52525B', label: 'Favoris', href: '/favorites' },
+        { icon: 'chatbubble-outline', color: '#52525B', label: 'Messages', href: '/messages' },
+      ] as Row[],
     },
+    ...(!isPro || !isCourier
+      ? [
+          {
+            title: 'Gagner de l’argent sur Bitiki',
+            rows: [
+              ...(!isPro ? [{ icon: 'storefront-outline', color: '#52525B', label: 'Devenir vendeur', sub: 'Ouvrir une boutique', href: '/support' } as Row] : []),
+              ...(!isCourier ? [{ icon: 'bicycle-outline', color: '#52525B', label: 'Devenir livreur', sub: 'Livrer des commandes', href: '/courier' } as Row] : []),
+            ],
+          },
+        ]
+      : []),
     {
       title: 'Compte',
       rows: [
-        { icon: 'gift-outline', color: C.accent, label: t('invite'), sub: t('inviteSub'), href: '/invite' },
-        { icon: 'bicycle-outline', color: C.primary, label: t('courier'), sub: t('courierSub'), href: '/courier' },
-        { icon: 'star-outline', color: '#CA8A04', label: t('rewards'), sub: t('rewardsSub'), href: '/rewards' },
-        { icon: 'lock-closed-outline', color: '#7C3AED', label: t('password'), href: '/new-password' },
-        { icon: 'settings-outline', color: '#475569', label: t('settings'), sub: t('settingsSub'), href: '/settings' },
+        { icon: 'gift-outline', color: '#52525B', label: t('invite'), sub: t('inviteSub'), href: '/invite' },
+        { icon: 'star-outline', color: '#52525B', label: t('rewards'), sub: t('rewardsSub'), href: '/rewards' },
+        { icon: 'lock-closed-outline', color: '#52525B', label: t('password'), href: '/new-password' },
+        { icon: 'settings-outline', color: '#52525B', label: t('settings'), sub: t('settingsSub'), href: '/settings' },
       ],
     },
   ];
@@ -169,35 +206,18 @@ export default function Account() {
                     {[place, session?.user.email].filter(Boolean).join(' · ')}
                   </Text>
                 </View>
-                <View style={[styles.row, { backgroundColor: isPro ? C.accentSoft : C.primarySoft, borderRadius: 999, paddingHorizontal: 10, height: 26 }]}>
-                  <Ionicons name={isPro ? 'storefront' : 'bag-handle'} size={12} color={isPro ? C.accent : C.primary} />
-                  <Text style={{ marginLeft: 5, color: isPro ? C.accent : C.primary, fontFamily: F.heavy, fontSize: 11.5 }}>{isPro ? 'Vendeur' : 'Client'}</Text>
+                <View style={[styles.row, { backgroundColor: C.accentSoft, borderRadius: 4, paddingHorizontal: 8, height: 24 }]}>
+                  <Text style={{ color: '#C2610C', fontFamily: F.semibold, fontSize: 12 }}>{roleLabel}</Text>
                 </View>
               </View>
             </View>
           </View>
         </FadeIn>
 
-        {/* Raccourcis */}
-        <FadeIn index={1} style={{ flexDirection: 'row', gap: 10, marginHorizontal: 16, marginBottom: 16 }}>
-          {[
-            { icon: 'receipt-outline' as const, label: 'Commandes', href: '/orders' as Href, color: C.primary },
-            { icon: 'heart-outline' as const, label: 'Favoris', href: '/favorites' as Href, color: '#F43F5E' },
-            { icon: 'chatbubble-ellipses-outline' as const, label: 'Messages', href: '/messages' as Href, color: '#0E9F6E' },
-          ].map((q) => (
-            <Pressy key={q.label} onPress={() => router.push(q.href)} style={{ flex: 1, backgroundColor: '#fff', borderRadius: 18, paddingVertical: 12, alignItems: 'center', borderWidth: 1, borderColor: C.border }}>
-              <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name={q.icon} size={19} color={q.color} />
-              </View>
-              <Text style={{ marginTop: 6, fontFamily: F.bold, fontSize: 12, color: C.text }}>{q.label}</Text>
-            </Pressy>
-          ))}
-        </FadeIn>
-
         {groups.map((g, gi) => (
           <FadeIn key={g.title} index={gi + 1} style={{ marginHorizontal: 16, marginBottom: 14 }}>
             <Text style={{ fontFamily: F.bold, color: C.muted, fontSize: 12.5, marginBottom: 8, marginLeft: 4 }}>{g.title.toUpperCase()}</Text>
-            <View style={{ backgroundColor: '#fff', borderRadius: 20, borderWidth: 1, borderColor: C.border, overflow: 'hidden' }}>
+            <View style={{ backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: C.border, overflow: 'hidden' }}>
               {g.rows.map((r, i) => (
                 <Pressy key={r.label} onPress={() => router.push(r.href)} style={[styles.row, { paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: C.border }]}>
                   <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
@@ -216,7 +236,7 @@ export default function Account() {
 
         <Pressable
           onPress={() => Alert.alert('Se déconnecter', 'Voulez-vous vous déconnecter ?', [{ text: 'Annuler', style: 'cancel' }, { text: 'Se déconnecter', style: 'destructive', onPress: signOut }])}
-          style={[styles.row, { marginHorizontal: 16, justifyContent: 'center', height: 46, borderRadius: 16, borderWidth: 1.5, borderColor: C.danger }]}>
+          style={[styles.row, { marginHorizontal: 16, justifyContent: 'center', height: 46, borderRadius: 8, borderWidth: 1, borderColor: C.danger }]}>
           <Ionicons name="log-out-outline" size={20} color={C.danger} />
           <Text style={{ marginLeft: 8, fontFamily: F.bold, fontSize: 15, color: C.danger }}>Se déconnecter</Text>
         </Pressable>

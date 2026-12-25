@@ -13,13 +13,11 @@ const W = Dimensions.get('window').width;
 
 type Slide = { title: string; text: string; photos?: (keyof typeof people)[]; poster?: keyof typeof promo };
 const slides: Slide[] = [
-  { photos: ['bitiki_woman'], title: 'Achetez tout ce qu’il vous faut', text: 'Téléphones, mode, maison, beauté… livrés près de chez vous, paiement à la livraison.' },
-  { poster: 'cart', title: 'Des promos chaque jour', text: 'Remplissez votre panier en quelques secondes, au meilleur prix.' },
-  { photos: ['builder', 'beauty'], title: 'Trouvez le bon professionnel', text: 'Plombiers, électriciens, coiffeuses, mécaniciens… contactez-les directement.' },
-  { poster: 'jump', title: 'Vendez et proposez vos services', text: 'Ouvrez votre boutique Bitiki, publiez vos articles et recevez des commandes.' },
+  { poster: 'cart', title: 'Achetez près de chez vous', text: 'Téléphones, mode, maison, beauté. Paiement à la livraison.' },
+  { poster: 'jump', title: 'Vendez et proposez vos services', text: 'Ouvrez votre boutique, publiez vos articles et recevez des commandes.' },
 ];
 
-/** Écrans de présentation : personnages détourés sur l'arche dégradée (première version). Écran fixe, sans défilement vertical. */
+/** Écrans de présentation avec les affiches. Écran fixe, sans défilement vertical. */
 export default function Welcome() {
   const { markOnboardingSeen } = useSession();
   const [page, setPage] = useState(0);

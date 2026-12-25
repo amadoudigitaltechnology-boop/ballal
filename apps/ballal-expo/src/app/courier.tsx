@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Crypto from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
-import { LinearGradient } from '@/components/Flat';
 import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -11,8 +10,7 @@ import { Text } from '@/components/T';
 
 import { Button, Card, FadeIn, Input, ScreenHeader, styles } from '@/components/ui';
 import { LiveMap } from '@/components/LiveMap';
-import { StatCard, Tilt3D } from '@/components/Stats';
-import { VerifyBanner } from '@/components/VerifyBanner';
+
 import { startPayment } from '@/lib/api';
 import { optimizePhoto } from '@/lib/images';
 import { gnf } from '@/lib/market';
@@ -38,7 +36,7 @@ const DOCS = ['Carte d’identité', 'Carte d’étudiant', 'Passeport'];
  *  course en cours (carte, appel, messagerie, « Livré »), historique et gains. */
 export default function CourierHome() {
   const money = useMoney();
-  const { session } = useSession();
+  const { session, profile } = useSession();
   const uid = session?.user.id;
   const [me, setMe] = useState<Courier | null | undefined>(undefined);
   const [offers, setOffers] = useState<(Offer & { address?: string })[]>([]);
@@ -50,11 +48,18 @@ export default function CourierHome() {
   const [busy, setBusy] = useState('');
   const [eligible, setEligible] = useState(false);
   const [pendingDoc, setPendingDoc] = useState<string | null>(null);
+  const [showVerify, setShowVerify] = useState(false);
+  const [showHist, setShowHist] = useState(false);
 
   const load = useCallback(async () => {
     if (!uid) return;
     const c = await supabase.from('couriers').select('full_name, phone, city, vehicle, active, verified').eq('user_id', uid).maybeSingle();
     setMe((c.data as Courier) ?? null);
+    // Nom et numéro déjà connus : pré-remplis pour s'inscrire en un toucher.
+    if (!c.data) {
+      const tel = session?.user.email?.endsWith('@tel.bitiki.app') ? '+' + session.user.email.split('@')[0] : '';
+      setForm((f) => ({ ...f, full_name: f.full_name || profile?.fullName || '', phone: f.phone || tel }));
+    }
     const [p, d] = await Promise.all([
       supabase.from('profiles').select('trial_until').eq('id', uid).maybeSingle(),
       supabase.from('verification_documents').select('id, status, payment_reference, main_trade').eq('user_id', uid).eq('main_trade', 'livreur').order('created_at', { ascending: false }).limit(1).maybeSingle(),
@@ -78,7 +83,7 @@ export default function CourierHome() {
     const map = new Map(((addr.data as { id: string; delivery_address: string }[]) ?? []).map((r) => [r.id, r.delivery_address]));
     setOffers(list.map((x) => ({ ...x, address: map.get(x.order_id) })));
     setJobs((j.data as Job[]) ?? []);
-  }, [uid]);
+  }, [uid, session?.user.email, profile?.fullName]);
   useFocusEffect(
     useCallback(() => {
       load();
@@ -197,6 +202,16 @@ export default function CourierHome() {
     }
   };
 
+  /** Inscrit à la création du compte : il reste à donner sa ville et son véhicule. */
+  const needsInfo = !!me && (me.city === 'Ville' || !me.city);
+  const saveInfo = async () => {
+    if (!uid) return;
+    if (form.city.trim().length < 2) return Alert.alert('Livreur', 'Indiquez votre ville.');
+    const { error } = await supabase.from('couriers').update({ city: form.city.trim(), vehicle: form.vehicle }).eq('user_id', uid);
+    if (error) return Alert.alert('Bitiki', friendlyError(error));
+    load();
+  };
+
   const toggle = async () => {
     if (!uid || !me) return;
     await supabase.from('couriers').update({ active: !me.active }).eq('user_id', uid);
@@ -218,7 +233,7 @@ export default function CourierHome() {
     load();
   };
 
-  const chip = (on: boolean) => ({ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: on ? C.primary : C.field });
+  const chip = (on: boolean) => ({ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 6, borderWidth: 1, borderColor: on ? C.accent : C.border, backgroundColor: on ? C.accentSoft : '#fff' });
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -235,7 +250,7 @@ export default function CourierHome() {
               <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]}>
                 {VEHICLES.map((v) => (
                   <Pressable key={v.k} onPress={() => setForm({ ...form, vehicle: v.k })} style={chip(form.vehicle === v.k)}>
-                    <Text style={{ fontFamily: F.bold, fontSize: 13, color: form.vehicle === v.k ? '#fff' : C.text }}>{v.l}</Text>
+                    <Text style={{ fontFamily: F.bold, fontSize: 13, color: form.vehicle === v.k ? '#C2610C' : C.text }}>{v.l}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -243,7 +258,7 @@ export default function CourierHome() {
               <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]}>
                 {DOCS.map((d) => (
                   <Pressable key={d} onPress={() => setDocType(d)} style={chip(docType === d)}>
-                    <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: docType === d ? '#fff' : C.text }}>{d}</Text>
+                    <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: docType === d ? '#C2610C' : C.text }}>{d}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -256,8 +271,28 @@ export default function CourierHome() {
             </Card>
           </FadeIn>
         ) : null}
-        {me && !me.verified ? <VerifyBanner only="courier" /> : null}
-        {me && !me.verified ? (
+        {needsInfo ? (
+          <Card style={{ gap: 10 }}>
+            <Text style={{ fontFamily: F.bold, fontSize: 16, color: C.text }}>Complétez votre profil</Text>
+            <Input icon="location-outline" value={form.city} onChangeText={(t) => setForm({ ...form, city: t })} placeholder="Ville" />
+            <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]}>
+              {VEHICLES.map((v) => (
+                <Pressable key={v.k} onPress={() => setForm({ ...form, vehicle: v.k })} style={chip(form.vehicle === v.k)}>
+                  <Text style={{ fontFamily: F.semibold, fontSize: 13, color: form.vehicle === v.k ? '#C2610C' : C.text }}>{v.l}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Button label="Enregistrer" onPress={saveInfo} />
+          </Card>
+        ) : null}
+        {me && !me.verified && eligible ? (
+          <Pressable onPress={() => setShowVerify((v) => !v)} style={[styles.row, { backgroundColor: '#FEF3E7', borderRadius: 6, padding: 12, borderWidth: 1, borderColor: '#FAD7B0' }]}>
+            <Ionicons name="time-outline" size={18} color="#C2610C" />
+            <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.semibold, fontSize: 13, color: '#7C3A06' }}>Mois gratuit en cours · badge vérifié à prévoir</Text>
+            <Ionicons name={showVerify ? 'chevron-up' : 'chevron-down'} size={17} color="#C2610C" />
+          </Pressable>
+        ) : null}
+        {me && !me.verified && (!eligible || showVerify) ? (
           <FadeIn index={0}>
             <Card style={{ gap: 10 }}>
               <View style={styles.row}>
@@ -274,7 +309,7 @@ export default function CourierHome() {
                   <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]}>
                     {DOCS.map((d) => (
                       <Pressable key={d} onPress={() => setDocType(d)} style={chip(docType === d)}>
-                        <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: docType === d ? '#fff' : C.text }}>{d}</Text>
+                        <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: docType === d ? '#C2610C' : C.text }}>{d}</Text>
                       </Pressable>
                     ))}
                   </View>
@@ -291,37 +326,19 @@ export default function CourierHome() {
 
         {me && eligible ? (
           <>
-            {/* Carte d'identité du livreur, disponibilité en un toucher */}
-            <Tilt3D index={0}>
-              <LinearGradient colors={me.active ? ['#0F9F59', '#0B6B3D'] : ['#475569', '#1E293B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 22, padding: 16, overflow: 'hidden' }}>
-                <View style={styles.row}>
-                  <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name="bicycle" size={26} color="#fff" />
-                  </View>
-                  <View style={{ flex: 1, marginLeft: 12 }}>
-                    <View style={styles.row}>
-                      <Text style={{ fontFamily: F.display, fontSize: 17, color: '#fff' }} numberOfLines={1}>{me.full_name}</Text>
-                      {me.verified ? <Ionicons name="shield-checkmark" size={16} color="#fff" style={{ marginLeft: 6 }} /> : null}
-                    </View>
-                    <Text style={{ fontFamily: F.semibold, fontSize: 12.5, color: 'rgba(255,255,255,0.85)' }}>{me.city} · {VEHICLES.find((v) => v.k === me.vehicle)?.l}{me.verified ? ' · Vérifié' : ' · Mois gratuit'}</Text>
-                  </View>
-                </View>
-                <Pressable onPress={toggle} style={[styles.row, { marginTop: 14, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 14, padding: 12 }]}>
-                  <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: me.active ? '#4ADE80' : '#CBD5E1' }} />
-                  <Text style={{ flex: 1, marginLeft: 10, fontFamily: F.bold, fontSize: 14, color: '#fff' }}>{me.active ? 'Disponible : je reçois des courses' : 'En pause : aucune course'}</Text>
-                  <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: '#fff', opacity: 0.9 }}>{me.active ? 'Mettre en pause' : 'Reprendre'}</Text>
-                </Pressable>
-              </LinearGradient>
-            </Tilt3D>
-
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <StatCard icon="checkmark-done" label="Livrées" value={done.length} tone="blue" index={1} />
-              <StatCard icon="cash-outline" label="Gains" value={earned} format={gnf} tone="green" index={2} />
-              <StatCard icon="flash-outline" label="Offres" value={offers.length} tone="orange" index={3} />
-            </View>
+            {/* Disponibilité en un toucher */}
+            <Pressable onPress={toggle} style={[styles.row, { backgroundColor: '#fff', borderRadius: 8, padding: 14, borderWidth: 1, borderColor: me.active ? '#86EFAC' : C.border }]}>
+              <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: me.active ? '#16A34A' : '#A1A1AA' }} />
+              <View style={{ flex: 1, marginLeft: 10 }}>
+                <Text style={{ fontFamily: F.bold, fontSize: 15, color: C.text }}>{me.active ? 'Disponible' : 'En pause'}</Text>
+                <Text style={{ fontFamily: F.body, fontSize: 12.5, color: C.muted }}>{done.length} livrée{done.length > 1 ? 's' : ''} · {gnf(earned)} gagnés</Text>
+              </View>
+              <Text style={{ fontFamily: F.semibold, fontSize: 13, color: C.accent }}>{me.active ? 'Mettre en pause' : 'Reprendre'}</Text>
+            </Pressable>
 
             {/* Carte : ma position, et l'adresse du client pendant une course */}
-            <Tilt3D index={4} style={{ backgroundColor: '#fff', borderRadius: 20, padding: 10, borderWidth: 1, borderColor: C.border, gap: 8 }}>
+            {onJob ? (
+            <View style={{ backgroundColor: '#fff', borderRadius: 8, padding: 10, borderWidth: 1, borderColor: C.border, gap: 8 }}>
               <View style={[styles.row, { paddingHorizontal: 4 }]}>
                 <Ionicons name="navigate" size={18} color={C.primary} />
                 <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.display, fontSize: 15, color: C.text }}>{onJob ? 'Vers le client' : 'Ma position'}</Text>
@@ -335,11 +352,12 @@ export default function CourierHome() {
               {onJob ? (
                 <Button label="Itinéraire dans Google Maps" icon="navigate" size="sm" variant="outline" onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(current[0].delivery_address)}`)} />
               ) : null}
-            </Tilt3D>
+            </View>
+            ) : null}
 
             {current.length ? <Text style={{ fontFamily: F.display, fontSize: 16, color: C.text }}>Course en cours</Text> : null}
-            {current.map((j, i) => (
-              <Tilt3D key={j.id} index={5 + i}>
+            {current.map((j) => (
+              <View key={j.id}>
                 <Card style={{ gap: 10, borderWidth: 1.5, borderColor: C.primary }}>
                   <View style={styles.row}>
                     <Ionicons name="location" size={20} color={C.accent} />
@@ -359,7 +377,7 @@ export default function CourierHome() {
                     <Button label="J’ai livré la commande" icon="checkmark-done" variant="accent" onPress={() => delivered(j.id)} />
                   )}
                 </Card>
-              </Tilt3D>
+              </View>
             ))}
 
             <View style={styles.row}>
@@ -367,8 +385,8 @@ export default function CourierHome() {
               {offers.length ? <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.accent }}>{offers.length} en attente</Text> : null}
             </View>
             {offers.length ? (
-              offers.map((f, i) => (
-                <Tilt3D key={f.id} index={6 + i}>
+              offers.map((f) => (
+                <View key={f.id}>
                   <Card style={{ gap: 10 }}>
                     <View style={styles.row}>
                       <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
@@ -387,7 +405,7 @@ export default function CourierHome() {
                       <Button label="Accepter" icon="checkmark" variant="accent" size="sm" onPress={() => respond(f.id, true)} style={{ flex: 1.4 }} />
                     </View>
                   </Card>
-                </Tilt3D>
+                </View>
               ))
             ) : (
               <View style={{ alignItems: 'center', backgroundColor: '#fff', borderRadius: 18, padding: 18, borderWidth: 1, borderColor: C.border }}>
@@ -398,48 +416,36 @@ export default function CourierHome() {
               </View>
             )}
 
-            {/* Messages */}
-            <View style={styles.row}>
-              <Text style={{ flex: 1, fontFamily: F.display, fontSize: 16, color: C.text }}>Messages{unread ? ` (${unread})` : ''}</Text>
-              <Pressable onPress={() => router.push('/messages')} hitSlop={8}>
-                <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.primary }}>Tout voir</Text>
+            <View style={{ backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: C.border, overflow: 'hidden' }}>
+              <Pressable onPress={() => router.push('/messages')} style={[styles.row, { padding: 14 }]}>
+                <Ionicons name="chatbubble-outline" size={19} color="#52525B" />
+                <Text style={{ flex: 1, marginLeft: 10, fontFamily: F.semibold, fontSize: 14.5, color: C.text }}>Messages</Text>
+                {unread ? (
+                  <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, marginRight: 6 }}>
+                    <Text style={{ fontFamily: F.bold, fontSize: 11.5, color: '#fff' }}>{unread}</Text>
+                  </View>
+                ) : null}
+                <Ionicons name="chevron-forward" size={17} color="#A1A1AA" />
               </Pressable>
+              {done.length ? (
+                <Pressable onPress={() => setShowHist((v) => !v)} style={[styles.row, { padding: 14, borderTopWidth: 1, borderTopColor: C.border }]}>
+                  <Ionicons name="time-outline" size={19} color="#52525B" />
+                  <Text style={{ flex: 1, marginLeft: 10, fontFamily: F.semibold, fontSize: 14.5, color: C.text }}>Historique ({done.length})</Text>
+                  <Ionicons name={showHist ? 'chevron-up' : 'chevron-down'} size={17} color="#A1A1AA" />
+                </Pressable>
+              ) : null}
+              {showHist
+                ? done.slice(0, 30).map((j) => (
+                    <Pressable key={j.id} onPress={() => router.push(`/order/${j.id}`)} style={[styles.row, { paddingHorizontal: 14, paddingVertical: 11, borderTopWidth: 1, borderTopColor: C.border }]}>
+                      <Text style={{ flex: 1, fontFamily: F.body, color: C.text, fontSize: 13 }} numberOfLines={1}>{j.delivery_address}</Text>
+                      <Text style={{ fontFamily: F.semibold, color: C.text, fontSize: 13 }}>{gnf(j.delivery_fee_gnf)}</Text>
+                    </Pressable>
+                  ))
+                : null}
             </View>
-            {msgs.length ? (
-              <View style={{ backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: C.border, overflow: 'hidden' }}>
-                {msgs.map((m, i) => (
-                  <Pressable key={m.conversation_id} onPress={() => router.push(`/chat/${m.conversation_id}`)} style={[styles.row, { padding: 12, borderTopWidth: i ? 1 : 0, borderTopColor: C.border }]}>
-                    <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ fontFamily: F.bold, color: C.primary }}>{(m.other_name || '?').slice(0, 1).toUpperCase()}</Text>
-                    </View>
-                    <View style={{ flex: 1, marginLeft: 10 }}>
-                      <Text style={{ fontFamily: m.unread_count ? F.bold : F.semibold, color: C.text, fontSize: 14 }} numberOfLines={1}>{m.other_name}</Text>
-                      <Text style={[styles.muted, { fontSize: 12.5 }]} numberOfLines={1}>{m.last_message_preview ?? 'Message vocal ou photo'}</Text>
-                    </View>
-                    {m.unread_count ? (
-                      <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
-                        <Text style={{ fontFamily: F.bold, fontSize: 11.5, color: '#fff' }}>{m.unread_count}</Text>
-                      </View>
-                    ) : null}
-                  </Pressable>
-                ))}
-              </View>
-            ) : (
-              <Text style={[styles.muted, { fontSize: 12.5 }]}>Vos échanges avec les clients et les vendeurs apparaîtront ici.</Text>
-            )}
-
-            {done.length ? <Text style={{ fontFamily: F.display, fontSize: 16, color: C.text }}>Historique</Text> : null}
-            {done.slice(0, 20).map((j) => (
-              <Pressable key={j.id} onPress={() => router.push(`/order/${j.id}`)} style={[styles.row, { backgroundColor: '#fff', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: C.border }]}>
-                <Ionicons name="checkmark-circle" size={18} color={C.success} />
-                <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.semibold, color: C.text, fontSize: 13 }} numberOfLines={1}>{j.delivery_address}</Text>
-                <Text style={{ fontFamily: F.bold, color: C.text, fontSize: 13 }}>{gnf(j.delivery_fee_gnf)}</Text>
-              </Pressable>
-            ))}
           </>
         ) : null}
 
-        <Button label="Mes points de fidélité" icon="star-outline" variant="outline" onPress={() => router.push('/rewards')} />
       </ScrollView>
     </View>
   );

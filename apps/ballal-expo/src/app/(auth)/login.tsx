@@ -12,7 +12,7 @@ import { Flag } from '@/components/brand';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, FadeIn, Input, Logo, Pressy, styles } from '@/components/ui';
-import { localDigits, PHONE_COUNTRIES, type PhoneCountry, passwordScore, phoneValid, searchCountries } from '@/lib/phones';
+import { localDigits, loginCandidates, PHONE_COUNTRIES, type PhoneCountry, passwordScore, phoneValid, searchCountries } from '@/lib/phones';
 import { friendlyError, strongPassword, supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
 
@@ -73,7 +73,12 @@ export default function Login() {
         if (code === 'bad_phone') return Alert.alert('Numéro invalide', 'Vérifiez l’indicatif du pays et le numéro.');
         if (error || code) throw error ?? new Error(code);
       }
-      const { error } = await supabase.auth.signInWithPassword({ email: login, password });
+      // Connexion : le numéro tel qu'enregistré, puis la variante avec ou sans 0 de tête (anciens comptes).
+      let error: { message: string } | null = null;
+      for (const d of signup ? [digits] : loginCandidates(country, phone)) {
+        ({ error } = await supabase.auth.signInWithPassword({ email: `${d}@tel.bitiki.app`, password }));
+        if (!error || !/invalid login|invalid credentials/i.test(error.message)) break;
+      }
       if (error) {
         if (/invalid login|invalid credentials/i.test(error.message))
           return Alert.alert('Connexion impossible', 'Numéro ou mot de passe incorrect. Si vous avez oublié votre mot de passe, contactez le support Bitiki sur WhatsApp.', [
@@ -87,6 +92,19 @@ export default function Login() {
     } finally {
       setLoading(false);
     }
+  };
+
+  /** Mot de passe oublié (compte au numéro) : le support Bitiki remet un nouveau mot de passe, par WhatsApp. */
+  const forgotPhone = () => {
+    const n = phone.trim() ? `${dial} ${phone.trim()}` : '';
+    Alert.alert(
+      'Mot de passe oublié',
+      'Écrivez au support Bitiki sur WhatsApp depuis le numéro de votre compte. Nous vous envoyons un nouveau mot de passe.',
+      [
+        { text: 'Écrire sur WhatsApp', onPress: () => Linking.openURL(`https://wa.me/224620657693?text=${encodeURIComponent(`Bonjour, j'ai oublié mon mot de passe Bitiki. Numéro du compte : ${n}`)}`) },
+        { text: 'Annuler', style: 'cancel' },
+      ],
+    );
   };
 
   const submit = async () => {
@@ -245,8 +263,8 @@ export default function Login() {
             ) : null}
           </View>
 
-          {!signup && useMail ? (
-            <Pressable onPress={() => router.push({ pathname: '/forgot', params: { email } })} style={{ alignSelf: 'flex-end', paddingVertical: 10 }}>
+          {!signup ? (
+            <Pressable onPress={() => (useMail ? router.push({ pathname: '/forgot', params: { email } }) : forgotPhone())} style={{ alignSelf: 'flex-end', paddingVertical: 10 }}>
               <Text style={{ color: C.primary, fontFamily: F.bold }}>Mot de passe oublié ?</Text>
             </Pressable>
           ) : (

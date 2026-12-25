@@ -4,9 +4,9 @@ import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/T';
-import { BLUE, BrandScreen, INK2, LINE, NAVY, Pastille, PillButton, SectionTitle, SOFT, SoftCard } from '@/components/brand';
+import { BLUE, BrandScreen, INK2, LINE, NAVY, Pastille, PillButton, SectionTitle, SoftCard } from '@/components/brand';
 
-import { FadeIn, Pressy, styles } from '@/components/ui';
+import { Pressy, styles } from '@/components/ui';
 import { CountUp, StatCard, Tilt3D } from '@/components/Stats';
 import { VerifyBanner } from '@/components/VerifyBanner';
 import { gnf } from '@/lib/market';
@@ -22,6 +22,7 @@ export default function Seller() {
   const { session, profile } = useSession();
   const [stats, setStats] = useState({ products: 0, orders: 0, pending: 0, views: 0, revenue: 0 });
   const [verified, setVerified] = useState(false);
+  const [incomplete, setIncomplete] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -29,10 +30,13 @@ export default function Seller() {
       if (session)
         supabase
           .from('professional_profiles')
-          .select('identity_verified, company_verified')
+          .select('identity_verified, company_verified, logo_path')
           .eq('user_id', session.user.id)
           .maybeSingle()
-          .then(({ data }) => setVerified(!!(data?.identity_verified || data?.company_verified)));
+          .then(({ data }) => {
+            setVerified(!!(data?.identity_verified || data?.company_verified));
+            setIncomplete(!data?.logo_path);
+          });
     }, [session]),
   );
 
@@ -43,13 +47,6 @@ export default function Seller() {
     { icon: 'rocket-outline', label: 'Sponsoriser ma boutique', sub: 'Apparaître en premier', href: '/boost' },
     { icon: 'pricetag-outline', label: 'Codes promo', sub: 'Ex. TABASKI10 : -10 %', href: '/promos' },
     { icon: 'storefront-outline', label: 'Voir ma boutique', sub: 'Comme la voient les clients', href: `/shop/${session?.user.id ?? ''}` as Href },
-  ];
-
-  const tiles: { icon: keyof typeof Ionicons.glyphMap; label: string; href: Href; tone: string; bg: string }[] = [
-    { icon: 'cube-outline', label: 'Produits', href: rows[0].href, tone: BLUE, bg: SOFT },
-    { icon: 'receipt-outline', label: 'Commandes', href: rows[1].href, tone: BLUE, bg: SOFT },
-    { icon: 'rocket-outline', label: 'Sponsoriser', href: '/boost', tone: BLUE, bg: SOFT },
-    { icon: 'pricetag-outline', label: 'Promos', href: '/promos', tone: BLUE, bg: SOFT },
   ];
 
   return (
@@ -81,6 +78,17 @@ export default function Seller() {
         </LinearGradient>
       </Tilt3D>
 
+      {incomplete ? (
+        <Pressable onPress={() => router.push('/pro-edit')} style={[styles.row, { backgroundColor: '#FEF3E7', borderRadius: 6, padding: 12, borderWidth: 1, borderColor: '#FAD7B0' }]}>
+          <Ionicons name="create-outline" size={18} color="#C2610C" />
+          <View style={{ flex: 1, marginLeft: 8 }}>
+            <Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: '#7C3A06' }}>Complétez votre boutique</Text>
+            <Text style={{ fontFamily: F.body, fontSize: 12, color: '#7C3A06' }}>Logo, description et contacts</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={17} color="#C2610C" />
+        </Pressable>
+      ) : null}
+
       <VerifyBanner only="seller" />
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -90,18 +98,6 @@ export default function Seller() {
       </View>
 
       <PillButton label="Ajouter un produit" icon="add-circle" tone="orange" onPress={() => router.push('/market/new')} />
-
-      <SectionTitle>Accès rapide</SectionTitle>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        {tiles.map((t, i) => (
-          <FadeIn key={t.label} index={i} style={{ flex: 1 }}>
-            <Pressy onPress={() => router.push(t.href)} style={{ backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: LINE, paddingVertical: 12, alignItems: 'center', gap: 6 }}>
-              <Pastille icon={t.icon} size={44} color={t.tone} bg={t.bg} />
-              <Text numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 12, color: NAVY }}>{t.label}</Text>
-            </Pressy>
-          </FadeIn>
-        ))}
-      </View>
 
       <SectionTitle>Gérer ma boutique</SectionTitle>
       <SoftCard style={{ padding: 0, overflow: 'hidden' }}>

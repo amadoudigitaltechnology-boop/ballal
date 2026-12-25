@@ -20,15 +20,16 @@ import { C, F } from '@/lib/theme';
 
 type Role = 'client' | 'seller' | 'courier';
 const ROLES: { k: Role; label: string; sub: string; icon: keyof typeof MaterialCommunityIcons.glyphMap; tint: string }[] = [
-  { k: 'client', label: 'Client', sub: 'Achetez facilement sur Bitiki', icon: 'account', tint: '#1A56DB' },
-  { k: 'seller', label: 'Vendeur professionnel', sub: 'Vendez vos produits avec votre boutique', icon: 'briefcase-variant', tint: '#1A56DB' },
-  { k: 'courier', label: 'Livreur', sub: 'Livrez les commandes avec votre véhicule', icon: 'moped', tint: '#1A56DB' },
+  { k: 'client', label: 'Client', sub: 'Acheter et contacter des pros', icon: 'account', tint: '#1A56DB' },
+  { k: 'seller', label: 'Vendeur', sub: 'Vous complétez votre boutique après', icon: 'briefcase-variant', tint: '#1A56DB' },
+  { k: 'courier', label: 'Livreur', sub: 'Vous complétez votre véhicule après', icon: 'moped', tint: '#1A56DB' },
 ];
 type StepKey = 'role' | 'quick' | 'identity' | 'shop' | 'contact' | 'address' | 'logo' | 'vehicle' | 'id' | 'password';
 const FLOWS: Record<Role, StepKey[]> = {
   client: ['role', 'quick'],
-  seller: ['role', 'identity', 'shop', 'contact', 'address', 'logo', 'password'],
-  courier: ['role', 'identity', 'contact', 'address', 'vehicle', 'id', 'password'],
+  // Même inscription courte pour tous : le vendeur et le livreur complètent leur boutique ou leur véhicule ensuite, dans leur espace.
+  seller: ['role', 'quick'],
+  courier: ['role', 'quick'],
 };
 const TITLES: Record<StepKey, [string, string]> = {
   role: ['Créer un compte', 'Quel est votre profil ?'],
@@ -199,7 +200,7 @@ export default function Signup() {
         city: f.city.trim(),
         address: f.address.trim(),
         email: role === 'client' ? '' : f.email.trim(),
-        business_name: f.business.trim(),
+        business_name: f.business.trim() || f.name.trim(),
         sector: f.sector,
         product_types: f.products.trim(),
         vehicle: f.vehicle,
