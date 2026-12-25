@@ -249,8 +249,8 @@ export default function Signup() {
     }
   };
 
-  const chip = (on: boolean) => ({ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 6, borderWidth: 1, borderColor: on ? '#F68B1E' : '#D4D4D8', backgroundColor: on ? '#FEF3E7' : '#fff' });
-  const chipText = (on: boolean) => ({ fontFamily: F.medium, fontSize: 13.5, color: on ? '#C2610C' : NAVY });
+  const chip = (on: boolean) => ({ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 6, borderWidth: 1, borderColor: on ? '#1A56DB' : '#D4D4D8', backgroundColor: on ? '#EFF4FF' : '#fff' });
+  const chipText = (on: boolean) => ({ fontFamily: F.medium, fontSize: 13.5, color: on ? '#1E40AF' : NAVY });
   const label = (t: string) => <Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: '#3F3F46', marginTop: 4 }}>{t}</Text>;
   const photoBox = (uri: string | null, text: string, onPress: () => void, round = false) => (
     <Pressable onPress={onPress} style={{ alignItems: 'center', justifyContent: 'center', borderRadius: 20, borderWidth: 1.5, borderStyle: 'dashed', borderColor: uri ? C.success : C.border, backgroundColor: C.field, paddingVertical: 22, gap: 10 }}>
@@ -306,13 +306,13 @@ export default function Signup() {
         return ROLES.map((r) => {
           const on = role === r.k;
           return (
-            <Pressable key={r.k} onPress={() => setRole(r.k)} style={[styles.row, { padding: 14, borderRadius: 8, borderWidth: on ? 1.5 : 1, borderColor: on ? '#F68B1E' : '#D4D4D8', backgroundColor: on ? '#FEF3E7' : '#fff' }]}>
-              <MaterialCommunityIcons name={r.icon} size={28} color={on ? '#C2610C' : '#52525B'} />
+            <Pressable key={r.k} onPress={() => setRole(r.k)} style={[styles.row, { padding: 14, borderRadius: 8, borderWidth: on ? 1.5 : 1, borderColor: on ? '#1A56DB' : '#D4D4D8', backgroundColor: on ? '#EFF4FF' : '#fff' }]}>
+              <MaterialCommunityIcons name={r.icon} size={28} color={on ? '#1E40AF' : '#52525B'} />
               <View style={{ flex: 1, marginLeft: 14 }}>
                 <Text style={{ fontFamily: F.semibold, fontSize: 16, color: NAVY }}>{r.label}</Text>
                 <Text style={{ fontFamily: F.body, fontSize: 13, color: '#6B6B70', marginTop: 2 }}>{r.sub}</Text>
               </View>
-              <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? '#F68B1E' : '#A1A1AA'} />
+              <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? '#1A56DB' : '#A1A1AA'} />
             </Pressable>
           );
         });
@@ -433,7 +433,7 @@ export default function Signup() {
         </View>
         {/* Barre de progression continue */}
         <View style={{ height: 4, borderRadius: 2, backgroundColor: LINE, marginTop: 10, overflow: 'hidden' }}>
-          <LinearGradient colors={['#F68B1E']} style={{ width: `${((step + 1) / steps.length) * 100}%`, height: 4, borderRadius: 2 }} />
+          <LinearGradient colors={['#1A56DB']} style={{ width: `${((step + 1) / steps.length) * 100}%`, height: 4, borderRadius: 2 }} />
         </View>
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 14, paddingBottom: 150 }} keyboardShouldPersistTaps="handled">
@@ -444,13 +444,13 @@ export default function Signup() {
         </StepAnim>
       </ScrollView>
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 14, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: LINE }}>
-        <Pressable onPress={busy ? undefined : next} style={({ pressed }) => ({ height: 50, borderRadius: 8, backgroundColor: '#F68B1E', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
+        <Pressable onPress={busy ? undefined : next} style={({ pressed }) => ({ height: 50, borderRadius: 8, backgroundColor: '#1A56DB', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
           <Text style={{ fontFamily: F.bold, fontSize: 16, color: '#fff' }}>{busy || (last ? 'Créer mon compte' : 'Continuer')}</Text>
         </Pressable>
         {step === 0 ? (
           <Pressable onPress={() => router.replace('/login')} style={{ alignSelf: 'center', paddingTop: 12 }}>
             <Text style={{ fontFamily: F.body, color: '#52525B', fontSize: 14 }}>
-              Déjà un compte ? <Text style={{ color: '#C2610C', fontFamily: F.semibold }}>Se connecter</Text>
+              Déjà un compte ? <Text style={{ color: '#1E40AF', fontFamily: F.semibold }}>Se connecter</Text>
             </Text>
           </Pressable>
         ) : null}

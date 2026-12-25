@@ -223,7 +223,7 @@ export default function Chat() {
               <Text numberOfLines={1} style={{ color: '#fff', fontFamily: F.display, fontSize: 16.5 }}>
                 {info.name || 'Discussion'}
               </Text>
-              <Text style={{ color: typing ? '#FFD3AE' : 'rgba(255,255,255,0.8)', fontFamily: typing ? F.bold : F.medium, fontSize: 12.5 }}>
+              <Text style={{ color: typing ? '#C7D7FE' : 'rgba(255,255,255,0.8)', fontFamily: typing ? F.bold : F.medium, fontSize: 12.5 }}>
                 {typing ? 'écrit…' : info.pro ? 'Professionnel · voir le profil' : info.listing ? 'Marketplace · à propos d’un article' : 'Client'}
               </Text>
             </View>
@@ -245,7 +245,7 @@ export default function Chat() {
             )}
             <View style={{ flex: 1, marginLeft: 10 }}>
               <Text numberOfLines={1} style={{ color: '#fff', fontFamily: F.bold, fontSize: 13.5 }}>{info.listing.title}</Text>
-              {info.listing.price != null ? <Text style={{ color: '#FFD3AE', fontFamily: F.heavy, fontSize: 12.5 }}>{gnf(info.listing.price)}</Text> : null}
+              {info.listing.price != null ? <Text style={{ color: '#C7D7FE', fontFamily: F.heavy, fontSize: 12.5 }}>{gnf(info.listing.price)}</Text> : null}
             </View>
             <Ionicons name="chevron-forward" size={18} color="#fff" />
           </Pressable>
@@ -256,7 +256,7 @@ export default function Chat() {
         <ActivityIndicator color={C.primary} style={{ flex: 1 }} />
       ) : data.length === 0 ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30 }}>
-          <LinearGradient colors={['#FFE7D3', C.primarySoft]} style={{ width: 86, height: 86, borderRadius: 43, alignItems: 'center', justifyContent: 'center' }}>
+          <LinearGradient colors={['#E0E9FF', C.primarySoft]} style={{ width: 86, height: 86, borderRadius: 43, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="chatbubbles" size={38} color={C.primary} />
           </LinearGradient>
           <Text style={[styles.h3, { marginTop: 14 }]}>Dites bonjour à {info.name.split(' ')[0] || 'votre contact'}</Text>
@@ -473,7 +473,7 @@ function fmtDuration(ms: number | null | undefined): string {
 function MicButton({ onPress }: { onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={{ marginLeft: 8 }}>
-      <LinearGradient colors={['#FF9A3D', C.accent]} style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' }}>
+      <LinearGradient colors={['#3B82F6', C.accent]} style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name="mic" size={21} color="#fff" />
       </LinearGradient>
     </Pressable>

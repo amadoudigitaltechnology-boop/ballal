@@ -246,7 +246,7 @@ export default function Login() {
                 {/* Force du mot de passe */}
                 <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 4 }}>
                   {[0, 1, 2].map((i) => (
-                    <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: passwordScore(password) > i ? ['#EF4444', '#F59E0B', '#16A34A'][passwordScore(password) - 1] : C.border }} />
+                    <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: passwordScore(password) > i ? ['#EF4444', '#1A56DB', '#16A34A'][passwordScore(password) - 1] : C.border }} />
                   ))}
                 </View>
                 <Input

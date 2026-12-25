@@ -3,8 +3,8 @@ export const C = {
   primary: '#1A56DB',
   primaryDark: '#0B2A6F',
   primarySoft: '#E8F0FF',
-  accent: '#F68B1E',
-  accentSoft: '#FEF3E7',
+  accent: '#1A56DB',
+  accentSoft: '#EFF4FF',
   bg: '#F1F1F2',
   field: '#F5F5F5',
   white: '#FFFFFF',
@@ -13,7 +13,7 @@ export const C = {
   border: '#E4E4E7',
   success: '#16A34A',
   danger: '#DC2626',
-  star: '#F5A623',
+  star: '#1A56DB',
 } as const;
 
 export const brandGradient = ['#2F6BFF', '#1A56DB', '#0B2A6F'] as const;

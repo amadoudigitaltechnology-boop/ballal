@@ -41,8 +41,8 @@ export function ListingCard({ item, width, photoHeight }: { item: Listing; width
             <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 14, letterSpacing: 1 }}>VENDU</Text>
           </View>
         ) : off ? (
-          <View style={{ position: 'absolute', right: 6, top: 6, backgroundColor: '#FEF3E7', borderRadius: 3, paddingHorizontal: 5, paddingVertical: 2 }}>
-            <Text style={{ color: '#E0730F', fontFamily: F.bold, fontSize: 11 }}>-{off}%</Text>
+          <View style={{ position: 'absolute', right: 6, top: 6, backgroundColor: '#EFF4FF', borderRadius: 3, paddingHorizontal: 5, paddingVertical: 2 }}>
+            <Text style={{ color: '#1D4ED8', fontFamily: F.bold, fontSize: 11 }}>-{off}%</Text>
           </View>
         ) : null}
         {uid && !mine ? (
@@ -80,7 +80,7 @@ export function ListingCard({ item, width, photoHeight }: { item: Listing; width
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
                 addToCart(item);
               }}>
-              <Ionicons name="cart-outline" size={19} color="#F68B1E" />
+              <Ionicons name="cart-outline" size={19} color="#1A56DB" />
             </Pressable>
           ) : null}
         </View>

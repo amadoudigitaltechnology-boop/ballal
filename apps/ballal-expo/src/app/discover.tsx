@@ -75,7 +75,7 @@ function ClipView({ clip, height, playing }: { clip: Clip; height: number; playi
       <Pressable onPress={() => router.push(`/market/${clip.id}`)} style={{ position: 'absolute', left: 16, right: 16, bottom: 40, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ flex: 1 }}>
           <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 15 }} numberOfLines={2}>{clip.title}</Text>
-          <Text style={{ color: '#FFB27A', fontFamily: F.display, fontSize: 16, marginTop: 2 }}>{gnf(clip.price_gnf)}</Text>
+          <Text style={{ color: '#93B4FB', fontFamily: F.display, fontSize: 16, marginTop: 2 }}>{gnf(clip.price_gnf)}</Text>
         </View>
         <Ionicons name="bag-handle" size={26} color="#fff" />
       </Pressable>

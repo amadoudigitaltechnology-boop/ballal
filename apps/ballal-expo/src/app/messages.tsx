@@ -25,7 +25,7 @@ function openChat(c: Conversation) {
 function RingAvatar({ c, size = 54 }: { c: Conversation; size?: number }) {
   return (
     <LinearGradient
-      colors={c.unread ? ['#FFB066', C.accent] : brandGradient}
+      colors={c.unread ? ['#93B4FB', C.accent] : brandGradient}
       style={{ width: size + 6, height: size + 6, borderRadius: (size + 6) / 2, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ backgroundColor: '#fff', borderRadius: (size + 2) / 2, padding: 2 }}>
         <ProPhoto path={c.otherAvatar} name={c.otherName} size={size - 2} radius={(size - 2) / 2} />
@@ -130,7 +130,7 @@ export default function Messages() {
           }
           renderItem={({ item, index }) => (
             <FadeIn index={index}>
-              <Pressy onPress={() => openChat(item)} style={[styles.row, { marginHorizontal: 12, marginTop: 6, paddingHorizontal: 10, paddingVertical: 9, backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: item.unread ? '#FFD7B5' : C.border }]}>
+              <Pressy onPress={() => openChat(item)} style={[styles.row, { marginHorizontal: 12, marginTop: 6, paddingHorizontal: 10, paddingVertical: 9, backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: item.unread ? '#C7D7FE' : C.border }]}>
                 <RingAvatar c={item} size={44} />
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <View style={styles.row}>
@@ -164,7 +164,7 @@ export default function Messages() {
                     {timeAgo(item.lastMessageAt)}
                   </Text>
                   {item.unread ? (
-                    <LinearGradient colors={['#FFB066', C.accent]} style={{ minWidth: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
+                    <LinearGradient colors={['#93B4FB', C.accent]} style={{ minWidth: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
                       <Text style={{ color: '#fff', fontSize: 11, fontFamily: F.heavy }}>{item.unread}</Text>
                     </LinearGradient>
                   ) : (

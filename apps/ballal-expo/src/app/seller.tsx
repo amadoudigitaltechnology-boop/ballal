@@ -70,7 +70,7 @@ export default function Seller() {
           <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: F.semibold, fontSize: 12.5, marginTop: 18 }}>Ventes livrées</Text>
           <CountUp value={stats.revenue} format={gnf} style={{ color: '#fff', fontFamily: F.displayHeavy, fontSize: 30, letterSpacing: -0.5 }} />
           {stats.pending ? (
-            <Pressable onPress={() => router.push(rows[1].href)} style={[styles.row, { marginTop: 12, alignSelf: 'flex-start', backgroundColor: '#F68B1E', borderRadius: 4, paddingHorizontal: 12, paddingVertical: 7 }]}>
+            <Pressable onPress={() => router.push(rows[1].href)} style={[styles.row, { marginTop: 12, alignSelf: 'flex-start', backgroundColor: '#1A56DB', borderRadius: 4, paddingHorizontal: 12, paddingVertical: 7 }]}>
               <Ionicons name="notifications" size={14} color="#fff" />
               <Text style={{ marginLeft: 6, color: '#fff', fontFamily: F.bold, fontSize: 12.5 }}>{stats.pending} commande(s) à confirmer</Text>
             </Pressable>
@@ -79,13 +79,13 @@ export default function Seller() {
       </Tilt3D>
 
       {incomplete ? (
-        <Pressable onPress={() => router.push('/pro-edit')} style={[styles.row, { backgroundColor: '#FEF3E7', borderRadius: 6, padding: 12, borderWidth: 1, borderColor: '#FAD7B0' }]}>
-          <Ionicons name="create-outline" size={18} color="#C2610C" />
+        <Pressable onPress={() => router.push('/pro-edit')} style={[styles.row, { backgroundColor: '#EFF4FF', borderRadius: 6, padding: 12, borderWidth: 1, borderColor: '#C7D7FE' }]}>
+          <Ionicons name="create-outline" size={18} color="#1E40AF" />
           <View style={{ flex: 1, marginLeft: 8 }}>
-            <Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: '#7C3A06' }}>Complétez votre boutique</Text>
-            <Text style={{ fontFamily: F.body, fontSize: 12, color: '#7C3A06' }}>Logo, description et contacts</Text>
+            <Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: '#1E3A8A' }}>Complétez votre boutique</Text>
+            <Text style={{ fontFamily: F.body, fontSize: 12, color: '#1E3A8A' }}>Logo, description et contacts</Text>
           </View>
-          <Ionicons name="chevron-forward" size={17} color="#C2610C" />
+          <Ionicons name="chevron-forward" size={17} color="#1E40AF" />
         </Pressable>
       ) : null}
 
@@ -109,7 +109,7 @@ export default function Seller() {
               {r.sub ? <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: INK2, marginTop: 1 }}>{r.sub}</Text> : null}
             </View>
             {r.badge ? (
-              <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: '#E8590C', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, marginRight: 6 }}>
+              <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: '#1D4ED8', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, marginRight: 6 }}>
                 <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 11 }}>{r.badge}</Text>
               </View>
             ) : null}

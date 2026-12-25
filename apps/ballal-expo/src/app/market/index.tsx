@@ -150,7 +150,7 @@ export default function Market() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       {/* En-tête dégradé orange : retour, titre, « Mes annonces », recherche */}
-      <LinearGradient colors={['#FF9A3D', C.accent, '#F25C05']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 6, paddingBottom: 18 }}>
+      <LinearGradient colors={['#3B82F6', C.accent, '#1D4ED8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 6, paddingBottom: 18 }}>
         <View style={[styles.row, { paddingHorizontal: 12 }]}>
           <Pressable onPress={() => router.back()} hitSlop={10} style={{ padding: 6 }}>
             <Ionicons name="chevron-back" size={26} color="#fff" />
@@ -318,7 +318,7 @@ export default function Market() {
       {/* Bouton flottant « Vendre » */}
       {isPro ? (
       <Pressy onPress={() => router.push('/market/new')} style={{ position: 'absolute', right: 18, bottom: insets.bottom + 24 }}>
-        <LinearGradient colors={['#FF9A3D', C.accent, '#FF5A00']} style={[styles.row, { height: 52, borderRadius: 26, paddingHorizontal: 20, shadowColor: C.accent, shadowOpacity: 0.4, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8 }]}>
+        <LinearGradient colors={['#3B82F6', C.accent, '#1D4ED8']} style={[styles.row, { height: 52, borderRadius: 26, paddingHorizontal: 20, shadowColor: C.accent, shadowOpacity: 0.4, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8 }]}>
           <Ionicons name="add-circle" size={22} color="#fff" />
           <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 15, marginLeft: 6 }}>Vendre</Text>
         </LinearGradient>

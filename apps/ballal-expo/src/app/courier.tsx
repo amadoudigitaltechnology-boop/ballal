@@ -251,7 +251,7 @@ export default function CourierHome() {
               <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]}>
                 {VEHICLES.map((v) => (
                   <Pressable key={v.k} onPress={() => setForm({ ...form, vehicle: v.k })} style={chip(form.vehicle === v.k)}>
-                    <Text style={{ fontFamily: F.bold, fontSize: 13, color: form.vehicle === v.k ? '#C2610C' : C.text }}>{v.l}</Text>
+                    <Text style={{ fontFamily: F.bold, fontSize: 13, color: form.vehicle === v.k ? '#1E40AF' : C.text }}>{v.l}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -259,7 +259,7 @@ export default function CourierHome() {
               <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]}>
                 {DOCS.map((d) => (
                   <Pressable key={d} onPress={() => setDocType(d)} style={chip(docType === d)}>
-                    <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: docType === d ? '#C2610C' : C.text }}>{d}</Text>
+                    <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: docType === d ? '#1E40AF' : C.text }}>{d}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -279,7 +279,7 @@ export default function CourierHome() {
             <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]}>
               {VEHICLES.map((v) => (
                 <Pressable key={v.k} onPress={() => setForm({ ...form, vehicle: v.k })} style={chip(form.vehicle === v.k)}>
-                  <Text style={{ fontFamily: F.semibold, fontSize: 13, color: form.vehicle === v.k ? '#C2610C' : C.text }}>{v.l}</Text>
+                  <Text style={{ fontFamily: F.semibold, fontSize: 13, color: form.vehicle === v.k ? '#1E40AF' : C.text }}>{v.l}</Text>
                 </Pressable>
               ))}
             </View>
@@ -287,10 +287,10 @@ export default function CourierHome() {
           </Card>
         ) : null}
         {me && !me.verified && eligible ? (
-          <Pressable onPress={() => setShowVerify((v) => !v)} style={[styles.row, { backgroundColor: '#FEF3E7', borderRadius: 6, padding: 12, borderWidth: 1, borderColor: '#FAD7B0' }]}>
-            <Ionicons name="time-outline" size={18} color="#C2610C" />
-            <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.semibold, fontSize: 13, color: '#7C3A06' }}>Mois gratuit en cours · badge vérifié à prévoir</Text>
-            <Ionicons name={showVerify ? 'chevron-up' : 'chevron-down'} size={17} color="#C2610C" />
+          <Pressable onPress={() => setShowVerify((v) => !v)} style={[styles.row, { backgroundColor: '#EFF4FF', borderRadius: 6, padding: 12, borderWidth: 1, borderColor: '#C7D7FE' }]}>
+            <Ionicons name="time-outline" size={18} color="#1E40AF" />
+            <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.semibold, fontSize: 13, color: '#1E3A8A' }}>Mois gratuit en cours · badge vérifié à prévoir</Text>
+            <Ionicons name={showVerify ? 'chevron-up' : 'chevron-down'} size={17} color="#1E40AF" />
           </Pressable>
         ) : null}
         {me && !me.verified && (!eligible || showVerify) ? (
@@ -310,7 +310,7 @@ export default function CourierHome() {
                   <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]}>
                     {DOCS.map((d) => (
                       <Pressable key={d} onPress={() => setDocType(d)} style={chip(docType === d)}>
-                        <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: docType === d ? '#C2610C' : C.text }}>{d}</Text>
+                        <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: docType === d ? '#1E40AF' : C.text }}>{d}</Text>
                       </Pressable>
                     ))}
                   </View>

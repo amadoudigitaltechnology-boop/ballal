@@ -136,18 +136,18 @@ export default function Home() {
         <VerifyBanner />
 
         {pending ? (
-          <Pressable onPress={() => router.push({ pathname: '/orders', params: { role: 'seller' } })} style={[styles.row, { marginHorizontal: 12, marginTop: 8, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 11, backgroundColor: '#FEF3E7', borderWidth: 1, borderColor: '#FAD7B0' }]}>
-            <Ionicons name="receipt-outline" size={18} color="#C2610C" />
-            <Text style={{ flex: 1, marginLeft: 10, color: '#7C3A06', fontFamily: F.semibold, fontSize: 13.5 }}>
+          <Pressable onPress={() => router.push({ pathname: '/orders', params: { role: 'seller' } })} style={[styles.row, { marginHorizontal: 12, marginTop: 8, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 11, backgroundColor: '#EFF4FF', borderWidth: 1, borderColor: '#C7D7FE' }]}>
+            <Ionicons name="receipt-outline" size={18} color="#1E40AF" />
+            <Text style={{ flex: 1, marginLeft: 10, color: '#1E3A8A', fontFamily: F.semibold, fontSize: 13.5 }}>
               {pending} commande{pending > 1 ? 's' : ''} à confirmer
             </Text>
-            <Ionicons name="chevron-forward" size={17} color="#C2610C" />
+            <Ionicons name="chevron-forward" size={17} color="#1E40AF" />
           </Pressable>
         ) : null}
 
         {/* Offres du moment */}
         <View style={{ marginTop: 8, backgroundColor: '#fff' }}>
-          <View style={[styles.row, { backgroundColor: '#E0412B', paddingHorizontal: 12, paddingVertical: 9 }]}>
+          <View style={[styles.row, { backgroundColor: '#0B2A6F', paddingHorizontal: 12, paddingVertical: 9 }]}>
             <Text style={{ flex: 1, fontFamily: F.bold, fontSize: 15, color: '#fff' }}>{featured.length ? 'Offres du moment' : 'À la une'}</Text>
             <Pressable onPress={() => router.push('/market')} hitSlop={8} style={styles.row}>
               <Text style={{ fontFamily: F.semibold, fontSize: 13, color: '#fff' }}>{t('seeAll')}</Text>

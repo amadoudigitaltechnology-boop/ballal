@@ -24,9 +24,9 @@ function openRoute(data: unknown) {
 async function channels() {
   if (Platform.OS !== 'android') return;
   await Promise.all([
-    Notifications.setNotificationChannelAsync('messages', { name: 'Messages', importance: AndroidImportance.HIGH, lightColor: '#FF6A00' }),
-    Notifications.setNotificationChannelAsync('activity', { name: 'Commandes et compte', importance: AndroidImportance.HIGH, lightColor: '#FF6A00' }),
-    Notifications.setNotificationChannelAsync('promos', { name: 'Promos et nouveautés', importance: AndroidImportance.DEFAULT, lightColor: '#FF6A00' }),
+    Notifications.setNotificationChannelAsync('messages', { name: 'Messages', importance: AndroidImportance.HIGH, lightColor: '#1A56DB' }),
+    Notifications.setNotificationChannelAsync('activity', { name: 'Commandes et compte', importance: AndroidImportance.HIGH, lightColor: '#1A56DB' }),
+    Notifications.setNotificationChannelAsync('promos', { name: 'Promos et nouveautés', importance: AndroidImportance.DEFAULT, lightColor: '#1A56DB' }),
   ]);
 }
 

@@ -92,7 +92,7 @@ export function SectionTitle({ children, right }: { children: ReactNode; right?:
   );
 }
 
-const TONES = { blue: '#1A56DB', orange: '#F68B1E', green: '#16A34A' } as const;
+const TONES = { blue: '#1A56DB', orange: '#1A56DB', green: '#16A34A' } as const;
 /** Bouton principal plein, coins légèrement arrondis. */
 export function PillButton({ label, icon, onPress, loading, tone = 'orange', style }: { label: string; icon?: IconName; onPress: () => void; loading?: boolean; tone?: keyof typeof TONES; style?: StyleProp<ViewStyle> }) {
   return (
@@ -107,8 +107,8 @@ export function PillButton({ label, icon, onPress, loading, tone = 'orange', sty
 /** Pastille de choix arrondie. */
 export function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 6, borderWidth: 1, borderColor: on ? '#F68B1E' : LINE, backgroundColor: on ? '#FEF3E7' : '#fff' }}>
-      <Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: on ? '#C2610C' : NAVY }}>{label}</Text>
+    <Pressable onPress={onPress} style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 6, borderWidth: 1, borderColor: on ? '#1A56DB' : LINE, backgroundColor: on ? '#EFF4FF' : '#fff' }}>
+      <Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: on ? '#1E40AF' : NAVY }}>{label}</Text>
     </Pressable>
   );
 }
@@ -120,7 +120,7 @@ export function Field({ icon, label, right, secure, style, ...props }: Component
   return (
     <View style={{ gap: 8 }}>
       {label ? <Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: '#3F3F46' }}>{label}</Text> : null}
-      <View style={[{ flexDirection: 'row', alignItems: 'center', height: 50, borderRadius: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: focus ? '#F68B1E' : '#D4D4D8', paddingHorizontal: 12, gap: 10 }, style]}>
+      <View style={[{ flexDirection: 'row', alignItems: 'center', height: 50, borderRadius: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: focus ? '#1A56DB' : '#D4D4D8', paddingHorizontal: 12, gap: 10 }, style]}>
         {icon ? (
           <Ionicons name={icon} size={18} color="#8A8A90" />
         ) : <View style={{ width: 4 }} />}

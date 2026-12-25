@@ -17,7 +17,7 @@ const WV = WebView as unknown as ComponentType<{
 const HTML = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<style>html,body,#m{margin:0;height:100%;background:#E5E7EB}.dest{width:22px;height:22px;border-radius:50%;background:#1A56DB;border:4px solid #fff;box-shadow:0 0 0 6px rgba(26,86,219,.25)}.moto{background:#FF6A00;color:#fff;border:3px solid #fff;border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font:700 12px sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35)}</style>
+<style>html,body,#m{margin:0;height:100%;background:#E5E7EB}.dest{width:22px;height:22px;border-radius:50%;background:#1A56DB;border:4px solid #fff;box-shadow:0 0 0 6px rgba(26,86,219,.25)}.moto{background:#1A56DB;color:#fff;border:3px solid #fff;border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font:700 12px sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35)}</style>
 </head><body><div id="m"></div><script>
 var map=L.map('m',{zoomControl:false,attributionControl:true}).setView([9.6412,-13.5784],13);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);

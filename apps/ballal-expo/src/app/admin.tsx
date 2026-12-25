@@ -40,7 +40,7 @@ type Dash = {
 };
 
 const PURPOSE: Record<string, string> = { boost: 'Sponsorisation', listing_boost: 'Boost d’article', verification: 'Badge vérifié' };
-const PAY_COLOR: Record<string, string> = { success: C.success, pending: '#F59E0B', failed: C.danger };
+const PAY_COLOR: Record<string, string> = { success: C.success, pending: '#1A56DB', failed: C.danger };
 
 /** Tableau de bord de l'administrateur : utilisateurs, ventes, revenus, boosts, vérifications, recommandations. */
 export default function Admin() {

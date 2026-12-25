@@ -40,7 +40,7 @@ export function VerifyBanner({ only }: { only?: 'seller' | 'courier' }) {
   return (
     <Pressable
       onPress={() => router.push(st.courier ? '/courier' : '/verification')}
-      style={{ marginHorizontal: 16, marginTop: 10, borderRadius: 16, padding: 12, flexDirection: 'row', alignItems: 'center', backgroundColor: late ? '#FEE2E2' : urgent ? '#FFEDD5' : C.primarySoft }}>
+      style={{ marginHorizontal: 16, marginTop: 10, borderRadius: 16, padding: 12, flexDirection: 'row', alignItems: 'center', backgroundColor: late ? '#FEE2E2' : urgent ? '#E0E9FF' : C.primarySoft }}>
       <View style={{ width: 44, alignItems: 'center' }}>
         <Text style={{ fontFamily: F.display, fontSize: 18, color: late ? '#DC2626' : urgent ? C.accent : C.primary }}>{late ? '!' : `J-${st.days}`}</Text>
       </View>

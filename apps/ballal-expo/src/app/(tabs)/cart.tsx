@@ -45,7 +45,7 @@ export default function Cart() {
             <Text style={{ fontFamily: F.bold, fontSize: 18, color: C.text, marginTop: 12 }}>Votre panier est vide</Text>
             <Text style={[styles.muted, { textAlign: 'center', marginTop: 6, fontSize: 13.5 }]}>Ajoutez des articles pour passer commande.</Text>
             <Pressy onPress={() => router.push('/market')} style={{ alignSelf: 'stretch', marginTop: 18 }}>
-              <LinearGradient colors={['#FF9A3D', C.accent]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.row, { height: 48, borderRadius: 8, justifyContent: 'center' }]}>
+              <LinearGradient colors={['#3B82F6', C.accent]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.row, { height: 48, borderRadius: 8, justifyContent: 'center' }]}>
                 <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 15 }}>Voir les articles</Text>
               </LinearGradient>
             </Pressy>
@@ -138,7 +138,7 @@ export default function Cart() {
               <Text numberOfLines={1} style={{ fontFamily: F.displayHeavy, fontSize: 19, color: C.text }}>{gnf(total)}</Text>
             </View>
             <Pressy onPress={() => router.push('/checkout')}>
-              <LinearGradient colors={['#FF9A3D', C.accent]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.row, { height: 46, paddingHorizontal: 20, borderRadius: 23 }]}>
+              <LinearGradient colors={['#3B82F6', C.accent]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.row, { height: 46, paddingHorizontal: 20, borderRadius: 23 }]}>
                 <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 15 }}>Commander</Text>
                 <Ionicons name="arrow-forward" size={17} color="#fff" style={{ marginLeft: 6 }} />
               </LinearGradient>

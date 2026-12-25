@@ -97,7 +97,7 @@ export default function Notifications() {
             const ic = ICON[item.entity_type ?? ''] ?? { icon: 'notifications' as const, color: C.primary };
             return (
               <FadeIn index={index % 8}>
-                <Pressable onPress={() => open(item)} style={[styles.row, { alignItems: 'flex-start', backgroundColor: item.read_at ? '#fff' : '#FFF7ED', borderRadius: 16, padding: 12, borderWidth: 1, borderColor: item.read_at ? C.border : '#FED7AA' }]}>
+                <Pressable onPress={() => open(item)} style={[styles.row, { alignItems: 'flex-start', backgroundColor: item.read_at ? '#fff' : '#F5F8FF', borderRadius: 16, padding: 12, borderWidth: 1, borderColor: item.read_at ? C.border : '#C7D7FE' }]}>
                   <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name={ic.icon} size={19} color={ic.color} />
                   </View>

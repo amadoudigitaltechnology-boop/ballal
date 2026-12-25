@@ -168,7 +168,7 @@ export default function Verification() {
       ) : doc?.status === 'pending' && paid ? (
         <FadeIn>
           <SoftCard style={{ alignItems: 'center', padding: 28 }}>
-            <Pastille icon="time" size={84} color="#E8590C" bg="#FFF1E6" />
+            <Pastille icon="time" size={84} color="#1D4ED8" bg="#EFF4FF" />
             <Text style={{ fontFamily: F.displayHeavy, fontSize: 20, color: NAVY, marginTop: 14, textAlign: 'center' }}>Paiement reçu, activation du badge</Text>
             <Text style={{ fontFamily: F.medium, color: INK2, textAlign: 'center', marginTop: 6 }}>Votre badge vérifié s’active dans quelques instants. Vous recevrez une notification.</Text>
           </SoftCard>
@@ -192,7 +192,7 @@ export default function Verification() {
               ))}
               <View style={[styles.row, { marginTop: 4, paddingTop: 14, borderTopWidth: 1, borderTopColor: LINE, justifyContent: 'space-between' }]}>
                 <Text style={{ fontFamily: F.semibold, color: INK2 }}>Frais uniques</Text>
-                <Text style={{ fontFamily: F.displayHeavy, fontSize: 22, color: '#E8590C' }}>{fee ? gnf(fee) : '…'}</Text>
+                <Text style={{ fontFamily: F.displayHeavy, fontSize: 22, color: '#1D4ED8' }}>{fee ? gnf(fee) : '…'}</Text>
               </View>
             </SoftCard>
           </FadeIn>

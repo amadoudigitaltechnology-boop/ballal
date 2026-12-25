@@ -22,7 +22,7 @@ const SOURCES: { key: string; label: string; icon: keyof typeof Ionicons.glyphMa
   { key: 'instagram', label: 'Instagram', icon: 'logo-instagram', color: '#E1306C' },
   { key: 'whatsapp', label: 'WhatsApp', icon: 'logo-whatsapp', color: '#25D366' },
   { key: 'youtube', label: 'YouTube', icon: 'logo-youtube', color: '#FF0000' },
-  { key: 'snapchat', label: 'Snapchat', icon: 'logo-snapchat', color: '#F7C600' },
+  { key: 'snapchat', label: 'Snapchat', icon: 'logo-snapchat', color: '#1A56DB' },
   { key: 'linkedin', label: 'LinkedIn', icon: 'logo-linkedin', color: '#0A66C2' },
   { key: 'x', label: 'X (Twitter)', icon: 'logo-twitter', color: '#111111' },
   { key: 'friend', label: 'Un proche', icon: 'people', color: C.primary },

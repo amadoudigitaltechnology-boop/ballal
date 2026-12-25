@@ -71,7 +71,7 @@ export default function Profile() {
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
         {/* Carte d'identité */}
         <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 6, paddingBottom: 54, paddingHorizontal: 20, borderBottomLeftRadius: 34, borderBottomRightRadius: 34 }}>
-          <View style={{ position: 'absolute', left: -30, bottom: -50, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,122,26,0.25)' }} />
+          <View style={{ position: 'absolute', left: -30, bottom: -50, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(26,86,219,0.25)' }} />
           <Pressy onPress={() => router.back()} style={{ alignSelf: 'flex-start', marginBottom: 14, marginLeft: -6, padding: 6 }}>
             <Ionicons name="chevron-back" size={26} color="#fff" />
           </Pressy>
@@ -115,7 +115,7 @@ export default function Profile() {
             />
             <QuickTile
               icon="rocket"
-              colors={['#FF9A3D', '#F25C05']}
+              colors={['#3B82F6', '#1D4ED8']}
               title="Sponsoriser"
               sub={pro?.sponsoredUntil ? `Jusqu’au ${new Date(pro.sponsoredUntil).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : 'Être vu en premier'}
               onPress={() => router.push('/boost')}

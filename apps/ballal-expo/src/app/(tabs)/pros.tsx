@@ -69,15 +69,15 @@ export default function Pros() {
       {isPro && myState !== 'published' ? (
         <Pressy onPress={() => router.push(myState === 'unverified' ? '/verification' : '/pro-edit')} style={{ marginHorizontal: 16, marginTop: 10 }}>
           <LinearGradient
-            colors={['#FEF3E7']}
+            colors={['#EFF4FF']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
-            style={[styles.row, { borderRadius: 6, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: '#FAD7B0' }]}>
-            <Ionicons name={myState === 'unverified' ? 'shield-checkmark-outline' : 'briefcase-outline'} size={18} color="#C2610C" />
-            <Text numberOfLines={1} style={{ flex: 1, marginLeft: 10, color: '#7C3A06', fontFamily: F.semibold, fontSize: 13 }}>
+            style={[styles.row, { borderRadius: 6, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: '#C7D7FE' }]}>
+            <Ionicons name={myState === 'unverified' ? 'shield-checkmark-outline' : 'briefcase-outline'} size={18} color="#1E40AF" />
+            <Text numberOfLines={1} style={{ flex: 1, marginLeft: 10, color: '#1E3A8A', fontFamily: F.semibold, fontSize: 13 }}>
               {myState === 'unverified' ? 'Faire vérifier mon profil' : 'Publier mon métier'}
             </Text>
-            <Ionicons name="chevron-forward" size={17} color="#C2610C" />
+            <Ionicons name="chevron-forward" size={17} color="#1E40AF" />
           </LinearGradient>
         </Pressy>
       ) : null}

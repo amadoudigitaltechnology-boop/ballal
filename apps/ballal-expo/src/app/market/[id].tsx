@@ -135,7 +135,7 @@ export default function ListingScreen() {
               return url ? (
                 <Image source={url} cachePolicy="memory-disk" style={{ width: W, height: W * 0.9 }} contentFit="cover" transition={250} />
               ) : (
-                <LinearGradient colors={['#E8F0FF', '#FFE7D3']} style={{ width: W, height: W * 0.9, alignItems: 'center', justifyContent: 'center' }}>
+                <LinearGradient colors={['#E8F0FF', '#E0E9FF']} style={{ width: W, height: W * 0.9, alignItems: 'center', justifyContent: 'center' }}>
                   <Ionicons name="image-outline" size={48} color={C.muted} />
                 </LinearGradient>
               );
@@ -182,7 +182,7 @@ export default function ListingScreen() {
                 {discount(item.priceGnf, item.oldPriceGnf) ? (
                   <View style={[styles.row, { gap: 8, marginTop: 2 }]}>
                     <Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: C.muted, textDecorationLine: 'line-through' }}>{gnf(item.oldPriceGnf ?? 0)}</Text>
-                    <View style={{ backgroundColor: '#FF5A1F', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1 }}>
+                    <View style={{ backgroundColor: '#1D4ED8', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1 }}>
                       <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 11 }}>-{discount(item.priceGnf, item.oldPriceGnf)}%</Text>
                     </View>
                   </View>
@@ -196,8 +196,8 @@ export default function ListingScreen() {
               <Meta icon="eye-outline" text={`${item.views} vues`} />
             </View>
             {item.status === 'sold' ? (
-              <View style={{ marginTop: 10, backgroundColor: '#FEF3C7', borderRadius: 12, padding: 10 }}>
-                <Text style={{ fontFamily: F.bold, color: '#92400E' }}>Cet article est marqué comme vendu.</Text>
+              <View style={{ marginTop: 10, backgroundColor: '#EFF4FF', borderRadius: 12, padding: 10 }}>
+                <Text style={{ fontFamily: F.bold, color: '#1E3A8A' }}>Cet article est marqué comme vendu.</Text>
               </View>
             ) : null}
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: '#E3E8F5' }}>

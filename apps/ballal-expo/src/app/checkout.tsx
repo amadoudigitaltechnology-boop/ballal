@@ -118,7 +118,7 @@ export default function Checkout() {
         <FadeIn index={1}>
           <Card style={{ padding: 16, gap: 10 }}>
             <Text style={{ fontFamily: F.display, fontSize: 15.5, color: C.text }}>Paiement</Text>
-            <View style={[styles.row, { borderWidth: 2, borderColor: C.accent, borderRadius: 16, padding: 12, backgroundColor: '#FFF7F0' }]}>
+            <View style={[styles.row, { borderWidth: 2, borderColor: C.accent, borderRadius: 16, padding: 12, backgroundColor: '#F5F8FF' }]}>
               <Ionicons name="radio-button-on" size={22} color={C.accent} />
               <View style={{ flex: 1, marginLeft: 10 }}>
                 <Text style={{ fontFamily: F.bold, fontSize: 14.5, color: C.text }}>Paiement à la livraison</Text>

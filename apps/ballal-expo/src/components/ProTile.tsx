@@ -24,7 +24,7 @@ export function ProPhoto({ path, name, size, radius = 14 }: { path: string | nul
 
 const availability: Record<string, [string, string]> = {
   available: ['Disponible', C.success],
-  busy: ['Occupé', '#F59E0B'],
+  busy: ['Occupé', '#1A56DB'],
   by_appointment: ['Sur rendez-vous', C.primary],
   unavailable: ['Indisponible', C.muted],
 };
@@ -131,7 +131,7 @@ export function ProCardBig({ pro, width, height }: { pro: ProCard; width: number
           <Text style={{ fontSize: 11, color: C.text, fontFamily: F.bold }}>{label}</Text>
         </View>
         {pro.isFeatured ? (
-          <LinearGradient colors={['#FF9A3D', C.accent]} style={{ position: 'absolute', right: 10, top: 10, borderRadius: 20, paddingHorizontal: 9, paddingVertical: 4 }}>
+          <LinearGradient colors={['#3B82F6', C.accent]} style={{ position: 'absolute', right: 10, top: 10, borderRadius: 20, paddingHorizontal: 9, paddingVertical: 4 }}>
             <Text style={{ fontSize: 10.5, color: '#fff', fontFamily: F.heavy }}>SPONSORISÉ</Text>
           </LinearGradient>
         ) : null}
@@ -173,7 +173,7 @@ export function ProCardSlim({ pro, width }: { pro: ProCard; width: number }) {
       <View>
         <ProPhoto path={pro.logoPath} name={pro.displayName} size={80} radius={16} />
         {pro.isFeatured ? (
-          <LinearGradient colors={['#FF9A3D', C.accent]} style={{ position: 'absolute', left: 4, top: 4, borderRadius: 8, paddingHorizontal: 5, paddingVertical: 1 }}>
+          <LinearGradient colors={['#3B82F6', C.accent]} style={{ position: 'absolute', left: 4, top: 4, borderRadius: 8, paddingHorizontal: 5, paddingVertical: 1 }}>
             <Text style={{ fontSize: 9, color: '#fff', fontFamily: F.heavy }}>SPONSORISÉ</Text>
           </LinearGradient>
         ) : null}

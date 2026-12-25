@@ -207,7 +207,7 @@ export default function Account() {
                   </Text>
                 </View>
                 <View style={[styles.row, { backgroundColor: C.accentSoft, borderRadius: 4, paddingHorizontal: 8, height: 24 }]}>
-                  <Text style={{ color: '#C2610C', fontFamily: F.semibold, fontSize: 12 }}>{roleLabel}</Text>
+                  <Text style={{ color: '#1E40AF', fontFamily: F.semibold, fontSize: 12 }}>{roleLabel}</Text>
                 </View>
               </View>
             </View>

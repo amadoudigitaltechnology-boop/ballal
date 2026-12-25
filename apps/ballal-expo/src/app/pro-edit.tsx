@@ -20,7 +20,7 @@ import { C, F } from '@/lib/theme';
 const AVAIL = [
   { key: 'available', label: 'Disponible', color: C.success },
   { key: 'by_appointment', label: 'Sur rendez-vous', color: C.primary },
-  { key: 'busy', label: 'Occupé', color: '#F59E0B' },
+  { key: 'busy', label: 'Occupé', color: '#1A56DB' },
   { key: 'unavailable', label: 'Indisponible', color: C.muted },
 ] as const;
 const MAX_PHOTOS = 8;
