@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { releaseAudioFocus, stopAudio, takeAudioFocus } from '@/lib/audioFocus';
-import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
+import { stopVoice, toggleVoice, useVoice } from '@/lib/voicePlayer';
+import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
 import { LinearGradient } from '@/components/Flat';
@@ -26,7 +26,7 @@ const QUICK_ITEM = ['Bonjour', 'Toujours disponible ?', 'Dernier prix ?', 'On se
 export default function Chat() {
   useCurrency(); // re-rend quand la devise change
   // En quittant la discussion (ou en ouvrant une autre), le vocal en cours s'arrête.
-  useFocusEffect(useCallback(() => () => stopAudio(), []));
+  useFocusEffect(useCallback(() => () => stopVoice(), []));
   const p = useLocalSearchParams<{ id: string; name?: string; avatar?: string; pro?: string; other?: string }>();
   const id = p.id;
   const insets = useSafeAreaInsets();
@@ -161,7 +161,7 @@ export default function Chat() {
       if (!perm.granted) return Alert.alert('Micro', 'Autorisez le micro pour envoyer un message vocal.');
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
-      stopAudio();
+      stopVoice();
       recorder.record();
       tap();
       setRecording(true);
@@ -503,24 +503,12 @@ function AudioBubble({ path, localUri, durationMs, mine }: { path: string | null
       alive = false;
     };
   }, [path]);
-  const player = useAudioPlayer(url ? { uri: url } : null);
-  const st = useAudioPlayerStatus(player);
-  useEffect(() => () => releaseAudioFocus(player), [player]);
-  // Sécurité : si ce vocal se met à jouer (même sans passer par le bouton), il coupe tous les autres.
-  useEffect(() => {
-    if (st.playing) takeAudioFocus(player);
-  }, [st.playing, player]);
+  const id = path ?? localUri ?? '';
+  const st = useVoice(id);
   const total = st.duration > 0 ? st.duration * 1000 : (durationMs ?? 0);
   const progress = total > 0 ? Math.min(1, (st.currentTime * 1000) / total) : 0;
   const toggle = () => {
-    if (!url) return;
-    if (st.playing) player.pause();
-    else {
-      if (st.didJustFinish || progress >= 0.99) player.seekTo(0);
-      setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => undefined);
-      takeAudioFocus(player);
-      player.play();
-    }
+    if (url) toggleVoice(id, url);
   };
   const fg = mine ? '#fff' : C.primary;
   return (
@@ -533,7 +521,7 @@ function AudioBubble({ path, localUri, durationMs, mine }: { path: string | null
           <View style={{ width: `${progress * 100}%`, height: 4, borderRadius: 2, backgroundColor: fg }} />
         </View>
         <Text style={{ marginTop: 5, fontFamily: F.semibold, fontSize: 11.5, color: mine ? 'rgba(255,255,255,0.85)' : C.muted }}>
-          {fmtDuration(st.playing || progress > 0 ? st.currentTime * 1000 : total)}
+          {fmtDuration(st.active && (st.playing || progress > 0) ? st.currentTime * 1000 : total)}
         </Text>
       </View>
     </View>
