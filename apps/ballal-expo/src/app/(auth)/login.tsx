@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, FadeIn, Input, Logo, Pressy, styles } from '@/components/ui';
 import { localDigits, loginCandidates, PHONE_COUNTRIES, type PhoneCountry, passwordScore, phoneValid, searchCountries } from '@/lib/phones';
 import { friendlyError, strongPassword, supabase } from '@/lib/supabase';
-import { C, F } from '@/lib/theme';
+import { C, F, people } from '@/lib/theme';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -185,8 +185,17 @@ export default function Login() {
         overScrollMode="never"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 12 }}>
-        <View style={{ paddingTop: insets.top + 24, paddingHorizontal: 24, paddingBottom: 8 }}>
-          <Logo height={34} />
+        {/* Haut d'écran : la dame au téléphone, détourée (sans fond, non rognée), logo à droite */}
+        <View style={{ flex: 1, minHeight: 150, maxHeight: 320 }}>
+          <View style={{ position: 'absolute', inset: 0, backgroundColor: '#EAF1FF', borderBottomLeftRadius: 40, borderBottomRightRadius: 100 }} />
+          <View style={{ position: 'absolute', right: -60, top: -40, width: 220, height: 220, borderRadius: 110, backgroundColor: C.primary }} />
+          <View style={{ position: 'absolute', left: 10, bottom: 0, top: insets.top + 30, width: '62%', alignItems: 'center', justifyContent: 'flex-end' }}>
+            <View style={{ position: 'absolute', bottom: 0, width: '92%', aspectRatio: 1, maxHeight: '88%', borderRadius: 999, backgroundColor: 'rgba(26,86,219,0.12)', borderWidth: 3, borderColor: '#fff' }} />
+            <Image source={people.woman_phone} style={{ width: '100%', height: '100%' }} contentFit="contain" contentPosition="bottom" />
+          </View>
+          <View style={{ position: 'absolute', right: 16, top: insets.top + 54, backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6 }}>
+            <Logo height={22} />
+          </View>
         </View>
 
         <FadeIn index={1} style={{ paddingHorizontal: 24, paddingTop: 12 }}>

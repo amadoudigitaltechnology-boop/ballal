@@ -16,7 +16,7 @@ import { optimizePhoto } from '@/lib/images';
 import { localDigits, PHONE_COUNTRIES, type PhoneCountry, phoneValid, searchCountries } from '@/lib/phones';
 import { useSession } from '@/lib/session';
 import { friendlyError, strongPassword, supabase } from '@/lib/supabase';
-import { C, F } from '@/lib/theme';
+import { C, F, people } from '@/lib/theme';
 
 type Role = 'client' | 'seller' | 'courier';
 const ROLES: { k: Role; label: string; sub: string; icon: keyof typeof MaterialCommunityIcons.glyphMap; tint: string }[] = [
@@ -438,6 +438,12 @@ export default function Signup() {
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 14, paddingBottom: 150 }} keyboardShouldPersistTaps="handled">
         <StepAnim k={`${role}-${key}`} back={back}>
+          {step === 0 ? (
+            <View style={{ height: 210, marginBottom: 14, alignItems: 'center', justifyContent: 'flex-end' }}>
+              <View style={{ position: 'absolute', bottom: 0, width: 200, height: 200, borderRadius: 100, backgroundColor: '#EAF1FF', borderWidth: 3, borderColor: '#fff' }} />
+              <Image source={people.woman_phone} style={{ width: 230, height: 210 }} contentFit="contain" contentPosition="bottom" />
+            </View>
+          ) : null}
           <Text style={{ fontFamily: F.heavy, fontSize: 22, color: NAVY }}>{TITLES[key][0]}</Text>
           <Text style={{ fontFamily: F.body, fontSize: 14.5, color: '#6B6B70', marginTop: -6, marginBottom: 8 }}>{TITLES[key][1]}</Text>
           {content()}
