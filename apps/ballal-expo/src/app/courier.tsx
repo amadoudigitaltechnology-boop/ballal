@@ -57,7 +57,8 @@ export default function CourierHome() {
     setMe((c.data as Courier) ?? null);
     // Nom et numéro déjà connus : pré-remplis pour s'inscrire en un toucher.
     if (!c.data) {
-      const tel = session?.user.email?.endsWith('@tel.bitiki.app') ? '+' + session.user.email.split('@')[0] : '';
+      const mail = session?.user.email ?? '';
+      const tel = mail.endsWith('@tel.bitiki.app') ? '+' + mail.split('@')[0] : '';
       setForm((f) => ({ ...f, full_name: f.full_name || profile?.fullName || '', phone: f.phone || tel }));
     }
     const [p, d] = await Promise.all([
@@ -83,7 +84,7 @@ export default function CourierHome() {
     const map = new Map(((addr.data as { id: string; delivery_address: string }[]) ?? []).map((r) => [r.id, r.delivery_address]));
     setOffers(list.map((x) => ({ ...x, address: map.get(x.order_id) })));
     setJobs((j.data as Job[]) ?? []);
-  }, [uid, session?.user.email, profile?.fullName]);
+  }, [uid, session, profile]);
   useFocusEffect(
     useCallback(() => {
       load();
