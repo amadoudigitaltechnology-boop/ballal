@@ -247,7 +247,7 @@ export default function Market() {
         {[{ key: null, label: 'Tout' } as const, ...MARKET_CATEGORIES].map((c) => {
           const on = cat === c.key;
           return (
-            <Pressable key={c.key ?? 'all'} onPress={() => setCat(c.key)} style={{ paddingHorizontal: 14, height: 34, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? C.text : '#fff', borderWidth: 1, borderColor: on ? C.text : C.border }}>
+            <Pressable key={c.key ?? 'all'} onPress={() => setCat(c.key)} style={{ paddingHorizontal: 14, height: 34, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? C.primary : '#fff', borderWidth: 1, borderColor: on ? C.primary : C.border }}>
               <Text style={{ fontFamily: on ? F.bold : F.semibold, fontSize: 12.5, color: on ? '#fff' : C.text }}>{c.label}</Text>
             </Pressable>
           );
@@ -267,7 +267,7 @@ export default function Market() {
           ] as const
         ).map((o) => (
           <Pressable key={o.k} onPress={() => setSort(o.k)} style={{ marginLeft: 6 }}>
-            <View style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: sort === o.k ? C.text : '#fff', borderWidth: 1, borderColor: sort === o.k ? C.text : C.border }}>
+            <View style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: sort === o.k ? C.primary : '#fff', borderWidth: 1, borderColor: sort === o.k ? C.primary : C.border }}>
               <Text style={{ fontFamily: F.bold, fontSize: 11.5, color: sort === o.k ? '#fff' : C.text }}>{o.label}</Text>
             </View>
           </Pressable>

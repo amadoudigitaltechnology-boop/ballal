@@ -354,7 +354,7 @@ export default function CourierHome() {
                     </View>
                   </View>
                   <View style={[styles.row, { alignItems: 'flex-start', gap: 12 }]}>
-                    <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: C.navy, marginTop: 4 }} />
+                    <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: C.primary, marginTop: 4 }} />
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontFamily: F.medium, fontSize: 12, color: C.muted }}>Livraison</Text>
                       <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.text }}>{j.delivery_address}</Text>
@@ -383,7 +383,7 @@ export default function CourierHome() {
                       <Text style={{ fontFamily: F.bold, color: C.success, fontSize: 13 }}>En attente de la confirmation du vendeur.</Text>
                     </View>
                   ) : (
-                    <Pressable onPress={() => delivered(j.id)} style={[styles.row, { height: 54, borderRadius: 16, backgroundColor: C.navy, justifyContent: 'center', gap: 8 }]}>
+                    <Pressable onPress={() => delivered(j.id)} style={[styles.row, { height: 54, borderRadius: 16, backgroundColor: C.primary, justifyContent: 'center', gap: 8 }]}>
                       <Ionicons name="checkmark" size={20} color="#fff" />
                       <Text style={{ fontFamily: F.bold, fontSize: 16, color: '#fff' }}>Marquer comme livrée</Text>
                     </Pressable>

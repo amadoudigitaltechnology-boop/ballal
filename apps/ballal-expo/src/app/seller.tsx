@@ -53,7 +53,7 @@ export default function Seller() {
     <BrandScreen logo onBack={() => (router.canGoBack() ? router.back() : router.replace('/account'))} right={<Pressable onPress={() => router.push(`/shop/${session?.user.id ?? ''}` as Href)} hitSlop={8}><Pastille icon="eye-outline" size={44} bg="#fff" /></Pressable>}>
       {/* Carte identité boutique */}
       <Tilt3D index={0}>
-        <LinearGradient colors={['#1F2A44']} style={{ borderRadius: 8, padding: 16, overflow: 'hidden' }}>
+        <LinearGradient colors={['#1A56DB']} style={{ borderRadius: 20, padding: 18, overflow: 'hidden' }}>
           <View style={styles.row}>
             <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="storefront" size={26} color={BLUE} />

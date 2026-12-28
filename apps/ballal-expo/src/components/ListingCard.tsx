@@ -77,7 +77,7 @@ export function ListingCard({ item, width, photoHeight }: { item: Listing; width
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
                 addToCart(item);
               }}
-              style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: '#0F172A', alignItems: 'center', justifyContent: 'center', marginLeft: 6 }}>
+              style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: '#1A56DB', alignItems: 'center', justifyContent: 'center', marginLeft: 6 }}>
               <Ionicons name="add" size={18} color="#fff" />
             </Pressable>
           ) : null}

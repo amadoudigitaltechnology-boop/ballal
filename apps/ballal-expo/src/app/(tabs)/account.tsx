@@ -188,21 +188,21 @@ export default function Account() {
         </View>
 
         {/* Carte de fidélité */}
-        <Pressable onPress={() => router.push('/rewards')} style={{ marginHorizontal: 18, marginTop: 18, backgroundColor: C.navy, borderRadius: 22, padding: 18 }}>
+        <Pressable onPress={() => router.push('/rewards')} style={{ marginHorizontal: 18, marginTop: 18, backgroundColor: C.primary, borderRadius: 22, padding: 18 }}>
           <View style={[styles.row, { alignItems: 'flex-start' }]}>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: '#A5B4D4' }}>Points de fidélité</Text>
+              <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: '#DBE6FF' }}>Points de fidélité</Text>
               <Text style={{ fontFamily: F.heavy, fontSize: 32, color: '#fff', letterSpacing: -0.5 }}>{points}</Text>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
-              <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: '#A5B4D4' }}>Niveau</Text>
+              <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: '#DBE6FF' }}>Niveau</Text>
               <Text style={{ fontFamily: F.bold, fontSize: 16, color: '#fff' }}>{level.name}</Text>
             </View>
           </View>
-          <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.15)', marginTop: 14, overflow: 'hidden' }}>
-            <View style={{ width: `${level.pct}%`, height: 6, backgroundColor: '#60A5FA' }} />
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.25)', marginTop: 14, overflow: 'hidden' }}>
+            <View style={{ width: `${level.pct}%`, height: 6, backgroundColor: '#fff' }} />
           </View>
-          <Text style={{ fontFamily: F.medium, fontSize: 12, color: '#A5B4D4', marginTop: 8 }}>{level.next}</Text>
+          <Text style={{ fontFamily: F.medium, fontSize: 12, color: '#DBE6FF', marginTop: 8 }}>{level.next}</Text>
         </Pressable>
 
         {/* Raccourcis */}

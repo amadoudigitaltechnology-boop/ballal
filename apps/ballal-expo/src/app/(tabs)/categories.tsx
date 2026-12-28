@@ -50,23 +50,22 @@ export default function Categories() {
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 18, paddingTop: 16 }}>
           {MARKET_CATEGORIES.map((c, i) => {
-            const dark = i === 0;
             const info = cover[c.key];
             return (
               <Pressable
                 key={c.key}
                 onPress={() => router.push({ pathname: '/market', params: { cat: c.key } })}
-                style={({ pressed }) => ({ width: TILE, borderRadius: 20, overflow: 'hidden', backgroundColor: dark ? C.navy : C.field, opacity: pressed ? 0.9 : 1 })}>
-                <View style={{ height: 92, backgroundColor: dark ? '#1E293B' : '#E6ECF6', alignItems: 'center', justifyContent: 'center' }}>
+                style={({ pressed }) => ({ width: TILE, borderRadius: 20, overflow: 'hidden', backgroundColor: C.field, opacity: pressed ? 0.9 : 1 })}>
+                <View style={{ height: 92, backgroundColor: '#E6ECF6', alignItems: 'center', justifyContent: 'center' }}>
                   {info?.photo ? (
                     <Image source={marketPhoto(info.photo)} style={{ width: '100%', height: '100%' }} contentFit="cover" />
                   ) : (
-                    <Ionicons name={`${c.icon}-outline` as keyof typeof Ionicons.glyphMap} size={34} color={dark ? '#93B4FB' : C.primary} />
+                    <Ionicons name={`${c.icon}-outline` as keyof typeof Ionicons.glyphMap} size={34} color={C.primary} />
                   )}
                 </View>
                 <View style={{ paddingHorizontal: 12, paddingTop: 10, paddingBottom: 12 }}>
-                  <Text style={{ fontFamily: F.heavy, fontSize: 15, color: dark ? '#fff' : C.text }}>{c.label}</Text>
-                  <Text style={{ fontFamily: F.medium, fontSize: 12, color: dark ? '#A5B4D4' : C.muted, marginTop: 2 }}>
+                  <Text style={{ fontFamily: F.heavy, fontSize: 15, color: C.text }}>{c.label}</Text>
+                  <Text style={{ fontFamily: F.medium, fontSize: 12, color: C.muted, marginTop: 2 }}>
                     {info?.n ? `${info.n} article${info.n > 1 ? 's' : ''} récents` : 'Voir les articles'}
                   </Text>
                 </View>

@@ -65,7 +65,7 @@ export default function Pros() {
         <Text style={{ marginLeft: 10, fontFamily: F.body, fontSize: 14, color: '#64748B' }}>Plombier, électricien, coiffeuse…</Text>
       </Pressable>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 18, gap: 8, paddingTop: 12 }}>
-        <View style={{ paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, backgroundColor: C.navy }}>
+        <View style={{ paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, backgroundColor: C.primary }}>
           <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: '#fff' }}>Tous</Text>
         </View>
         {cats.map((c) => (
