@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ListingCard } from '@/components/ListingCard';
 import { ProPhoto } from '@/components/ProTile';
-import { Button, Card, Empty, FadeIn, styles } from '@/components/ui';
+import { Button, Card, Empty, styles } from '@/components/ui';
 import { timeAgo } from '@/lib/api';
 import { categoryLabel, contactSeller, deleteListing, getListing, gnf, marketFeed, marketPhoto, setListingStatus, type Listing } from '@/lib/market';
 import { useSession } from '@/lib/session';
@@ -148,92 +148,75 @@ export default function ListingScreen() {
               ))}
             </View>
           ) : null}
-          <Pressable onPress={() => router.back()} style={{ position: 'absolute', top: insets.top + 8, left: 14, width: 40, height: 40, backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="chevron-back" size={22} color="#1F1F1F" />
+          <Pressable onPress={() => router.back()} style={{ position: 'absolute', top: insets.top + 8, left: 14, width: 40, height: 40, backgroundColor: '#fff', borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="chevron-back" size={22} color="#0F172A" />
           </Pressable>
           {!mine && session ? (
             <Pressable
               onPress={() => toggleFavorite(session.user.id, item.id)}
-              style={{ position: 'absolute', top: insets.top + 8, right: 14, width: 40, height: 40, backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
+              style={{ position: 'absolute', top: insets.top + 8, right: 14, width: 40, height: 40, backgroundColor: '#fff', borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name={favs.has(item.id) ? 'heart' : 'heart-outline'} size={22} color={favs.has(item.id) ? '#F43F5E' : C.text} />
             </Pressable>
           ) : null}
           <Pressable
             onPress={share}
-            style={{ position: 'absolute', top: insets.top + 8, right: !mine && session ? 66 : 14, width: 40, height: 40, backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
+            style={{ position: 'absolute', top: insets.top + 8, right: !mine && session ? 66 : 14, width: 40, height: 40, backgroundColor: '#fff', borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="share-social-outline" size={20} color="#1F1F1F" />
           </Pressable>
         </View>
 
-        <FadeIn>
-          <Card style={{ borderRadius: 0, padding: 16, shadowOpacity: 0, elevation: 0 }}>
-            <View style={[styles.row, { gap: 8, marginBottom: 8 }]}>
-              <View style={{ backgroundColor: '#F4F4F5', borderRadius: 3, paddingHorizontal: 6, paddingVertical: 2 }}>
-                <Text style={{ fontFamily: F.semibold, fontSize: 11, color: '#52525B' }}>{item.condition === 'new' ? 'NEUF' : 'OCCASION'}</Text>
-              </View>
-              {item.featured ? (
-                <Text style={{ fontFamily: F.medium, fontSize: 11.5, color: '#8A8A90' }}>Sponsorisé</Text>
-              ) : null}
+        {/* Feuille blanche arrondie qui chevauche la photo */}
+        <View style={{ marginTop: -24, backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 18, paddingTop: 20, paddingBottom: 18 }}>
+          <View style={[styles.row, { gap: 6, flexWrap: 'wrap' }]}>
+            <View style={{ backgroundColor: C.primarySoft, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4 }}>
+              <Text style={{ fontFamily: F.bold, fontSize: 11.5, color: C.primary }}>{item.condition === 'new' ? 'Neuf' : 'Occasion'}</Text>
             </View>
-            <Text style={{ fontFamily: F.body, fontSize: 18, lineHeight: 24, color: '#1F1F1F' }}>{item.title}</Text>
-            <View style={[styles.row, { marginTop: 8 }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: F.bold, fontSize: 24, color: '#1F1F1F' }}>{gnf(item.priceGnf)}</Text>
-                {discount(item.priceGnf, item.oldPriceGnf) ? (
-                  <View style={[styles.row, { gap: 8, marginTop: 2 }]}>
-                    <Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: C.muted, textDecorationLine: 'line-through' }}>{gnf(item.oldPriceGnf ?? 0)}</Text>
-                    <View style={{ backgroundColor: '#1D4ED8', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1 }}>
-                      <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 11 }}>-{discount(item.priceGnf, item.oldPriceGnf)}%</Text>
-                    </View>
-                  </View>
-                ) : null}
-              </View>
+            <View style={{ backgroundColor: C.field, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4 }}>
+              <Text style={{ fontFamily: F.bold, fontSize: 11.5, color: '#334155' }}>{categoryLabel(item.category)}</Text>
             </View>
-            <View style={[styles.row, { marginTop: 10, gap: 14, flexWrap: 'wrap' }]}>
-              <Meta icon="location-outline" text={item.locationName || 'Conakry'} />
-              <Meta icon="pricetag-outline" text={categoryLabel(item.category)} />
-              <Meta icon="time-outline" text={timeAgo(item.createdAt)} />
-              <Meta icon="eye-outline" text={`${item.views} vues`} />
-            </View>
-            {item.status === 'sold' ? (
-              <View style={{ marginTop: 10, backgroundColor: '#EFF4FF', borderRadius: 12, padding: 10 }}>
-                <Text style={{ fontFamily: F.bold, color: '#1E3A8A' }}>Cet article est marqué comme vendu.</Text>
+            {item.featured ? (
+              <View style={{ backgroundColor: C.field, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4 }}>
+                <Text style={{ fontFamily: F.bold, fontSize: 11.5, color: '#334155' }}>Sponsorisé</Text>
               </View>
             ) : null}
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: '#E3E8F5' }}>
-              {([['shield-checkmark-outline', 'Paiement sécurisé'], ['bicycle-outline', 'Livraison Bitiki'], ['chatbubbles-outline', 'Vendeur joignable']] as const).map(([ic, l]) => (
-                <View key={l} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-                  <Ionicons name={ic} size={20} color="#52525B" />
-                  <Text numberOfLines={2} style={{ fontFamily: F.medium, fontSize: 11, color: '#52525B', textAlign: 'center' }}>{l}</Text>
-                </View>
-              ))}
-            </View>
-          </Card>
-        </FadeIn>
-
-        {item.description ? (
-          <FadeIn index={1}>
-            <Card style={{ marginTop: 8, borderRadius: 0, shadowOpacity: 0, elevation: 0 }}>
-              <Text style={styles.h3}>Description</Text>
-              <Text style={[styles.body, { marginTop: 6, lineHeight: 22 }]}>{item.description}</Text>
-            </Card>
-          </FadeIn>
-        ) : null}
-
-        <FadeIn index={2}>
-          <Card onPress={() => router.push(`/shop/${item.sellerId}`)} style={[styles.row, { marginTop: 8, borderRadius: 0, shadowOpacity: 0, elevation: 0 }]}>
-            <ProPhoto path={item.sellerAvatar} name={item.sellerName} size={48} radius={24} />
-            <View style={{ flex: 1, marginLeft: 12 }}>
-              <Text style={[styles.muted, { fontSize: 12 }]}>Vendeur</Text>
-              <Text style={{ fontFamily: F.display, fontSize: 15, color: C.text }}>{mine ? 'Vous' : item.sellerName}</Text>
-            </View>
-            <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.primary, marginRight: 2 }}>Boutique</Text>
-            <Ionicons name="chevron-forward" size={18} color={C.primary} />
-          </Card>
-          <Text style={[styles.muted, { fontSize: 12, marginHorizontal: 20, marginTop: 10 }]}>
-            Conseil : rencontrez le vendeur dans un lieu public et vérifiez l’article avant de payer.
+          </View>
+          <Text style={{ fontFamily: F.heavy, fontSize: 21, lineHeight: 27, color: C.text, marginTop: 10, letterSpacing: -0.3 }}>{item.title}</Text>
+          <View style={[styles.row, { marginTop: 6, gap: 10, alignItems: 'flex-end' }]}>
+            <Text style={{ fontFamily: F.heavy, fontSize: 26, color: C.text, letterSpacing: -0.4 }}>{gnf(item.priceGnf)}</Text>
+            {discount(item.priceGnf, item.oldPriceGnf) ? (
+              <Text style={{ fontFamily: F.medium, fontSize: 14, color: '#94A3B8', textDecorationLine: 'line-through', marginBottom: 4 }}>{gnf(item.oldPriceGnf ?? 0)}</Text>
+            ) : null}
+          </View>
+          <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: C.muted, marginTop: 4 }}>
+            {timeAgo(item.createdAt)} · {item.views} vues
           </Text>
-        </FadeIn>
+          {item.status === 'sold' ? (
+            <View style={{ marginTop: 10, backgroundColor: C.primarySoft, borderRadius: 12, padding: 10 }}>
+              <Text style={{ fontFamily: F.bold, color: '#1E3A8A' }}>Cet article est marqué comme vendu.</Text>
+            </View>
+          ) : null}
+
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
+            {([['shield-checkmark-outline', 'Paiement sécurisé'], ['bicycle-outline', 'Livraison Bitiki'], ['location-outline', item.locationName || 'Conakry']] as const).map(([ic, l]) => (
+              <View key={ic} style={{ flex: 1, alignItems: 'center', gap: 4, backgroundColor: C.field, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 4 }}>
+                <Ionicons name={ic} size={20} color={C.primary} />
+                <Text numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 11.5, color: C.text, textAlign: 'center' }}>{l}</Text>
+              </View>
+            ))}
+          </View>
+
+          <Pressable onPress={() => router.push(`/shop/${item.sellerId}`)} style={[styles.row, { marginTop: 14, borderWidth: 1, borderColor: C.border, borderRadius: 18, padding: 12, gap: 12 }]}>
+            <ProPhoto path={item.sellerAvatar} name={item.sellerName} size={44} radius={22} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.text }}>{mine ? 'Vous' : item.sellerName}</Text>
+              <Text style={{ fontFamily: F.medium, fontSize: 12, color: C.muted }}>Vendeur sur Bitiki</Text>
+            </View>
+            <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.primary }}>Boutique</Text>
+          </Pressable>
+
+          {item.description ? <Text style={{ marginTop: 14, fontFamily: F.body, fontSize: 14, lineHeight: 21, color: '#334155' }}>{item.description}</Text> : null}
+          <Text style={{ marginTop: 12, fontFamily: F.body, fontSize: 12, color: C.muted }}>Conseil : vérifiez l’article avant de payer.</Text>
+        </View>
 
         <Extras listingId={item.id} mine={mine} />
         <Questions listingId={item.id} mine={mine} canAsk={!!session && !mine} />
@@ -247,7 +230,7 @@ export default function ListingScreen() {
         ) : null}
       </ScrollView>
 
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, paddingBottom: Math.max(insets.bottom, 14), backgroundColor: 'rgba(255,255,255,0.97)', borderTopWidth: 1, borderTopColor: '#E4E4E7' }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, paddingBottom: Math.max(insets.bottom, 14), backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: C.border }}>
         {mine ? (
           <View style={{ gap: 10 }}>
           {item.status === 'active' ? (
@@ -276,8 +259,8 @@ export default function ListingScreen() {
                 </Pressable>
               </View>
             ) : null}
-            <Pressable onPress={contact} disabled={busy} style={{ width: 54, height: 54, borderRadius: 16, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-              {busy ? <ActivityIndicator color={C.primary} /> : <Ionicons name="chatbubble-ellipses" size={22} color={C.primary} />}
+            <Pressable onPress={contact} disabled={busy} accessibilityLabel="Écrire au vendeur" style={{ width: 54, height: 54, borderRadius: 16, borderWidth: 1, borderColor: '#C9D6F5', backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+              {busy ? <ActivityIndicator color={C.primary} /> : <Ionicons name="chatbubble-outline" size={22} color={C.primary} />}
             </Pressable>
             {item.status === 'active' ? (
               <Button
@@ -297,15 +280,6 @@ export default function ListingScreen() {
           </View>
         )}
       </View>
-    </View>
-  );
-}
-
-function Meta({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: string }) {
-  return (
-    <View style={styles.row}>
-      <Ionicons name={icon} size={13} color="#8A8A90" />
-      <Text style={{ fontFamily: F.body, fontSize: 12.5, color: '#6B6B70', marginLeft: 4 }}>{text}</Text>
     </View>
   );
 }

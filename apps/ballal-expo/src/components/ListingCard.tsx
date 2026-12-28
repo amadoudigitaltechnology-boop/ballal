@@ -27,8 +27,8 @@ export function ListingCard({ item, width, photoHeight }: { item: Listing; width
   const mine = item.sellerId === uid;
   const ph = photoHeight ?? width;
   return (
-    <Card onPress={() => router.push(`/market/${item.id}`)} style={{ width, padding: 0, overflow: 'hidden', borderRadius: 6, shadowOpacity: 0, elevation: 0, borderWidth: 1, borderColor: '#EBEBEE' }}>
-      <View style={{ height: ph, backgroundColor: '#F4F4F5' }}>
+    <Card onPress={() => router.push(`/market/${item.id}`)} style={{ width, padding: 0, overflow: 'hidden', borderRadius: 18, shadowOpacity: 0, elevation: 0, borderWidth: 1, borderColor: '#E8ECF4' }}>
+      <View style={{ height: ph, backgroundColor: '#EEF2F8' }}>
         {urls.length ? (
           <CyclingPhoto urls={urls} />
         ) : (
@@ -41,8 +41,8 @@ export function ListingCard({ item, width, photoHeight }: { item: Listing; width
             <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 14, letterSpacing: 1 }}>VENDU</Text>
           </View>
         ) : off ? (
-          <View style={{ position: 'absolute', right: 6, top: 6, backgroundColor: '#EFF4FF', borderRadius: 3, paddingHorizontal: 5, paddingVertical: 2 }}>
-            <Text style={{ color: '#1D4ED8', fontFamily: F.bold, fontSize: 11 }}>-{off}%</Text>
+          <View style={{ position: 'absolute', left: 8, top: 8, backgroundColor: '#1A56DB', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3 }}>
+            <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 11 }}>-{off} %</Text>
           </View>
         ) : null}
         {uid && !mine ? (
@@ -52,35 +52,33 @@ export function ListingCard({ item, width, photoHeight }: { item: Listing; width
               Haptics.selectionAsync().catch(() => undefined);
               toggleFavorite(uid, item.id);
             }}
-            style={{ position: 'absolute', left: 6, top: 6, width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.9)', alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name={fav ? 'heart' : 'heart-outline'} size={17} color={fav ? '#E11D48' : '#52525B'} />
+            style={{ position: 'absolute', right: 8, top: 8, width: 32, height: 32, borderRadius: 16, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={fav ? 'heart' : 'heart-outline'} size={17} color={fav ? '#E11D48' : '#0F172A'} />
           </Pressable>
         ) : null}
       </View>
-      <View style={{ paddingHorizontal: 8, paddingTop: 6, paddingBottom: 8 }}>
-        <Text numberOfLines={2} style={{ fontFamily: F.body, fontSize: 13, lineHeight: 17, color: '#27272A', minHeight: 34 }}>
+      <View style={{ paddingHorizontal: 12, paddingTop: 10, paddingBottom: 12 }}>
+        <Text numberOfLines={1} style={{ fontFamily: F.semibold, fontSize: 13, color: '#0F172A' }}>
           {item.title}
         </Text>
-        <Text numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 15, color: '#1F1F1F', marginTop: 4 }}>
+        <Text numberOfLines={1} style={{ fontFamily: F.heavy, fontSize: 15, color: '#0F172A', marginTop: 3 }}>
           {width < 150 ? gnfShort(item.priceGnf) : gnf(item.priceGnf)}
         </Text>
-        {off ? (
-          <Text numberOfLines={1} style={{ fontFamily: F.body, fontSize: 12, color: '#8A8A90', textDecorationLine: 'line-through' }}>
-            {gnf(item.oldPriceGnf ?? 0)}
-          </Text>
-        ) : null}
         <View style={[styles.row, { marginTop: 4 }]}>
-          <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.body, fontSize: 11, color: '#8A8A90' }}>
-            {item.featured && item.status !== 'sold' ? 'Sponsorisé · ' : ''}{item.condition === 'new' ? 'Neuf · ' : ''}{item.locationName || 'Conakry'}
+          <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.body, fontSize: 11.5, color: '#64748B' }}>
+            {item.featured && item.status !== 'sold' ? 'Sponsorisé · ' : ''}{item.locationName || 'Conakry'}
+            {off ? <Text style={{ textDecorationLine: 'line-through' }}>{' · ' + gnfShort(item.oldPriceGnf ?? 0)}</Text> : null}
           </Text>
           {!mine && item.status === 'active' ? (
             <Pressable
               hitSlop={8}
+              accessibilityLabel="Ajouter au panier"
               onPress={() => {
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
                 addToCart(item);
-              }}>
-              <Ionicons name="cart-outline" size={19} color="#1A56DB" />
+              }}
+              style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: '#0F172A', alignItems: 'center', justifyContent: 'center', marginLeft: 6 }}>
+              <Ionicons name="add" size={18} color="#fff" />
             </Pressable>
           ) : null}
         </View>

@@ -338,46 +338,57 @@ export default function CourierHome() {
             </Pressable>
 
             {/* Carte : ma position, et l'adresse du client pendant une course */}
-            {onJob ? (
-            <View style={{ backgroundColor: '#fff', borderRadius: 8, padding: 10, borderWidth: 1, borderColor: C.border, gap: 8 }}>
-              <View style={[styles.row, { paddingHorizontal: 4 }]}>
-                <Ionicons name="navigate" size={18} color={C.primary} />
-                <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.display, fontSize: 15, color: C.text }}>{onJob ? 'Vers le client' : 'Ma position'}</Text>
-                {onJob ? <Text style={{ fontFamily: F.bold, fontSize: 12, color: C.success }}>Suivi en direct</Text> : null}
-              </View>
-              {pos || onJob ? (
-                <LiveMap lat={pos?.lat} lng={pos?.lng} dest={current[0]?.delivery_address} height={230} />
-              ) : (
-                <Text style={[styles.muted, { fontSize: 12.5, padding: 6 }]}>Activez la localisation pour voir votre position.</Text>
-              )}
-              {onJob ? (
-                <Button label="Itinéraire dans Google Maps" icon="navigate" size="sm" variant="outline" onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(current[0].delivery_address)}`)} />
-              ) : null}
-            </View>
-            ) : null}
-
-            {current.length ? <Text style={{ fontFamily: F.display, fontSize: 16, color: C.text }}>Course en cours</Text> : null}
+            {/* Course en cours : grande carte du trajet, puis la feuille de la course */}
             {current.map((j) => (
-              <View key={j.id}>
-                <Card style={{ gap: 10, borderWidth: 1.5, borderColor: C.primary }}>
-                  <View style={styles.row}>
-                    <Ionicons name="location" size={20} color={C.accent} />
-                    <Text style={{ flex: 1, marginLeft: 6, fontFamily: F.bold, color: C.text }}>{j.delivery_address}</Text>
-                    <Text style={{ fontFamily: F.display, fontSize: 15, color: C.accent }}>{gnf(j.delivery_fee_gnf)}</Text>
+              <View key={j.id} style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: '#fff', borderWidth: 1, borderColor: C.border }}>
+                <LiveMap lat={pos?.lat} lng={pos?.lng} dest={j.delivery_address} height={260} />
+                <View style={{ padding: 16, gap: 12 }}>
+                  <View style={[styles.row, { alignItems: 'flex-start' }]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: C.muted }}>Course en cours</Text>
+                      <Text style={{ fontFamily: F.heavy, fontSize: 20, color: C.text, marginTop: 2 }}>{j.courier_delivered_at ? 'Livraison signalée' : 'Vers le client'}</Text>
+                    </View>
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: C.muted }}>Gain</Text>
+                      <Text style={{ fontFamily: F.heavy, fontSize: 18, color: C.primary }}>{gnf(j.delivery_fee_gnf)}</Text>
+                    </View>
+                  </View>
+                  <View style={[styles.row, { alignItems: 'flex-start', gap: 12 }]}>
+                    <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: C.navy, marginTop: 4 }} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontFamily: F.medium, fontSize: 12, color: C.muted }}>Livraison</Text>
+                      <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.text }}>{j.delivery_address}</Text>
+                    </View>
                   </View>
                   <View style={[styles.row, { gap: 8 }]}>
-                    <Button label="Appeler" icon="call" variant="outline" size="sm" onPress={() => Linking.openURL(`tel:${j.delivery_phone}`)} style={{ flex: 1 }} />
-                    <Button label="Client" icon="chatbubble-ellipses" variant="outline" size="sm" onPress={() => openOrderChat(j.id, j.buyer_id)} style={{ flex: 1 }} />
-                    <Button label="Vendeur" icon="storefront" variant="outline" size="sm" onPress={() => openOrderChat(j.id, j.seller_id)} style={{ flex: 1 }} />
+                    {(
+                      [
+                        ['call-outline', 'Appeler', () => Linking.openURL(`tel:${j.delivery_phone}`)],
+                        ['chatbubble-outline', 'Client', () => openOrderChat(j.id, j.buyer_id)],
+                        ['storefront-outline', 'Vendeur', () => openOrderChat(j.id, j.seller_id)],
+                      ] as const
+                    ).map(([icon, label, fn]) => (
+                      <Pressable key={label} onPress={fn} style={[styles.row, { flex: 1, height: 44, borderRadius: 14, borderWidth: 1, borderColor: '#C9D6F5', justifyContent: 'center', gap: 6 }]}>
+                        <Ionicons name={icon} size={17} color={C.primary} />
+                        <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.primary }}>{label}</Text>
+                      </Pressable>
+                    ))}
                   </View>
+                  <Pressable onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(j.delivery_address)}`)} style={[styles.row, { justifyContent: 'center', gap: 6 }]}>
+                    <Ionicons name="navigate-outline" size={16} color={C.primary} />
+                    <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.primary }}>Itinéraire dans Google Maps</Text>
+                  </Pressable>
                   {j.courier_delivered_at ? (
-                    <View style={{ backgroundColor: '#DCFCE7', borderRadius: 12, padding: 10 }}>
-                      <Text style={{ fontFamily: F.bold, color: C.success, fontSize: 13 }}>Livraison signalée. En attente de la confirmation du vendeur.</Text>
+                    <View style={{ backgroundColor: '#DCFCE7', borderRadius: 14, padding: 12 }}>
+                      <Text style={{ fontFamily: F.bold, color: C.success, fontSize: 13 }}>En attente de la confirmation du vendeur.</Text>
                     </View>
                   ) : (
-                    <Button label="J’ai livré la commande" icon="checkmark-done" variant="accent" onPress={() => delivered(j.id)} />
+                    <Pressable onPress={() => delivered(j.id)} style={[styles.row, { height: 54, borderRadius: 16, backgroundColor: C.navy, justifyContent: 'center', gap: 8 }]}>
+                      <Ionicons name="checkmark" size={20} color="#fff" />
+                      <Text style={{ fontFamily: F.bold, fontSize: 16, color: '#fff' }}>Marquer comme livrée</Text>
+                    </Pressable>
                   )}
-                </Card>
+                </View>
               </View>
             ))}
 

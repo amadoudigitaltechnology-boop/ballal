@@ -5,11 +5,11 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Dimensions, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/T';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Image } from 'expo-image';
 
-import { ChatbotButton } from '@/components/ChatbotButton';
 import { ListingCard } from '@/components/ListingCard';
-import { Logo, styles } from '@/components/ui';
+import { styles } from '@/components/ui';
 import { unreadMessages } from '@/lib/api';
 import { prefetch } from '@/lib/images';
 import { VerifyBanner } from '@/components/VerifyBanner';
@@ -21,7 +21,7 @@ import { C, F } from '@/lib/theme';
 import { useCurrency } from '@/lib/money';
 
 const W = Dimensions.get('window').width;
-const COL = (W - 12 * 2 - 8) / 2;
+const COL = (W - 18 * 2 - 12) / 2;
 const FEED_CACHE = 'bitiki_feed_v1';
 
 /** Accueil Bitiki : les produits. Les professionnels ont leur propre espace (bouton « Professionnels » et onglet « Pros »). */
@@ -35,6 +35,8 @@ export default function Home() {
   const [pending, setPending] = useState(0);
   const isSeller = !!profile?.roles.includes('professional');
   const [refreshing, setRefreshing] = useState(false);
+  const [place, setPlace] = useState('');
+  const insets = useSafeAreaInsets();
 
   // Affichage instantané : le dernier fil connu s'affiche tout de suite, puis il est rafraîchi.
   useEffect(() => {
@@ -55,6 +57,14 @@ export default function Home() {
       supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null),
       isSeller ? sellerStats().catch(() => null) : Promise.resolve(null),
     ]);
+    const uid = session?.user.id;
+    if (uid)
+      supabase
+        .from('profiles')
+        .select('district, city')
+        .eq('id', uid)
+        .maybeSingle()
+        .then(({ data }) => data && setPlace([data.district, data.city].filter(Boolean).join(', ')));
     setUnread(n);
     setBell(b.count ?? 0);
     setPending(st?.pending ?? 0);
@@ -65,7 +75,7 @@ export default function Home() {
     prefetch(active.slice(0, 24).map((l) => marketPhoto(l.photos[0])));
     prefetch(active.filter((l) => l.featured || l.oldPriceGnf).flatMap((l) => l.photos.slice(1, 4).map((p) => marketPhoto(p))));
     AsyncStorage.setItem(FEED_CACHE, JSON.stringify(active.slice(0, 24))).catch(() => undefined);
-  }, [isSeller]);
+  }, [isSeller, session]);
 
   useFocusEffect(
     useCallback(() => {
@@ -76,31 +86,12 @@ export default function Home() {
   const featured = (items ?? []).filter((l) => l.featured || l.oldPriceGnf);
   const top = featured.length ? featured : (items ?? []).slice(0, 8);
 
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }} edges={['top']}>
-      {/* En-tête : logo, découvrir, messages, notifications, chatbot */}
-      <View style={{ backgroundColor: '#fff', paddingHorizontal: 12, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: C.border }}>
-        <View style={[styles.row, { height: 48 }]}>
-          <View style={{ flex: 1 }}>
-            <Logo height={28} />
-          </View>
-          <HeaderIcon icon="play-circle-outline" label="Vidéos" onPress={() => router.push('/discover')} />
-          <HeaderIcon icon="chatbubble-outline" label="Messages" count={unread} onPress={() => router.push('/messages')} />
-          <HeaderIcon icon="notifications-outline" label="Alertes" count={bell} onPress={() => router.push('/notifications')} />
-          <ChatbotButton />
-        </View>
-        {/* Recherche */}
-        <Pressable onPress={() => router.push('/market')} style={[styles.row, { height: 42, borderRadius: 6, borderWidth: 1, borderColor: '#D4D4D8', overflow: 'hidden' }]}>
-          <Ionicons name="search" size={17} color="#8A8A90" style={{ marginLeft: 12 }} />
-          <Text style={{ flex: 1, marginLeft: 8, color: '#8A8A90', fontFamily: F.body, fontSize: 14 }} numberOfLines={1}>{t('search')}</Text>
-          <View style={{ height: '100%', paddingHorizontal: 16, backgroundColor: C.accent, justifyContent: 'center' }}>
-            <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 13 }}>Rechercher</Text>
-          </View>
-        </Pressable>
-      </View>
+  const banner = featured[0];
+  const firstName = (profile?.fullName ?? '').split(' ')[0];
 
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView
-        style={{ backgroundColor: C.bg }}
         contentContainerStyle={{ paddingBottom: 110 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -111,24 +102,44 @@ export default function Home() {
               await load();
               setRefreshing(false);
             }}
-            tintColor={C.accent}
+            tintColor={C.primary}
           />
         }>
-        {/* Produits / Professionnels */}
-        <View style={[styles.row, { backgroundColor: '#fff' }]}>
-          <View style={{ flex: 1, alignItems: 'center', paddingVertical: 11, borderBottomWidth: 2, borderBottomColor: C.accent }}>
-            <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.text }}>{t('products')}</Text>
+        {/* En-tête bleu nuit : adresse, raccourcis, titre, recherche */}
+        <View style={{ backgroundColor: C.navy, paddingTop: insets.top + 10, paddingHorizontal: 18, paddingBottom: 22, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
+          <View style={[styles.row, { gap: 8 }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: '#A5B4D4' }}>{firstName ? `Bonjour ${firstName} · livraison à` : 'Livraison à'}</Text>
+              <View style={[styles.row, { gap: 4, marginTop: 1 }]}>
+                <Ionicons name="location" size={15} color="#60A5FA" />
+                <Text numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 15, color: '#fff', flexShrink: 1 }}>{place || 'Conakry'}</Text>
+              </View>
+            </View>
+            <HeaderIcon icon="play-circle-outline" label="Vidéos" onPress={() => router.push('/discover')} />
+            <HeaderIcon icon="sparkles-outline" label="Chatbot" onPress={() => router.push('/assistant')} />
+            <HeaderIcon icon="chatbubble-outline" label="Messages" count={unread} onPress={() => router.push('/messages')} />
+            <HeaderIcon icon="notifications-outline" label="Notifications" count={bell} onPress={() => router.push('/notifications')} />
           </View>
-          <Pressable onPress={() => router.navigate('/pros')} style={{ flex: 1, alignItems: 'center', paddingVertical: 11, borderBottomWidth: 2, borderBottomColor: 'transparent' }}>
-            <Text style={{ fontFamily: F.medium, fontSize: 14, color: C.muted }}>{t('professionals')}</Text>
-          </Pressable>
+          <Text style={{ fontFamily: F.heavy, fontSize: 24, lineHeight: 30, color: '#fff', marginTop: 16, letterSpacing: -0.4 }}>Tout Conakry,{'\n'}livré chez vous.</Text>
+          <View style={[styles.row, { marginTop: 14, height: 50, borderRadius: 14, backgroundColor: '#fff', paddingLeft: 14, paddingRight: 6 }]}>
+            <Pressable onPress={() => router.push('/market')} style={[styles.row, { flex: 1, height: '100%' }]}>
+              <Ionicons name="search" size={19} color="#64748B" />
+              <Text style={{ flex: 1, marginLeft: 10, color: '#64748B', fontFamily: F.body, fontSize: 14 }} numberOfLines={1}>Rechercher un article, un pro…</Text>
+            </Pressable>
+            <Pressable onPress={() => router.push({ pathname: '/market', params: { photo: '1' } })} hitSlop={6} accessibilityLabel="Recherche par photo" style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="camera-outline" size={19} color={C.primary} />
+            </Pressable>
+          </View>
         </View>
 
-        {/* Catégories en texte */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ backgroundColor: '#fff', marginTop: 8 }} contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 10, gap: 8 }}>
+        {/* Catégories en pastilles */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 16, gap: 8 }}>
+          <View style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, backgroundColor: C.primary }}>
+            <Text style={{ fontFamily: F.bold, fontSize: 13, color: '#fff' }}>Pour vous</Text>
+          </View>
           {MARKET_CATEGORIES.map((c) => (
-            <Pressable key={c.key} onPress={() => router.push({ pathname: '/market', params: { cat: c.key } })} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 4, borderWidth: 1, borderColor: C.border, backgroundColor: '#fff' }}>
-              <Text style={{ fontFamily: F.medium, fontSize: 13, color: C.text }}>{c.label}</Text>
+            <Pressable key={c.key} onPress={() => router.push({ pathname: '/market', params: { cat: c.key } })} style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: C.border, backgroundColor: '#fff' }}>
+              <Text style={{ fontFamily: F.semibold, fontSize: 13, color: C.text }}>{c.label}</Text>
             </Pressable>
           ))}
         </ScrollView>
@@ -136,61 +147,72 @@ export default function Home() {
         <VerifyBanner />
 
         {pending ? (
-          <Pressable onPress={() => router.push({ pathname: '/orders', params: { role: 'seller' } })} style={[styles.row, { marginHorizontal: 12, marginTop: 8, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 11, backgroundColor: '#EFF4FF', borderWidth: 1, borderColor: '#C7D7FE' }]}>
-            <Ionicons name="receipt-outline" size={18} color="#1E40AF" />
-            <Text style={{ flex: 1, marginLeft: 10, color: '#1E3A8A', fontFamily: F.semibold, fontSize: 13.5 }}>
+          <Pressable onPress={() => router.push({ pathname: '/orders', params: { role: 'seller' } })} style={[styles.row, { marginHorizontal: 18, marginTop: 12, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: C.border }]}>
+            <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="receipt-outline" size={18} color={C.primary} />
+            </View>
+            <Text style={{ flex: 1, marginLeft: 10, color: C.text, fontFamily: F.bold, fontSize: 14 }}>
               {pending} commande{pending > 1 ? 's' : ''} à confirmer
             </Text>
-            <Ionicons name="chevron-forward" size={17} color="#1E40AF" />
+            <Ionicons name="chevron-forward" size={17} color="#94A3B8" />
           </Pressable>
         ) : null}
 
-        {/* Offres du moment */}
-        <View style={{ marginTop: 8, backgroundColor: '#fff' }}>
-          <View style={[styles.row, { backgroundColor: '#0B2A6F', paddingHorizontal: 12, paddingVertical: 9 }]}>
-            <Text style={{ flex: 1, fontFamily: F.bold, fontSize: 15, color: '#fff' }}>{featured.length ? 'Offres du moment' : 'À la une'}</Text>
-            <Pressable onPress={() => router.push('/market')} hitSlop={8} style={styles.row}>
-              <Text style={{ fontFamily: F.semibold, fontSize: 13, color: '#fff' }}>{t('seeAll')}</Text>
-              <Ionicons name="chevron-forward" size={15} color="#fff" />
-            </Pressable>
-          </View>
-          {items === null ? (
-            <View style={{ height: 230 }} />
-          ) : top.length ? (
+        {/* Bannière : l'offre du moment */}
+        {banner ? (
+          <Pressable onPress={() => router.push(`/market/${banner.id}`)} style={[styles.row, { marginHorizontal: 18, marginTop: 14, borderRadius: 20, backgroundColor: C.primary, padding: 16, gap: 12 }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: F.bold, fontSize: 11.5, letterSpacing: 0.6, color: '#BFD3FF' }}>OFFRES DU MOMENT</Text>
+              <Text numberOfLines={2} style={{ fontFamily: F.heavy, fontSize: 18, lineHeight: 23, color: '#fff', marginTop: 4 }}>
+                {banner.oldPriceGnf && banner.oldPriceGnf > banner.priceGnf ? `-${Math.round((1 - banner.priceGnf / banner.oldPriceGnf) * 100)} % · ` : ''}{banner.title}
+              </Text>
+              <View style={{ alignSelf: 'flex-start', marginTop: 10, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: '#fff' }}>
+                <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.primary }}>Voir l’offre</Text>
+              </View>
+            </View>
+            {banner.photos[0] ? <Image source={marketPhoto(banner.photos[0])} style={{ width: 100, height: 110, borderRadius: 14 }} contentFit="cover" /> : null}
+          </Pressable>
+        ) : null}
+
+        {/* À la une */}
+        {top.length > 1 ? (
+          <>
+            <Section title={featured.length ? 'À la une' : 'Populaires'} onMore={() => router.push('/market')} />
             <FlatList
               horizontal
               data={top}
               keyExtractor={(l) => l.id}
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ padding: 10, gap: 8 }}
-              renderItem={({ item }) => <ListingCard item={item} width={W * 0.38} />}
+              contentContainerStyle={{ paddingHorizontal: 18, gap: 12 }}
+              renderItem={({ item }) => <ListingCard item={item} width={W * 0.42} />}
             />
-          ) : (
-            <Empty />
-          )}
-        </View>
+          </>
+        ) : null}
 
         {/* Nouveautés */}
-        {items && items.length ? (
+        {items === null ? (
+          <View style={{ height: 230 }} />
+        ) : items.length ? (
           <>
             <Section title="Nouveautés" onMore={() => router.push('/market')} />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 12 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 18 }}>
               {items.slice(0, 12).map((l) => (
                 <ListingCard key={l.id} item={l} width={COL} />
               ))}
             </View>
           </>
-        ) : null}
+        ) : (
+          <Empty />
+        )}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 function HeaderIcon({ icon, label, count, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; count?: number; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} hitSlop={6} style={{ marginLeft: 14, alignItems: 'center' }}>
-      <Ionicons name={icon} size={22} color={C.text} />
-      <Text style={{ fontFamily: F.medium, fontSize: 9.5, color: C.text, marginTop: -1 }}>{label}</Text>
+    <Pressable onPress={onPress} hitSlop={4} accessibilityLabel={label} style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
+      <Ionicons name={icon} size={19} color="#fff" />
       {count ? (
         <View style={badge}>
           <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 9 }}>{count > 9 ? '9+' : count}</Text>
@@ -203,11 +225,10 @@ function HeaderIcon({ icon, label, count, onPress }: { icon: keyof typeof Ionico
 function Section({ title, onMore }: { title: string; onMore: () => void }) {
   useLang();
   return (
-    <View style={[styles.row, { paddingHorizontal: 12, marginTop: 14, marginBottom: 8 }]}>
-      <Text style={{ flex: 1, fontFamily: F.bold, fontSize: 16, color: C.text }}>{title}</Text>
-      <Pressable onPress={onMore} hitSlop={8} style={styles.row}>
-        <Text style={{ fontFamily: F.semibold, fontSize: 13, color: C.accent }}>{t('seeAll')}</Text>
-        <Ionicons name="chevron-forward" size={14} color={C.accent} />
+    <View style={[styles.row, { paddingHorizontal: 18, marginTop: 20, marginBottom: 10 }]}>
+      <Text style={{ flex: 1, fontFamily: F.heavy, fontSize: 17, color: C.text }}>{title}</Text>
+      <Pressable onPress={onMore} hitSlop={8}>
+        <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.primary }}>{t('seeAll')}</Text>
       </Pressable>
     </View>
   );
@@ -224,8 +245,8 @@ function Empty() {
 
 const badge = {
   position: 'absolute' as const,
-  top: -4,
-  right: 4,
+  top: -3,
+  right: -3,
   minWidth: 17,
   height: 17,
   borderRadius: 9,

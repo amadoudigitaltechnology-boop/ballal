@@ -26,7 +26,7 @@ export default function Market() {
   const insets = useSafeAreaInsets();
   const uid = session?.user.id;
   const isPro = !!profile?.roles.includes('professional');
-  const params = useLocalSearchParams<{ cat?: string; q?: string; mine?: string }>();
+  const params = useLocalSearchParams<{ cat?: string; q?: string; mine?: string; photo?: string }>();
   const [cat, setCat] = useState<string | null>(params.cat ?? null);
   const [q, setQ] = useState(params.q ?? '');
   const [mine, setMine] = useState(params.mine === '1');
@@ -146,6 +146,15 @@ export default function Market() {
       load();
     }, [load]),
   );
+
+  // Ouvert depuis l'icône appareil photo de l'accueil : la recherche par photo démarre tout de suite.
+  const askedPhoto = params.photo === '1';
+  const photoAsked = useRef(false);
+  useEffect(() => {
+    if (!askedPhoto || photoAsked.current) return;
+    photoAsked.current = true;
+    photoSearch();
+  });
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>

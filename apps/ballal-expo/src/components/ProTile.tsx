@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from '@/components/Flat';
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from '@/components/T';
 
 import type { ProCard } from '@/lib/api';
@@ -206,5 +206,42 @@ export function ProCardSlim({ pro, width }: { pro: ProCard; width: number }) {
         ) : null}
       </View>
     </Card>
+  );
+}
+
+/** Carte de professionnel avec deux actions : voir le profil, envoyer une demande. */
+export function ProCardAction({ pro }: { pro: ProCard }) {
+  return (
+    <View style={{ marginHorizontal: 18, marginBottom: 12, backgroundColor: '#fff', borderRadius: 20, padding: 14, borderWidth: 1, borderColor: '#E8ECF4' }}>
+      <Pressable onPress={() => router.push(`/pro/${pro.id}`)} style={[styles.row, { gap: 12 }]}>
+        <ProPhoto path={pro.logoPath} name={pro.displayName} size={56} radius={28} />
+        <View style={{ flex: 1 }}>
+          <View style={styles.row}>
+            <Text numberOfLines={1} style={{ fontFamily: F.heavy, fontSize: 15, color: C.text, flexShrink: 1 }}>{pro.displayName}</Text>
+            {pro.verified ? <Ionicons name="shield-checkmark" size={15} color={C.primary} style={{ marginLeft: 5 }} /> : null}
+          </View>
+          <Text numberOfLines={1} style={{ fontFamily: F.medium, fontSize: 12.5, color: C.muted }}>
+            {pro.headline || 'Professionnel'}
+            {pro.locationName ? ` · ${pro.locationName}` : ''}
+          </Text>
+          <View style={[styles.row, { marginTop: 3, gap: 4 }]}>
+            <Ionicons name="star" size={13} color={C.primary} />
+            <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.text }}>
+              {pro.ratingCount > 0 ? `${pro.ratingAvg.toFixed(1).replace('.', ',')} · ${pro.ratingCount} avis` : 'Nouveau'}
+            </Text>
+          </View>
+        </View>
+      </Pressable>
+      <View style={[styles.row, { gap: 8, marginTop: 12 }]}>
+        <Pressable onPress={() => router.push(`/pro/${pro.id}`)} style={{ flex: 1, height: 42, borderRadius: 12, borderWidth: 1, borderColor: '#C9D6F5', alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: F.bold, fontSize: 13.5, color: C.primary }}>Voir le profil</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => router.push({ pathname: '/request/[pro]', params: { pro: pro.id, name: pro.displayName } })}
+          style={{ flex: 1, height: 42, borderRadius: 12, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: F.bold, fontSize: 13.5, color: '#fff' }}>Envoyer une demande</Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }

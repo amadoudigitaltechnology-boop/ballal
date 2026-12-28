@@ -5,12 +5,13 @@ export const C = {
   primarySoft: '#E8F0FF',
   accent: '#1A56DB',
   accentSoft: '#EFF4FF',
-  bg: '#F1F1F2',
-  field: '#F5F5F5',
+  bg: '#F5F7FB',
+  field: '#F3F6FC',
   white: '#FFFFFF',
-  text: '#1F1F1F',
-  muted: '#75757A',
-  border: '#E4E4E7',
+  text: '#0F172A',
+  navy: '#0F172A',
+  muted: '#5B6577',
+  border: '#E3E8F2',
   success: '#16A34A',
   danger: '#DC2626',
   star: '#1A56DB',
@@ -40,13 +41,13 @@ export const fontAssets = {
   'Jakarta-800': require('../../assets/fonts/PlusJakartaSans-800.ttf'),
 };
 
-export const radius = 10;
+export const radius = 18;
 
 export const shadow = {
-  shadowColor: '#000',
-  shadowOpacity: 0.04,
-  shadowRadius: 4,
-  shadowOffset: { width: 0, height: 1 },
+  shadowColor: '#0F172A',
+  shadowOpacity: 0.05,
+  shadowRadius: 8,
+  shadowOffset: { width: 0, height: 2 },
   elevation: 1,
 } as const;
 
