@@ -248,6 +248,33 @@ export async function sendAudio(conversationId: string, senderId: string, client
   return toMessage(data);
 }
 
+/** Envoie une photo dans une discussion (compressée en JPEG avant l'envoi). */
+export async function sendImage(conversationId: string, senderId: string, clientId: string, uri: string): Promise<ChatMessage | null> {
+  const body = await (await fetch(uri)).arrayBuffer();
+  if (body.byteLength > 10 * 1024 * 1024) throw new Error('Photo trop lourde.');
+  const path = `${conversationId}/${clientId}.jpg`;
+  const up = await supabase.storage.from('message-attachments').upload(path, body, { contentType: 'image/jpeg', upsert: true });
+  if (up.error) throw up.error;
+  const { data, error } = await supabase
+    .from('messages')
+    .insert({
+      conversation_id: conversationId,
+      sender_id: senderId,
+      client_message_id: clientId,
+      type: 'image',
+      attachment_path: path,
+      attachment_mime: 'image/jpeg',
+      attachment_size: body.byteLength,
+    })
+    .select('*')
+    .single();
+  if (error) {
+    if (error.code === '23505') return null;
+    throw error;
+  }
+  return toMessage(data);
+}
+
 export async function markRead(conversationId: string) {
   await supabase.rpc('mark_conversation_read', { p_conv: conversationId });
 }

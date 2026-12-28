@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { LinearGradient } from '@/components/Flat';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, View } from 'react-native';
@@ -11,7 +10,7 @@ import { Empty, FadeIn, Pressy, ScreenHeader, styles } from '@/components/ui';
 import { conversations, timeAgo, type Conversation } from '@/lib/api';
 import { gnf, marketPhoto } from '@/lib/market';
 import { supabase } from '@/lib/supabase';
-import { C, F, brandGradient } from '@/lib/theme';
+import { C, F } from '@/lib/theme';
 import { useCurrency } from '@/lib/money';
 
 function openChat(c: Conversation) {
@@ -23,15 +22,13 @@ function openChat(c: Conversation) {
 
 /** Avatar entouré d'un anneau dégradé (orange si message non lu). */
 function RingAvatar({ c, size = 54 }: { c: Conversation; size?: number }) {
-  return (
-    <LinearGradient
-      colors={c.unread ? ['#93B4FB', C.accent] : brandGradient}
-      style={{ width: size + 6, height: size + 6, borderRadius: (size + 6) / 2, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ backgroundColor: '#fff', borderRadius: (size + 2) / 2, padding: 2 }}>
-        <ProPhoto path={c.otherAvatar} name={c.otherName} size={size - 2} radius={(size - 2) / 2} />
-      </View>
-    </LinearGradient>
-  );
+  return <ProPhoto path={c.otherAvatar} name={c.otherName} size={size} radius={size / 2} />;
+}
+
+/** Aperçu lisible du dernier message (sans émoji). */
+function previewText(p: string | null | undefined) {
+  if (!p) return 'Démarrez la discussion';
+  return p.replace(/^📷\s*/, 'Photo').replace(/^🎤\s*/, '').trim();
 }
 
 /** Messagerie : recherche, contacts récents, conversations en temps réel. */
@@ -104,7 +101,8 @@ export default function Messages() {
           data={list}
           keyExtractor={(c) => c.id}
           overScrollMode="never"
-          contentContainerStyle={{ paddingBottom: 40, paddingTop: 4 }}
+          contentContainerStyle={{ paddingBottom: 40 }}
+          style={{ backgroundColor: '#fff' }}
           ListHeaderComponent={
             items.length > 1 && !q && filter === 'all' ? (
               <View>
@@ -113,7 +111,7 @@ export default function Messages() {
                   {items.slice(0, 10).map((c, i) => (
                     <FadeIn key={c.id} index={i}>
                       <Pressy onPress={() => openChat(c)} style={{ alignItems: 'center', width: 66 }}>
-                        <RingAvatar c={c} size={56} />
+                        <RingAvatar c={c} size={54} />
                         <Text numberOfLines={1} style={{ fontFamily: F.semibold, fontSize: 11.5, color: C.text, marginTop: 5 }}>
                           {c.otherName.split(' ')[0]}
                         </Text>
@@ -130,11 +128,11 @@ export default function Messages() {
           }
           renderItem={({ item, index }) => (
             <FadeIn index={index}>
-              <Pressy onPress={() => openChat(item)} style={[styles.row, { marginHorizontal: 12, marginTop: 6, paddingHorizontal: 10, paddingVertical: 9, backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: item.unread ? '#C7D7FE' : C.border }]}>
-                <RingAvatar c={item} size={44} />
+              <Pressy onPress={() => openChat(item)} style={[styles.row, { paddingHorizontal: 16, paddingVertical: 11, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#F0F1F4' }]}>
+                <RingAvatar c={item} size={50} />
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <View style={styles.row}>
-                    <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 14, color: C.text, flexShrink: 1 }}>
+                    <Text numberOfLines={1} style={{ fontFamily: item.unread ? F.bold : F.semibold, fontSize: 15, color: C.text, flexShrink: 1 }}>
                       {item.otherName}
                     </Text>
                     {item.otherIsPro ? (
@@ -156,7 +154,7 @@ export default function Messages() {
                     </View>
                   ) : null}
                   <Text numberOfLines={1} style={{ fontFamily: item.unread ? F.bold : F.body, fontSize: 13, color: item.unread ? C.text : C.muted, marginTop: 2 }}>
-                    {item.preview ?? 'Démarrez la discussion'}
+                    {previewText(item.preview)}
                   </Text>
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 6, marginLeft: 8 }}>
@@ -164,12 +162,10 @@ export default function Messages() {
                     {timeAgo(item.lastMessageAt)}
                   </Text>
                   {item.unread ? (
-                    <LinearGradient colors={['#93B4FB', C.accent]} style={{ minWidth: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
-                      <Text style={{ color: '#fff', fontSize: 11, fontFamily: F.heavy }}>{item.unread}</Text>
-                    </LinearGradient>
-                  ) : (
-                    <Ionicons name="chevron-forward" size={16} color={C.border} />
-                  )}
+                    <View style={{ minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
+                      <Text style={{ color: '#fff', fontSize: 11, fontFamily: F.bold }}>{item.unread}</Text>
+                    </View>
+                  ) : null}
                 </View>
               </Pressy>
             </FadeIn>
