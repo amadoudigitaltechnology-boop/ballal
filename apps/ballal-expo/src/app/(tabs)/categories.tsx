@@ -9,7 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FadeIn, styles } from '@/components/ui';
 import { families, type Category } from '@/lib/api';
-import { MARKET_CATEGORIES, marketPhoto, type Listing } from '@/lib/market';
+import { MARKET_CATEGORIES, marketFeed, marketPhoto, type Listing } from '@/lib/market';
 import { C, F } from '@/lib/theme';
 
 const W = Dimensions.get('window').width;
@@ -29,8 +29,16 @@ export default function Categories() {
       .then((raw) => raw && setFeed(JSON.parse(raw) as Listing[]))
       .catch(() => undefined);
   }, []);
+  // Articles de la catégorie choisie, chargés depuis le serveur (le cache de l'accueil sert d'affichage instantané).
+  const [byCat, setByCat] = useState<Record<string, Listing[]>>({});
+  useEffect(() => {
+    if (sel === PROS || byCat[sel]) return;
+    marketFeed({ category: sel, limit: 24 })
+      .then((l) => setByCat((m) => ({ ...m, [sel]: l.filter((x) => x.status === 'active') })))
+      .catch(() => undefined);
+  }, [sel, byCat]);
   const cat = MARKET_CATEGORIES.find((c) => c.key === sel);
-  let list = feed.filter((l) => l.category === sel);
+  let list = byCat[sel] ?? feed.filter((l) => l.category === sel);
   if (tab === 1) list = [...list].sort((a, b) => b.views - a.views);
   if (tab === 2) list = list.filter((l) => l.oldPriceGnf);
 
@@ -58,7 +66,7 @@ export default function Categories() {
             return (
               <Pressable key={c.key} onPress={() => { setSel(c.key); setTab(0); }} style={{ minHeight: 62, justifyContent: 'center', paddingHorizontal: 12, backgroundColor: on ? '#fff' : 'transparent' }}>
                 {on ? <View style={{ position: 'absolute', left: 0, top: 16, bottom: 16, width: 3, borderRadius: 2, backgroundColor: C.primary }} /> : null}
-                <Text style={{ fontFamily: on ? F.bold : F.body, fontSize: 14, color: on ? C.primary : C.text }}>{c.label}</Text>
+                <Text numberOfLines={2} adjustsFontSizeToFit style={{ fontFamily: on ? F.bold : F.body, fontSize: 13.5, color: on ? C.primary : C.text }}>{c.label}</Text>
               </Pressable>
             );
           })}
@@ -82,8 +90,8 @@ export default function Categories() {
             </FadeIn>
           ) : (
             <FadeIn key={sel}>
-              <Pressable onPress={() => router.push({ pathname: '/market', params: { cat: sel } })} style={{ borderRadius: 12, backgroundColor: '#EAF3FF', padding: 12 }}>
-                <Text style={{ fontFamily: F.heavy, fontSize: 16, color: '#0A6CFF' }}>{cat?.label} <Text style={{ color: C.primary }}>+</Text></Text>
+              <Pressable onPress={() => router.push({ pathname: '/market', params: { cat: sel } })} style={{ borderRadius: 12, backgroundColor: C.primarySoft, padding: 12 }}>
+                <Text style={{ fontFamily: F.heavy, fontSize: 16, color: C.primary }}>{cat?.label} <Text style={{ color: C.primary }}>+</Text></Text>
                 <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: C.text, marginTop: 2 }}>Tous les articles de la catégorie</Text>
               </Pressable>
               <View style={[styles.row, { gap: 8, marginTop: 12, marginBottom: 12 }]}>
@@ -104,6 +112,15 @@ export default function Categories() {
                     </Pressable>
                   </FadeIn>
                 ))}
+                {byCat[sel] && !list.length ? (
+                  <View style={{ width: '100%', alignItems: 'center', paddingVertical: 24 }}>
+                    <Ionicons name="bag-handle-outline" size={44} color="#C4C4C4" />
+                    <Text style={{ fontFamily: F.semibold, fontSize: 14, color: C.text, marginTop: 8, textAlign: 'center' }}>Pas encore d’article dans cette catégorie</Text>
+                    <Pressable onPress={() => router.push('/market/new')} style={{ marginTop: 12, height: 38, paddingHorizontal: 18, borderRadius: 19, backgroundColor: C.primary, justifyContent: 'center' }}>
+                      <Text style={{ fontFamily: F.bold, fontSize: 13.5, color: '#fff' }}>Vendre le premier</Text>
+                    </Pressable>
+                  </View>
+                ) : null}
                 <Pressable onPress={() => router.push({ pathname: '/market', params: { cat: sel } })} style={{ width: CELL, alignItems: 'center' }}>
                   <View style={{ width: CELL, height: CELL, borderRadius: 10, backgroundColor: '#F2F2F2', alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name="ellipsis-horizontal" size={26} color={C.text} />

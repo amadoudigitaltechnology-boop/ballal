@@ -115,7 +115,7 @@ export default function Profile() {
             />
             <QuickTile
               icon="rocket"
-              colors={['#FF4D5E', '#1D4ED8']}
+              colors={['#FF4D5E', '#E8213B']}
               title="Sponsoriser"
               sub={pro?.sponsoredUntil ? `Jusqu’au ${new Date(pro.sponsoredUntil).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : 'Être vu en premier'}
               onPress={() => router.push('/boost')}

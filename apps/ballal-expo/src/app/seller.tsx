@@ -110,7 +110,7 @@ export default function Seller() {
               {r.sub ? <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: INK2, marginTop: 1 }}>{r.sub}</Text> : null}
             </View>
             {r.badge ? (
-              <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: '#1D4ED8', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, marginRight: 6 }}>
+              <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: '#E8213B', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, marginRight: 6 }}>
                 <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 11 }}>{r.badge}</Text>
               </View>
             ) : null}

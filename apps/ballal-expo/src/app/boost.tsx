@@ -119,7 +119,7 @@ export default function Boost() {
         </View>
       ) : undefined}>
       {plans === null ? (
-        <ActivityIndicator color="#1D4ED8" style={{ marginTop: 40 }} />
+        <ActivityIndicator color="#E8213B" style={{ marginTop: 40 }} />
       ) : !isPro ? (
         <SoftCard style={{ alignItems: 'center', gap: 16, padding: 24 }}>
           <Pastille icon="briefcase" size={64} />
@@ -130,7 +130,7 @@ export default function Boost() {
         <>
           {/* Aperçu : la carte telle qu'elle apparaîtra, avec le bandeau Sponsorisé */}
           <FadeIn>
-            <LinearGradient colors={['#FF4D5E', '#1D4ED8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 26, padding: 16, overflow: 'hidden' }}>
+            <LinearGradient colors={['#FF4D5E', '#E8213B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 26, padding: 16, overflow: 'hidden' }}>
               <Text style={{ fontFamily: F.bold, fontSize: 12, color: 'rgba(255,255,255,0.85)', letterSpacing: 0.5 }}>APERÇU APRÈS PAIEMENT</Text>
               <View style={[styles.row, { marginTop: 12, backgroundColor: '#fff', borderRadius: 20, padding: 12 }]}>
                 {isListing && item?.photo ? (
@@ -141,8 +141,8 @@ export default function Boost() {
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 15.5, color: NAVY }}>{isListing ? item?.title ?? 'Votre annonce' : 'Votre profil professionnel'}</Text>
                   <View style={[styles.row, { marginTop: 6, alignSelf: 'flex-start', backgroundColor: '#FFF1F2', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 }]}>
-                    <Ionicons name="flash" size={12} color="#1D4ED8" />
-                    <Text style={{ marginLeft: 4, fontFamily: F.heavy, fontSize: 11, color: '#1D4ED8' }}>SPONSORISÉ</Text>
+                    <Ionicons name="flash" size={12} color="#E8213B" />
+                    <Text style={{ marginLeft: 4, fontFamily: F.heavy, fontSize: 11, color: '#E8213B' }}>SPONSORISÉ</Text>
                   </View>
                 </View>
               </View>
@@ -159,7 +159,7 @@ export default function Boost() {
 
           {until ? (
             <SoftCard style={[styles.row, { gap: 12, backgroundColor: '#F5F8FF', borderColor: '#C7D7FE' }]}>
-              <Pastille icon="flash" size={38} color="#1D4ED8" bg="#E0E9FF" />
+              <Pastille icon="flash" size={38} color="#E8213B" bg="#E0E9FF" />
               <Text style={{ flex: 1, fontFamily: F.semibold, fontSize: 13.5, color: NAVY }}>
                 {isListing ? 'Annonce boostée' : 'Sponsorisé'} jusqu’au {new Date(until).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}. Un nouvel achat prolonge la durée.
               </Text>
@@ -191,8 +191,8 @@ export default function Boost() {
             const popular = p.days === 9;
             return (
               <FadeIn key={p.days} index={i}>
-                <Pressable onPress={() => setChoice(p.days)} style={[styles.row, { backgroundColor: on ? '#F5F8FF' : '#fff', borderRadius: 22, padding: 16, borderWidth: 2, borderColor: on ? '#E8213B' : LINE, shadowColor: '#1D4ED8', shadowOpacity: on ? 0.15 : 0.04, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: on ? 4 : 1 }]}>
-                  <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: on ? '#E8213B' : '#F4F7FF', alignItems: 'center', justifyContent: 'center' }}>
+                <Pressable onPress={() => setChoice(p.days)} style={[styles.row, { backgroundColor: on ? '#F5F8FF' : '#fff', borderRadius: 22, padding: 16, borderWidth: 2, borderColor: on ? '#E8213B' : LINE, shadowColor: '#E8213B', shadowOpacity: on ? 0.15 : 0.04, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: on ? 4 : 1 }]}>
+                  <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: on ? '#E8213B' : '#F7F7F7', alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ fontFamily: F.displayHeavy, fontSize: 19, color: on ? '#fff' : NAVY }}>{p.days}</Text>
                     <Text style={{ fontFamily: F.bold, fontSize: 9.5, color: on ? '#fff' : INK2, marginTop: -3 }}>JOURS</Text>
                   </View>
@@ -205,7 +205,7 @@ export default function Boost() {
                         </View>
                       ) : null}
                     </View>
-                    <Text style={{ fontFamily: F.displayHeavy, fontSize: 17, color: on ? '#1D4ED8' : NAVY, marginTop: 2 }}>{gnf(p.price_gnf)}</Text>
+                    <Text style={{ fontFamily: F.displayHeavy, fontSize: 17, color: on ? '#E8213B' : NAVY, marginTop: 2 }}>{gnf(p.price_gnf)}</Text>
                   </View>
                   <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: on ? '#E8213B' : '#B8C2DA', alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#E8213B' : '#fff' }}>
                     {on ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}

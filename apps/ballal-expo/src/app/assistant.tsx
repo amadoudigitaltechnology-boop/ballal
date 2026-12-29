@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from '@/components/Flat';
 import { router, type Href } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
@@ -13,7 +12,7 @@ import { searchPros, type ProCard } from '@/lib/api';
 import { bestAnswers, COMPANY, FAQ, looksLikeProSearch, smallTalk, type Faq } from '@/lib/knowledge';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/session';
-import { C, F, brandGradient } from '@/lib/theme';
+import { C, F } from '@/lib/theme';
 
 type Msg =
   | { id: string; from: 'me'; text: string }
@@ -138,22 +137,26 @@ export default function Assistant() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#EEF3FC' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 6, paddingBottom: 14, paddingHorizontal: 12 }}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#F5F5F5' }} behavior="padding">
+      <View style={{ paddingTop: insets.top + 4, paddingBottom: 10, paddingHorizontal: 8, backgroundColor: '#fff', borderBottomWidth: 0.5, borderBottomColor: '#E5E5E5' }}>
         <View style={styles.row}>
           <Pressable onPress={() => router.back()} hitSlop={10} style={{ padding: 6 }}>
-            <Ionicons name="chevron-back" size={26} color="#fff" />
+            <Ionicons name="arrow-back" size={24} color={C.text} />
           </Pressable>
-          <View style={{ marginLeft: 4 }}>
-            <SupportAvatar size={48} ring />
-            <View style={{ position: 'absolute', right: 0, bottom: 1, width: 13, height: 13, borderRadius: 7, backgroundColor: '#22C55E', borderWidth: 2, borderColor: '#fff' }} />
+          <View style={{ marginLeft: 2 }}>
+            <SupportAvatar size={44} />
+            <View style={{ position: 'absolute', right: 0, bottom: 1, width: 12, height: 12, borderRadius: 6, backgroundColor: C.green, borderWidth: 2, borderColor: '#fff' }} />
           </View>
-          <View style={{ marginLeft: 10 }}>
-            <Text style={{ fontFamily: F.heavy, color: '#fff', fontSize: 17 }}>Chatbot Bitiki</Text>
-            <Text style={{ fontFamily: F.medium, color: 'rgba(255,255,255,0.85)', fontSize: 12.5 }}>{typing ? 'écrit…' : 'En ligne'}</Text>
+          <View style={{ marginLeft: 10, flex: 1 }}>
+            <Text style={{ fontFamily: F.heavy, color: C.text, fontSize: 17 }}>Aïcha · Assistante Bitiki</Text>
+            <Text style={{ fontFamily: F.medium, color: typing ? C.primary : C.green, fontSize: 12.5 }}>{typing ? 'écrit…' : 'En ligne · répond tout de suite'}</Text>
+          </View>
+          <View style={[styles.row, { backgroundColor: C.primarySoft, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 3, marginRight: 6 }]}>
+            <Ionicons name="sparkles" size={12} color={C.primary} />
+            <Text style={{ fontFamily: F.heavy, fontSize: 11, color: C.primary, marginLeft: 3 }}>IA</Text>
           </View>
         </View>
-      </LinearGradient>
+      </View>
 
       <ScrollView ref={list} contentContainerStyle={{ padding: 14, gap: 10 }} onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}>
         {msgs.map((m) => (
@@ -166,11 +169,11 @@ export default function Assistant() {
                 backgroundColor: m.from === 'me' ? C.primary : '#fff',
                 paddingHorizontal: 14,
                 paddingVertical: 10,
-                borderRadius: 20,
-                borderBottomRightRadius: m.from === 'me' ? 6 : 20,
-                borderBottomLeftRadius: m.from === 'me' ? 20 : 6,
+                borderRadius: 16,
+                borderBottomRightRadius: m.from === 'me' ? 4 : 16,
+                borderBottomLeftRadius: m.from === 'me' ? 16 : 4,
               }}>
-              <Text style={{ fontFamily: F.medium, fontSize: 14.5, lineHeight: 21, color: m.from === 'me' ? '#fff' : C.text }}>{m.text}</Text>
+              <Text style={{ fontFamily: F.body, fontSize: 15, lineHeight: 22, color: m.from === 'me' ? '#fff' : C.text }}>{m.text}</Text>
             </View>
             </View>
             {m.from === 'bot' && m.pros?.length ? (
@@ -202,7 +205,7 @@ export default function Assistant() {
         ) : null}
       </ScrollView>
 
-      <View style={[styles.row, { padding: 10, paddingBottom: insets.bottom + 10, backgroundColor: '#fff', gap: 8 }]}>
+      <View style={[styles.row, { padding: 10, paddingBottom: insets.bottom + 8, backgroundColor: '#fff', gap: 8, borderTopWidth: 0.5, borderTopColor: '#E5E5E5' }]}>
         <TextInput
           value={text}
           onChangeText={setText}
@@ -211,7 +214,7 @@ export default function Assistant() {
           onSubmitEditing={() => ask(text)}
           returnKeyType="send"
           maxLength={300}
-          style={{ flex: 1, backgroundColor: C.field, borderRadius: 24, paddingHorizontal: 16, height: 48, fontFamily: F.medium, fontSize: 15, color: C.text }}
+          style={{ flex: 1, backgroundColor: '#fff', borderWidth: 1.5, borderColor: C.text, borderRadius: 24, paddingHorizontal: 16, height: 46, fontFamily: F.medium, fontSize: 15, color: C.text }}
         />
         <Pressy onPress={() => ask(text)} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: text.trim() ? C.primary : C.border, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="arrow-up" size={22} color="#fff" />

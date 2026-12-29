@@ -12,7 +12,7 @@ import { F } from '@/lib/theme';
 
 export const NAVY = '#1F1F1F';
 export const LINE = '#E4E4E7';
-export const BLUE = '#52525B';
+export const BLUE = '#E8213B';
 export const SOFT = '#F4F4F5';
 export const INK2 = '#6B6B70';
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -35,22 +35,25 @@ export function BrandScreen({ title, subtitle, right, children, footer, logo, on
   const back = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')));
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#F1F1F2' }} />
-      <View style={{ paddingTop: insets.top + 4, paddingHorizontal: 12, paddingBottom: 12, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: LINE }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 50 }}>
-          <Pressable onPress={back} hitSlop={10} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="chevron-back" size={24} color={NAVY} />
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#F5F5F5' }} />
+      <View style={{ paddingTop: insets.top, paddingHorizontal: 6, paddingBottom: subtitle ? 8 : 0, backgroundColor: '#fff', borderBottomWidth: 0.5, borderBottomColor: '#E5E5E5' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', height: 52 }}>
+          <Pressable onPress={back} hitSlop={10} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="arrow-back" size={24} color={NAVY} />
           </Pressable>
-          <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 8 }}>
-            {logo ? <Image source={require('../../assets/bitiki-logo-full.webp')} style={{ width: 96, height: 40 }} contentFit="contain" /> : null}
+          <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 4 }}>
+            {title ? (
+              <Text numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 17, color: NAVY }}>{title}</Text>
+            ) : logo ? (
+              <Text style={{ fontFamily: F.heavy, fontSize: 24, color: '#E8213B', letterSpacing: -1 }}>Bitiki</Text>
+            ) : null}
           </View>
-          <View style={{ minWidth: 46, alignItems: 'flex-end' }}>{right}</View>
+          <View style={{ minWidth: 44, alignItems: 'flex-end', paddingRight: 6 }}>{right}</View>
         </View>
-        {title ? <Text style={{ fontFamily: F.heavy, fontSize: 22, color: NAVY, marginTop: 8 }}>{title}</Text> : null}
-        {subtitle ? <Text style={{ fontFamily: F.body, fontSize: 14, color: INK2, marginTop: 2 }}>{subtitle}</Text> : null}
+        {subtitle ? <Text numberOfLines={1} style={{ fontFamily: F.body, fontSize: 13, color: INK2, textAlign: 'center', marginTop: -6 }}>{subtitle}</Text> : null}
       </View>
       {scroll ? (
-        <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 12, gap: 14, paddingBottom: insets.bottom + (footer ? 120 : 40) }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 10, paddingTop: 10, gap: 10, paddingBottom: insets.bottom + (footer ? 120 : 40) }} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
       ) : (
@@ -63,7 +66,7 @@ export function BrandScreen({ title, subtitle, right, children, footer, logo, on
 
 /** Carte blanche arrondie avec ombre douce. */
 export function SoftCard({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
-  const base = [{ backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: LINE, padding: 14 }, style];
+  const base = [{ backgroundColor: '#fff', borderRadius: 12, padding: 16 }, style];
   return onPress ? (
     <Pressable onPress={onPress} style={({ pressed }) => [base, pressed ? { transform: [{ scale: 0.985 }] } : null]}>
       {children}

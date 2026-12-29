@@ -136,7 +136,7 @@ export default function Verification() {
           <Ionicons name="checkmark" size={18} color="#fff" />
         </View>
       ) : (
-        <LinearGradient colors={['#3F3F46']} style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' }}>
+        <LinearGradient colors={['#E8213B']} style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontFamily: F.bold, color: '#fff', fontSize: 13 }}>{n}</Text>
         </LinearGradient>
       )}
@@ -168,7 +168,7 @@ export default function Verification() {
       ) : doc?.status === 'pending' && paid ? (
         <FadeIn>
           <SoftCard style={{ alignItems: 'center', padding: 28 }}>
-            <Pastille icon="time" size={84} color="#1D4ED8" bg="#FFF1F2" />
+            <Pastille icon="time" size={84} color="#E8213B" bg="#FFF1F2" />
             <Text style={{ fontFamily: F.displayHeavy, fontSize: 20, color: NAVY, marginTop: 14, textAlign: 'center' }}>Paiement reçu, activation du badge</Text>
             <Text style={{ fontFamily: F.medium, color: INK2, textAlign: 'center', marginTop: 6 }}>Votre badge vérifié s’active dans quelques instants. Vous recevrez une notification.</Text>
           </SoftCard>
@@ -192,7 +192,7 @@ export default function Verification() {
               ))}
               <View style={[styles.row, { marginTop: 4, paddingTop: 14, borderTopWidth: 1, borderTopColor: LINE, justifyContent: 'space-between' }]}>
                 <Text style={{ fontFamily: F.semibold, color: INK2 }}>Frais uniques</Text>
-                <Text style={{ fontFamily: F.displayHeavy, fontSize: 22, color: '#1D4ED8' }}>{fee ? gnf(fee) : '…'}</Text>
+                <Text style={{ fontFamily: F.displayHeavy, fontSize: 22, color: '#E8213B' }}>{fee ? gnf(fee) : '…'}</Text>
               </View>
             </SoftCard>
           </FadeIn>
@@ -259,7 +259,7 @@ export default function Verification() {
             {stepHead(editing ? 3 : 2, 'Paiement sécurisé', 'Carte bancaire ou mobile money')}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {['Carte', 'Wave', 'Orange Money', 'MTN'].map((m) => (
-                <View key={m} style={{ backgroundColor: '#F4F7FF', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: LINE }}>
+                <View key={m} style={{ backgroundColor: '#F7F7F7', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: LINE }}>
                   <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: NAVY }}>{m}</Text>
                 </View>
               ))}

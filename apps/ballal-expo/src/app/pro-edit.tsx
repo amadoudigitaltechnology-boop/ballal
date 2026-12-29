@@ -53,6 +53,7 @@ export default function ProEdit() {
   const [name, setName] = useState('');
   const [headline, setHeadline] = useState('');
   const [about, setAbout] = useState('');
+  const [writing, setWriting] = useState(false);
   const [years, setYears] = useState('');
   const [price, setPrice] = useState('');
   const [avail, setAvail] = useState<string>('available');
@@ -183,13 +184,36 @@ export default function ProEdit() {
       </View>
     );
 
+  /** L'IA rédige la présentation à partir du métier et du titre ; le professionnel la modifie ensuite. */
+  const writeAbout = async () => {
+    const jobs = cats.filter((c) => chosen.includes(c.id)).map((c) => c.name).join(', ') || other.trim();
+    if (!jobs && !headline.trim()) return Alert.alert('Présentation', 'Choisissez d’abord votre métier ou écrivez un titre.');
+    setWriting(true);
+    const { data, error } = await supabase.functions.invoke('assistant', {
+      body: { mode: 'describe', title: headline.trim() || jobs, category: jobs, condition: 'service', notes: [about.trim(), years ? `${years} ans d'expérience` : '', price.trim()].filter(Boolean).join(' · ') },
+    });
+    setWriting(false);
+    if (error || typeof data?.reply !== 'string') return Alert.alert('Présentation', 'La rédaction automatique est indisponible pour le moment.');
+    setAbout(String(data.reply).slice(0, 1500));
+  };
   const logoUri = logo?.uri ?? publicUrl('pro-media', logo?.path);
+  const done = Math.round(([!!logoUri, !!name.trim(), chosen.length > 0 || !!other.trim(), !!headline.trim(), about.trim().length > 20, shots.length > 0, !!phone.trim()].filter(Boolean).length / 7) * 100);
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <ScreenHeader title="Mon profil professionnel" subtitle="Visible par les clients dans « Pros »" />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ gap: 8, paddingTop: 8, paddingBottom: insets.bottom + 100 }} keyboardShouldPersistTaps="handled">
+        {/* Progression du profil */}
+        <View style={{ backgroundColor: '#fff', padding: 16 }}>
+          <View style={styles.row}>
+            <Text style={{ flex: 1, fontFamily: F.heavy, fontSize: 16, color: C.text }}>Profil complété à {done} %</Text>
+            <Text style={{ fontFamily: F.semibold, fontSize: 12.5, color: done >= 100 ? C.green : C.primary }}>{done >= 100 ? 'Parfait' : 'Plus de clients si complet'}</Text>
+          </View>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: '#F0F0F0', marginTop: 10, overflow: 'hidden' }}>
+            <View style={{ width: `${done}%`, height: 6, borderRadius: 3, backgroundColor: done >= 100 ? C.green : C.primary }} />
+          </View>
+        </View>
         <FadeIn>
-          <Box>
+          <Box title="Identité" icon="person-circle-outline">
             <View style={styles.row}>
               <Pressable
                 onPress={async () => {
@@ -221,8 +245,8 @@ export default function ProEdit() {
         </FadeIn>
 
         <FadeIn index={1}>
-          <Box>
-            <Label text="Votre métier (jusqu’à 3)" />
+          <Box title="Votre métier" icon="briefcase-outline">
+            <Text style={{ fontFamily: F.body, fontSize: 12.5, color: C.muted, marginBottom: 10 }}>Choisissez jusqu’à 3 métiers</Text>
             {cats
               .filter((f) => !f.parent_id)
               .map((f) => {
@@ -238,8 +262,9 @@ export default function ProEdit() {
                       {subs.map((c) => {
                         const on = chosen.includes(c.id);
                         return (
-                          <Pressable key={c.id} onPress={() => toggleCat(c.id)} style={{ paddingHorizontal: 11, height: 32, justifyContent: 'center', borderRadius: 999, backgroundColor: on ? C.primary : C.field }}>
-                            <Text style={{ fontFamily: F.semibold, fontSize: 12, color: on ? '#fff' : C.text }}>{c.name}</Text>
+                          <Pressable key={c.id} onPress={() => toggleCat(c.id)} style={[styles.row, { paddingHorizontal: 12, height: 34, borderRadius: 6, borderWidth: 1, borderColor: on ? C.primary : '#E0E0E0', backgroundColor: on ? C.primarySoft : '#fff' }]}>
+                            {on ? <Ionicons name="checkmark" size={14} color={C.primary} style={{ marginRight: 4 }} /> : null}
+                            <Text style={{ fontFamily: on ? F.bold : F.body, fontSize: 13, color: on ? C.primary : C.text }}>{c.name}</Text>
                           </Pressable>
                         );
                       })}
@@ -260,7 +285,13 @@ export default function ProEdit() {
             ) : null}
             <Label text="Titre" />
             <Field value={headline} onChangeText={setHeadline} placeholder="Ex. Plombier depuis 10 ans, dépannage rapide" maxLength={80} />
-            <Label text="Présentation" />
+            <View style={[styles.row, { marginTop: 12, marginBottom: 6 }]}>
+              <Text style={{ flex: 1, fontFamily: F.semibold, fontSize: 13.5, color: C.text }}>Présentation</Text>
+              <Pressable onPress={writeAbout} disabled={writing} style={[styles.row, { backgroundColor: C.primarySoft, borderRadius: 14, paddingHorizontal: 10, height: 28 }]}>
+                {writing ? <ActivityIndicator size="small" color={C.primary} /> : <Ionicons name="sparkles" size={13} color={C.primary} />}
+                <Text style={{ fontFamily: F.bold, fontSize: 12, color: C.primary, marginLeft: 5 }}>{writing ? 'L’IA écrit…' : 'Rédiger avec l’IA'}</Text>
+              </Pressable>
+            </View>
             <Field value={about} onChangeText={setAbout} placeholder="Vos services, votre zone, vos horaires…" multiline maxLength={1500} />
             <View style={[styles.row, { gap: 10 }]}>
               <View style={{ flex: 1 }}>
@@ -288,9 +319,9 @@ export default function ProEdit() {
         </FadeIn>
 
         <FadeIn index={2}>
-          <Box>
+          <Box title="Photos de vos réalisations" icon="images-outline">
             <View style={styles.row}>
-              <Text style={{ flex: 1, fontFamily: F.display, fontSize: 14.5, color: C.text }}>Photos de vos réalisations</Text>
+              <Text style={{ flex: 1, fontFamily: F.body, fontSize: 12.5, color: C.muted }}>Les clients choisissent d’abord sur photos</Text>
               <Text style={[styles.muted, { fontSize: 12 }]}>{shots.length}/{MAX_PHOTOS}</Text>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 10 }}>
@@ -324,8 +355,7 @@ export default function ProEdit() {
         </FadeIn>
 
         <FadeIn index={3}>
-          <Box>
-            <Text style={{ fontFamily: F.display, fontSize: 14.5, color: C.text }}>Contacts</Text>
+          <Box title="Contacts" icon="call-outline">
             <Label text="Téléphone" />
             <Field value={phone} onChangeText={setPhone} placeholder="+224 6xx xx xx xx" keyboardType="phone-pad" maxLength={20} />
             <Label text="WhatsApp (facultatif)" />
@@ -337,18 +367,30 @@ export default function ProEdit() {
           </Box>
         </FadeIn>
 
-        <Button label="Enregistrer mon profil" icon="checkmark-circle" variant="accent" onPress={save} loading={busy} />
       </ScrollView>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#fff', paddingHorizontal: 16, paddingTop: 10, paddingBottom: insets.bottom + 10, borderTopWidth: 0.5, borderTopColor: '#E5E5E5' }}>
+        <Button label="Enregistrer mon profil" icon="checkmark-circle" variant="accent" onPress={save} loading={busy} />
+      </View>
     </View>
   );
 }
 
-function Box({ children }: { children: React.ReactNode }) {
-  return <View style={{ backgroundColor: '#fff', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: C.border }}>{children}</View>;
+function Box({ children, title, icon }: { children: React.ReactNode; title?: string; icon?: keyof typeof Ionicons.glyphMap }) {
+  return (
+    <View style={{ backgroundColor: '#fff', paddingHorizontal: 16, paddingVertical: 16 }}>
+      {title ? (
+        <View style={[styles.row, { marginBottom: 6 }]}>
+          {icon ? <Ionicons name={icon} size={19} color={C.primary} /> : null}
+          <Text style={{ marginLeft: icon ? 8 : 0, fontFamily: F.heavy, fontSize: 17, color: C.text }}>{title}</Text>
+        </View>
+      ) : null}
+      {children}
+    </View>
+  );
 }
 
 function Label({ text }: { text: string }) {
-  return <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.muted, marginTop: 10, marginBottom: 6 }}>{text}</Text>;
+  return <Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: C.text, marginTop: 12, marginBottom: 6 }}>{text}</Text>;
 }
 
 function Field(props: React.ComponentProps<typeof TextInput>) {
@@ -357,13 +399,15 @@ function Field(props: React.ComponentProps<typeof TextInput>) {
       placeholderTextColor="#94A3B8"
       {...props}
       style={{
-        backgroundColor: C.field,
-        borderRadius: 12,
+        backgroundColor: '#fff',
+        borderWidth: 1,
+        borderColor: '#DADADA',
+        borderRadius: 8,
         paddingHorizontal: 12,
-        minHeight: 42,
+        minHeight: 46,
         paddingVertical: props.multiline ? 10 : 0,
         textAlignVertical: props.multiline ? 'top' : 'center',
-        height: props.multiline ? 96 : 42,
+        height: props.multiline ? 110 : 46,
         fontFamily: F.body,
         fontSize: 14,
         color: C.text,

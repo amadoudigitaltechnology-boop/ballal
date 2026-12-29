@@ -1,17 +1,15 @@
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from '@/components/Flat';
+import { Image } from 'expo-image';
 
-import { brandGradient } from '@/lib/theme';
+import { people } from '@/lib/theme';
 
-/** Pastille de l'assistance Bitiki : casque sur le dégradé de la marque. */
+/** Avatar de l'assistante Bitiki : conseillère au casque-micro. */
 export function SupportAvatar({ size = 30, ring = false }: { size?: number; ring?: boolean }) {
   return (
-    <LinearGradient
-      colors={brandGradient}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', borderWidth: ring ? 2 : 0, borderColor: 'rgba(255,255,255,0.85)' }}>
-      <Ionicons name="headset" size={size * 0.52} color="#fff" />
-    </LinearGradient>
+    <Image
+      source={people.aicha_ai}
+      style={{ width: size, height: size, borderRadius: size / 2, borderWidth: ring ? 2 : 0, borderColor: '#fff' }}
+      contentFit="cover"
+      accessibilityLabel="Assistante Bitiki"
+    />
   );
 }

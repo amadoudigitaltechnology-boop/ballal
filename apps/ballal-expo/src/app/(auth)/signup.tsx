@@ -416,7 +416,7 @@ export default function Signup() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#fff' }} />
       {/* Vagues bleu et orange avec la silhouette de la ville, en bas de l'écran */}
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20 }}>
