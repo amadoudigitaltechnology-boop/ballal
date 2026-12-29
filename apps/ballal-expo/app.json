@@ -24,6 +24,7 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      ["expo-camera", { "cameraPermission": "Bitiki utilise l’appareil photo pour scanner le QR code des reçus et photographier vos articles.", "recordAudioAndroid": false }],
       "expo-router",
       "expo-font",
       "expo-image",

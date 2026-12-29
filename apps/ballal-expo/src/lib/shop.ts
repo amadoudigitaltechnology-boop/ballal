@@ -123,16 +123,22 @@ export type Order = {
   note: string | null;
   createdAt: string;
   items: { title: string; photo: string | null; unitPriceGnf: number; quantity: number; listingId: string | null }[];
+  receiptCode: string | null;
+  receiptAt: string | null;
+  discountGnf: number;
+  deliveryFeeGnf: number;
+  paymentMethod: string | null;
+  promoCode: string | null;
 };
 
 export const ORDER_STEPS: { key: OrderStatus; label: string }[] = [
-  { key: 'pending', label: 'Reçue' },
+  { key: 'pending', label: 'Commandée' },
   { key: 'confirmed', label: 'Confirmée' },
   { key: 'shipping', label: 'En livraison' },
-  { key: 'delivered', label: 'Livrée' },
+  { key: 'delivered', label: 'Reçue' },
 ];
 export const statusLabel = (s: OrderStatus) =>
-  ({ pending: 'En attente', confirmed: 'Confirmée', shipping: 'En cours de livraison', delivered: 'Livrée', cancelled: 'Annulée' })[s];
+  ({ pending: 'En attente', confirmed: 'Confirmée', shipping: 'En cours de livraison', delivered: 'Livrée et reçue', cancelled: 'Annulée' })[s];
 
 function toOrder(r: Record<string, any>): Order {
   return {
@@ -146,6 +152,12 @@ function toOrder(r: Record<string, any>): Order {
     phone: r.delivery_phone,
     note: r.note,
     createdAt: r.created_at,
+    receiptCode: r.receipt_code ?? null,
+    receiptAt: r.receipt_at ?? null,
+    discountGnf: Number(r.discount_gnf ?? 0),
+    deliveryFeeGnf: Number(r.delivery_fee_gnf ?? 0),
+    paymentMethod: r.payment_method ?? null,
+    promoCode: r.promo_code ?? null,
     items: (r.order_items ?? []).map((i: Record<string, any>) => ({
       title: i.title,
       photo: i.photo,
@@ -156,7 +168,7 @@ function toOrder(r: Record<string, any>): Order {
   };
 }
 
-const ORDER_COLS = 'id, code, buyer_id, seller_id, status, total_gnf, delivery_address, delivery_phone, note, created_at, order_items(title, photo, unit_price_gnf, quantity, listing_id)';
+const ORDER_COLS = 'id, code, buyer_id, seller_id, status, total_gnf, delivery_address, delivery_phone, note, created_at, receipt_code, receipt_at, discount_gnf, delivery_fee_gnf, payment_method, promo_code, order_items(title, photo, unit_price_gnf, quantity, listing_id)';
 
 export async function myOrders(uid: string, role: 'buyer' | 'seller'): Promise<Order[]> {
   const { data, error } = await supabase

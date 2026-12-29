@@ -159,6 +159,16 @@ export default function OrderDetail() {
 
         {isSeller && o.status === 'confirmed' ? <CourierOffers orderId={o.id} onDone={load} /> : null}
         {o.status === 'shipping' || o.status === 'delivered' ? <CourierTrack orderId={o.id} address={o.address} buyerId={o.buyerId} sellerId={o.sellerId} live={o.status === 'shipping'} isSeller={isSeller} /> : null}
+        {o.status === 'delivered' ? (
+          <Pressable onPress={() => router.push(`/receipt/${o.id}`)} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, padding: 14, borderWidth: 1, borderColor: '#E5E5E5' }}>
+            <Ionicons name="receipt" size={22} color={C.primary} />
+            <View style={{ flex: 1, marginLeft: 10 }}>
+              <Text style={{ fontFamily: F.bold, fontSize: 15, color: C.text }}>Reçu de la commande</Text>
+              <Text style={{ fontFamily: F.body, fontSize: 12.5, color: C.muted }}>Créé automatiquement · QR code vérifiable</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={C.text} />
+          </Pressable>
+        ) : null}
         {!isSeller && o.status === 'delivered' ? <ReviewBox orderId={o.id} sellerId={o.sellerId} /> : null}
         {isCourier ? <Button label="Ouvrir mon espace livreur" icon="bicycle" variant="accent" onPress={() => router.push('/courier')} /> : null}
         {next ? <Button label={next.label} icon="arrow-forward" variant="accent" loading={busy} onPress={() => go(next.status)} /> : null}

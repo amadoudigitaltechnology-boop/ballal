@@ -285,17 +285,19 @@ export default function Account() {
           </View>
 
           {/* Services */}
-          <View style={[styles.row, { marginTop: 16 }]}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 16, rowGap: 14 }}>
             {(
               [
                 ['headset-outline', 'Service client', '/support'],
                 ['cash-outline', 'Paiement', '/checkout'],
                 ['sparkles-outline', 'Assistant IA', '/assistant'],
+                ['receipt-outline', 'Mes reçus', '/receipts'],
+                ['qr-code-outline', 'Vérifier un reçu', '/scan'],
                 ['logo-whatsapp', 'Alertes WhatsApp', '/alerts'],
                 ['people-outline', 'Parrainer', '/invite'],
               ] as const
             ).map(([icon, label, href]) => (
-              <Pressy key={label} onPress={go(href)} style={{ flex: 1, alignItems: 'center' }}>
+              <Pressy key={label} onPress={go(href)} style={{ width: '25%', alignItems: 'center' }}>
                 <Ionicons name={icon} size={25} color={C.text} />
                 <Text numberOfLines={2} style={{ fontFamily: F.body, fontSize: 11.5, color: C.text, marginTop: 6, textAlign: 'center' }}>{label}</Text>
               </Pressy>
