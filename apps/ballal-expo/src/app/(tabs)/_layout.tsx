@@ -68,34 +68,34 @@ function AiButton() {
         pointerEvents="none"
         style={{
           position: 'absolute',
-          width: 58,
-          height: 58,
-          borderRadius: 29,
+          width: 46,
+          height: 46,
+          borderRadius: 23,
           backgroundColor: C.primary,
           opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0] }),
-          transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.9] }) }],
+          transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.6] }) }],
         }}
       />
     );
   };
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', right: 14, bottom: insets.bottom + 72, alignItems: 'center', justifyContent: 'center', width: 58, height: 58 }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', right: 14, bottom: insets.bottom + 70, alignItems: 'center', justifyContent: 'center', width: 48, height: 48 }}>
       {ring(0)}
       {ring(0.5)}
-      <Animated.View style={{ transform: [{ scale: breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) }] }}>
+      <Animated.View style={{ transform: [{ scale: breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] }}>
         <Pressable
           accessibilityLabel="Assistant IA Bitiki"
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
             router.push('/assistant');
           }}
-          style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#fff', shadowColor: C.primary, shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 8 }}>
-          <Image source={people.aicha_ai} style={{ width: 58, height: 58, borderRadius: 29 }} contentFit="cover" />
-          <View style={{ position: 'absolute', bottom: -6, flexDirection: 'row', alignItems: 'center', backgroundColor: C.primary, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, borderWidth: 1.5, borderColor: '#fff' }}>
+          style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff', shadowColor: C.primary, shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 8 }}>
+          <Image source={people.aicha_ai} style={{ width: 44, height: 44, borderRadius: 22 }} contentFit="cover" />
+          <View style={{ position: 'absolute', bottom: -5, flexDirection: 'row', alignItems: 'center', backgroundColor: C.primary, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, borderWidth: 1.5, borderColor: '#fff' }}>
             <Ionicons name="sparkles" size={9} color="#fff" />
             <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 9, marginLeft: 2 }}>IA</Text>
           </View>
-          <View style={{ position: 'absolute', top: 2, right: 2, width: 13, height: 13, borderRadius: 7, backgroundColor: C.green, borderWidth: 2, borderColor: '#fff' }} />
+          <View style={{ position: 'absolute', top: 2, right: 2, width: 10, height: 10, borderRadius: 5, backgroundColor: C.green, borderWidth: 2, borderColor: '#fff' }} />
         </Pressable>
       </Animated.View>
     </View>

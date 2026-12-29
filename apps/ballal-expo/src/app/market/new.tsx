@@ -11,7 +11,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BLUE, INK2, LINE, NAVY, PillButton, SOFT } from '@/components/brand';
 
 import { Button, FadeIn, Pressy, styles, tap } from '@/components/ui';
-import { MARKET_CATEGORIES, categoryLabel, createListing, gnf, uploadMarketPhoto } from '@/lib/market';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { MARKET_CATEGORIES, categoryLabel, createListing, gnf, marketFeed, uploadMarketPhoto } from '@/lib/market';
 import { currencyInfo, usdToGnf, useCurrency } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import { friendlyError, supabase } from '@/lib/supabase';
@@ -22,6 +23,17 @@ const MAX_PHOTOS = 6;
 const MAX_MB = 5;
 const W = Dimensions.get('window').width;
 const TILE = (W - 16 * 2 - 18 * 2 - 10 * 3) / 4;
+const DRAFT = 'bitiki_draft_listing_v1';
+const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '38', '39', '40', '41', '42', '43', '44', '45'];
+const COLORS = ['Noir', 'Blanc', 'Rouge', 'Bleu', 'Vert', 'Gris', 'Beige', 'Rose', 'Marron', 'Doré'];
+const BRANDS: Record<string, string> = { iphone: 'iPhone', ipad: 'iPad', macbook: 'MacBook', samsung: 'Samsung', galaxy: 'Galaxy', tecno: 'Tecno', infinix: 'Infinix', itel: 'Itel', xiaomi: 'Xiaomi', redmi: 'Redmi', huawei: 'Huawei', nike: 'Nike', adidas: 'Adidas', hp: 'HP', dell: 'Dell', lenovo: 'Lenovo', lg: 'LG', sony: 'Sony', toyota: 'Toyota', hyundai: 'Hyundai', ps5: 'PS5', ps4: 'PS4', tv: 'TV' };
+/** Titre remis au propre : marques, capacités, majuscules et état. */
+function tidyTitle(raw: string, condition: 'new' | 'used') {
+  let t = raw.trim().replace(/\s+/g, ' ').replace(/(\d+)\s*(go|gb)\b/gi, '$1 Go').replace(/(\d+)\s*(to|tb)\b/gi, '$1 To');
+  t = t.split(' ').map((w) => BRANDS[w.toLowerCase()] ?? (w.length > 2 && w === w.toLowerCase() ? w[0].toUpperCase() + w.slice(1) : w)).join(' ');
+  if (!/neuf|occasion|état|etat/i.test(t)) t += condition === 'new' ? ' – Neuf' : ' – Très bon état';
+  return t.slice(0, 80);
+}
 const COMMUNES = ['Kaloum', 'Dixinn', 'Matam', 'Ratoma', 'Matoto', 'Kipé', 'Lambanyi'];
 
 /** Publier un article : photos (jusqu'à 6, galerie ou appareil photo), titre, prix, catégorie, état, quartier, description. */
@@ -93,6 +105,73 @@ export default function NewListing() {
     if ((a.duration ?? 0) > 31000) return Alert.alert('Vidéo', 'Choisissez une vidéo de 30 secondes au plus.');
     setVideo({ uri: a.uri, duration: a.duration ?? 0 });
   };
+  const [sizes, setSizes] = useState<string[]>([]);
+  const [colors, setColors] = useState<string[]>([]);
+  const [stock, setStock] = useState('');
+  const [boostAfter, setBoostAfter] = useState(true);
+  const [fixing, setFixing] = useState(false);
+  const [advice, setAdvice] = useState<{ gnf: number; n: number } | null>(null);
+  const [restored, setRestored] = useState(false);
+
+  // Brouillon : restauré à l'ouverture, enregistré à chaque modification.
+  const loaded = useRef(false);
+  useEffect(() => {
+    AsyncStorage.getItem(DRAFT)
+      .then((raw) => {
+        loaded.current = true;
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (!d.title && !d.photos?.length) return;
+        setTitle(d.title ?? ''); setPrice(d.price ?? ''); setOldPrice(d.oldPrice ?? ''); setCategory(d.category ?? null);
+        setCondition(d.condition ?? 'new'); setPlace(d.place ?? ''); setDescription(d.description ?? ''); setPhotos(d.photos ?? []);
+        setSizes(d.sizes ?? []); setColors(d.colors ?? []); setStock(d.stock ?? '');
+        if (d.description) touched.current = true;
+        setRestored(true);
+      })
+      .catch(() => (loaded.current = true));
+  }, []);
+  useEffect(() => {
+    if (!loaded.current) return;
+    const t = setTimeout(() => {
+      AsyncStorage.setItem(DRAFT, JSON.stringify({ title, price, oldPrice, category, condition, place, description, photos, sizes, colors, stock })).catch(() => undefined);
+    }, 600);
+    return () => clearTimeout(t);
+  }, [title, price, oldPrice, category, condition, place, description, photos, sizes, colors, stock]);
+
+  // Prix conseillé : prix médian des articles semblables déjà en ligne.
+  const adviceKey = `${category ?? ''}|${title.trim().split(' ').slice(0, 2).join(' ').toLowerCase()}`;
+  useEffect(() => {
+    if (!category || title.trim().length < 4) return;
+    const t = setTimeout(() => {
+      const q = title.trim().split(' ').slice(0, 2).join(' ');
+      marketFeed({ category, query: q, limit: 30 })
+        .then(async (l) => {
+          const pool = l.length >= 2 ? l : await marketFeed({ category, limit: 30 });
+          const ps = pool.map((x) => x.priceGnf).filter((v) => v > 0).sort((a, b) => a - b);
+          setAdvice(ps.length >= 2 ? { gnf: ps[Math.floor(ps.length / 2)], n: ps.length } : null);
+        })
+        .catch(() => undefined);
+    }, 900);
+    return () => clearTimeout(t);
+  }, [adviceKey, category, title]);
+
+  /** Titre amélioré par l'IA (repli : mise au propre automatique). */
+  const fixTitle = async () => {
+    if (title.trim().length < 3) return Alert.alert('Titre', 'Écrivez d’abord quelques mots, par ex. « iphone 13 128go ».');
+    setFixing(true);
+    let next = tidyTitle(title, condition);
+    try {
+      const { data } = await supabase.functions.invoke('assistant', { body: { mode: 'title', title, category: categoryLabel(category ?? ''), condition } });
+      const r = typeof data?.reply === 'string' ? data.reply.trim().split('\n')[0].replace(/^["«\s]+|["»\s]+$/g, '') : '';
+      if (r.length >= 6 && r.length <= 80) next = r;
+    } catch {
+      // repli local
+    }
+    setFixing(false);
+    setTitle(next);
+  };
+  const toggle = (list: string[], set: (v: string[]) => void, v: string) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState('');
 
@@ -153,7 +232,9 @@ export default function NewListing() {
         paths.push(await uploadMarketPhoto(session.user.id, photos[i].uri, photos[i].mime, photos[i].size));
       }
       setStep('Publication…');
-      const id = await createListing({ sellerId: session.user.id, title, description, priceGnf: amount, oldPriceGnf: oldAmount > amount ? oldAmount : null, category, condition, locationName: place, photos: paths });
+      const variants = [sizes.length ? `Tailles disponibles : ${sizes.join(', ')}` : '', colors.length ? `Couleurs : ${colors.join(', ')}` : '', Number(stock) > 0 ? `Stock : ${Number(stock)}` : ''].filter(Boolean).join('\n');
+      const fullDesc = variants ? `${description.trim()}\n\n${variants}`.trim() : description;
+      const id = await createListing({ sellerId: session.user.id, title, description: fullDesc, priceGnf: amount, oldPriceGnf: oldAmount > amount ? oldAmount : null, category, condition, locationName: place, photos: paths });
       // Vidéo (facultative) et achat groupé (facultatif).
       const extra: Record<string, unknown> = {};
       if (video) {
@@ -173,7 +254,9 @@ export default function NewListing() {
       }
       if (Object.keys(extra).length) await supabase.from('listings').update(extra).eq('id', id);
       // Juste après la publication, on propose de booster l'annonce (bouton « Plus tard » disponible).
-      router.replace({ pathname: '/boost', params: { listing: id, fresh: '1' } });
+      AsyncStorage.removeItem(DRAFT).catch(() => undefined);
+      if (boostAfter) router.replace({ pathname: '/boost', params: { listing: id, fresh: '1' } });
+      else router.replace(`/market/${id}`);
     } catch (e) {
       const m = (e as Error)?.message ?? '';
       Alert.alert('Bitiki', m === 'photo_too_big' ? `Une photo dépasse ${MAX_MB} Mo.` : m === 'video_too_big' ? 'La vidéo dépasse 20 Mo : filmez 30 secondes au plus.' : friendlyError(e));
@@ -194,6 +277,8 @@ export default function NewListing() {
     );
 
   const main = photos[0];
+  const qChecks = [photos.length >= 3, title.trim().length >= 10, amount > 0, !!category, !!place.trim(), description.trim().length >= 40];
+  const quality = Math.round((qChecks.filter(Boolean).length / qChecks.length) * 100);
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
@@ -289,7 +374,21 @@ export default function NewListing() {
         {/* Informations */}
         <FadeIn index={1}>
           <Section n={2} icon="create" title="Informations">
-            <FieldLabel text="Titre de l’annonce" count={`${title.length}/80`} />
+            {restored ? (
+              <View style={[styles.row, { backgroundColor: '#E6F7EE', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, marginBottom: 6 }]}>
+                <Ionicons name="save-outline" size={15} color={C.green} />
+                <Text style={{ flex: 1, marginLeft: 6, fontFamily: F.medium, fontSize: 12.5, color: '#065F46' }}>Brouillon restauré : continuez là où vous étiez.</Text>
+              </View>
+            ) : null}
+            <View style={styles.row}>
+              <View style={{ flex: 1 }}>
+                <FieldLabel text="Titre de l’annonce" count={`${title.length}/80`} />
+              </View>
+              <Pressable onPress={fixTitle} disabled={fixing} style={[styles.row, { backgroundColor: C.primarySoft, borderRadius: 999, paddingHorizontal: 10, height: 28, marginLeft: 8 }]}>
+                {fixing ? <ActivityIndicator size="small" color={C.primary} /> : <Ionicons name="sparkles" size={13} color={C.primary} />}
+                <Text style={{ marginLeft: 5, fontFamily: F.bold, fontSize: 12, color: C.primary }}>Améliorer</Text>
+              </Pressable>
+            </View>
             <Field icon="pricetag-outline" value={title} onChangeText={setTitle} placeholder="Ex. iPhone 13 128 Go, très propre" maxLength={80} />
             <FieldLabel text="Prix" />
             <View style={[styles.row, BOX, { height: 62, paddingHorizontal: 16 }]}>
@@ -307,6 +406,17 @@ export default function NewListing() {
               </View>
             </View>
             {amount ? <Text style={{ fontFamily: F.semibold, color: C.muted, fontSize: 12.5, marginTop: 6, marginLeft: 4 }}>Affiché : {gnf(amount)}</Text> : null}
+            {advice ? (
+              <View style={[styles.row, { marginTop: 8, backgroundColor: C.goldSoft, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8 }]}>
+                <Ionicons name="sparkles" size={15} color={C.text} />
+                <Text style={{ flex: 1, marginLeft: 6, fontFamily: F.medium, fontSize: 12.5, color: C.text }}>
+                  Prix conseillé : <Text style={{ fontFamily: F.heavy }}>{gnf(advice.gnf)}</Text> (d’après {advice.n} articles semblables)
+                </Text>
+                <Pressable onPress={() => setPrice(String(Math.round((advice.gnf / usdToGnf(1)) * 100) / 100))} hitSlop={6} style={{ backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 }}>
+                  <Text style={{ fontFamily: F.bold, fontSize: 12, color: C.primary }}>Appliquer</Text>
+                </Pressable>
+              </View>
+            ) : null}
             <FieldLabel text="Ancien prix (facultatif, pour afficher une promo)" />
             <View style={[styles.row, BOX, { height: 54, paddingHorizontal: 16 }]}>
               <TextInput
@@ -400,6 +510,28 @@ export default function NewListing() {
           </Section>
         </FadeIn>
 
+        {/* Variantes */}
+        {category === 'fashion' || category === 'beauty' || sizes.length || colors.length ? (
+          <FadeIn index={3}>
+            <Section icon="color-palette" title="Variantes (tailles, couleurs, stock)">
+              <FieldLabel text="Tailles disponibles" first />
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {SIZES.map((v) => (
+                  <VChip key={v} label={v} on={sizes.includes(v)} onPress={() => toggle(sizes, setSizes, v)} />
+                ))}
+              </View>
+              <FieldLabel text="Couleurs" />
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {COLORS.map((v) => (
+                  <VChip key={v} label={v} on={colors.includes(v)} onPress={() => toggle(colors, setColors, v)} />
+                ))}
+              </View>
+              <FieldLabel text="Quantité en stock" />
+              <Field icon="cube-outline" value={stock} onChangeText={setStock} placeholder="Ex. 10" keyboardType="number-pad" maxLength={4} />
+            </Section>
+          </FadeIn>
+        ) : null}
+
         {/* Description */}
         <FadeIn index={4}>
           <Section n={6} icon="document-text" title="Description">
@@ -460,7 +592,10 @@ export default function NewListing() {
 
         {/* Aperçu acheteur et vérifications */}
         <FadeIn index={5}>
-          <Section icon="eye" title="Aperçu pour les acheteurs">
+          <Section icon="eye" title={`Aperçu pour les acheteurs · qualité ${quality} %`}>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: '#F0F0F0', marginBottom: 12, overflow: 'hidden' }}>
+              <View style={{ width: `${quality}%`, height: 6, backgroundColor: quality >= 80 ? C.green : quality >= 50 ? '#F5B700' : C.primary }} />
+            </View>
             <View style={[styles.row, { alignItems: 'flex-start', gap: 12 }]}>
               <View style={{ width: 120, borderRadius: 10, overflow: 'hidden', backgroundColor: '#fff', borderWidth: 1, borderColor: '#EEE' }}>
                 <View style={{ width: 120, height: 120, backgroundColor: '#F2F2F2', alignItems: 'center', justifyContent: 'center' }}>
@@ -503,6 +638,15 @@ export default function NewListing() {
       </ScrollView>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 14, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12), backgroundColor: '#fff', borderTopWidth: 0.5, borderTopColor: '#E5E5E5' }}>
+        <Pressable onPress={() => setBoostAfter((v) => !v)} style={[styles.row, { marginBottom: 8 }]}>
+          <View style={{ width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: boostAfter ? C.primary : '#BDBDBD', backgroundColor: boostAfter ? C.primary : '#fff', alignItems: 'center', justifyContent: 'center' }}>
+            {boostAfter ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}
+          </View>
+          <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.medium, fontSize: 13, color: C.text }}>
+            <Text style={{ fontFamily: F.bold }}>Mettre en avant 3 jours</Text> : en tête de l’accueil, plus de vues
+          </Text>
+          <Ionicons name="rocket" size={16} color={C.primary} />
+        </Pressable>
         {step ? <Text style={[styles.muted, { textAlign: 'center', marginBottom: 8 }]}>{step}</Text> : null}
         <PillButton label={amount ? `Publier · ${gnf(amount)}` : 'Publier l’article'} icon="rocket" onPress={publish} loading={busy} />
       </View>
@@ -559,5 +703,13 @@ function PickBtn({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMa
       <Ionicons name={icon} size={18} color={BLUE} />
       <Text style={{ marginLeft: 6, fontFamily: F.bold, fontSize: 13.5, color: BLUE }}>{label}</Text>
     </Pressy>
+  );
+}
+
+function VChip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={{ minWidth: 44, height: 34, paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: on ? C.primary : '#E0E0E0', backgroundColor: on ? C.primarySoft : '#fff', alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontFamily: on ? F.bold : F.medium, fontSize: 13, color: on ? C.primary : C.text }}>{label}</Text>
+    </Pressable>
   );
 }
