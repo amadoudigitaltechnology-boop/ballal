@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, F, brandGradient, logo, people, radius, shadow } from '@/lib/theme';
 
 export function Logo({ height = 32 }: { height?: number }) {
-  return <Image source={logo} style={{ height, width: height * 2.09 }} contentFit="contain" accessibilityLabel="Bitiki Marketplace" />;
+  return <Image source={logo} tintColor="#E8213B" style={{ height, width: height * 2.09 }} contentFit="contain" accessibilityLabel="Bitiki Marketplace" />;
 }
 
 /** Apparition animée : fondu et glissement vers le haut, en cascade selon l'index. */
