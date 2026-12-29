@@ -18,7 +18,7 @@ export const FAQ: Faq[] = [
     id: 'what',
     q: 'C’est quoi Bitiki ?',
     a: 'Bitiki met en relation les clients avec des professionnels de confiance près de chez eux : plombiers, électriciens, menuisiers, coiffeurs, mécaniciens, et bien d’autres. Vous cherchez, vous comparez, vous écrivez au pro directement dans l’application. Bitiki a aussi un Marketplace où les professionnels vendent leurs articles.',
-    tags: ['ballal', 'application', 'appli', 'quoi', 'sert', 'fonctionne', 'marche', 'service'],
+    tags: ['bitiki', 'ballal', 'application', 'appli', 'quoi', 'sert', 'fonctionne', 'marche', 'service'],
   },
   {
     id: 'find',
