@@ -1,0 +1,37 @@
+name: Tableau de bord admin (GitHub Pages)
+on:
+  push:
+    branches: [main]
+    paths: ['apps/admin-web/**', '.github/workflows/admin-web.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Préparer la page
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          mkdir -p out/admin
+          sed -e "s#__SUPABASE_URL__#${SUPABASE_URL}#" -e "s#__SUPABASE_ANON_KEY__#${SUPABASE_ANON_KEY}#" apps/admin-web/index.html > out/admin/index.html
+          printf '<!DOCTYPE html><meta http-equiv="refresh" content="0;url=admin/">' > out/index.html
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+      - id: deployment
+        uses: actions/deploy-pages@v4

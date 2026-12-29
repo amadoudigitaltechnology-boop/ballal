@@ -1,0 +1,16 @@
+{
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "local" },
+  "build": {
+    "production": {
+      "android": { "buildType": "app-bundle" },
+      "ios": { "resourceClass": "m-medium" }
+    },
+    "preview": { "distribution": "internal", "android": { "buildType": "apk" } }
+  },
+  "submit": {
+    "production": {
+      "ios": { "ascAppId": "À_REMPLIR_APRÈS_CRÉATION_DE_L_APP", "appleTeamId": "À_REMPLIR" },
+      "android": { "track": "internal" }
+    }
+  }
+}

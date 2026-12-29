@@ -141,7 +141,7 @@ export default function Settings() {
         ) : null}
         <Row label="Vider le cache" onPress={clearCache} />
         <Gap />
-        <Row label="Suggestion de l’App" onPress={() => router.push('/support')} />
+        <Row label="Suggestion de l’App" onPress={() => router.push('/feedback')} />
         <Row label="Aide et questions fréquentes" onPress={() => router.push('/support')} />
         <Row label="Conditions générales" onPress={() => router.push({ pathname: '/legal', params: { doc: 'terms' } })} />
         <Row label="Politique de confidentialité" onPress={() => router.push({ pathname: '/legal', params: { doc: 'privacy' } })} />

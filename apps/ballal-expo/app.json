@@ -8,7 +8,17 @@
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.amadoutechnology.ballal",
-      "supportsTablet": false
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "config": { "usesNonExemptEncryption": false },
+      "infoPlist": {
+        "NSCameraUsageDescription": "Bitiki utilise l’appareil photo pour photographier vos articles, votre pièce d’identité et scanner le QR code des reçus.",
+        "NSPhotoLibraryUsageDescription": "Bitiki accède à vos photos pour ajouter des images à vos annonces et à vos messages.",
+        "NSPhotoLibraryAddUsageDescription": "Bitiki enregistre les reçus et les photos que vous choisissez de garder.",
+        "NSMicrophoneUsageDescription": "Bitiki utilise le micro pour les messages vocaux et la recherche vocale.",
+        "NSLocationWhenInUseUsageDescription": "Bitiki utilise votre position pour suivre les livraisons et vous montrer les articles proches.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.amadoutechnology.ballal",

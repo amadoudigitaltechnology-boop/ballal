@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bitiki · Tableau de bord</title>
+<meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--red:#E8213B;--ink:#191919;--mut:#757575;--bg:#F5F5F5;--line:#ECECEC;--green:#00A650}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.bar{max-width:1240px;margin:auto;padding:12px 18px;display:flex;align-items:center;gap:14px}
+.logo{font-weight:800;font-size:24px;color:var(--red);letter-spacing:-1px}.sub{color:var(--mut);font-size:13px}
+main{max-width:1240px;margin:auto;padding:18px}
+h2{font-size:18px;margin:26px 0 10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.k{background:#fff;border-radius:12px;padding:14px}.k b{display:block;font-size:26px;font-weight:800}.k span{color:var(--mut);font-size:13px}
+.card{background:#fff;border-radius:12px;padding:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mut);font-weight:600;font-size:12.5px;cursor:pointer}
+td.n,th.n{text-align:right}.scroll{overflow-x:auto}
+.bars{display:flex;align-items:flex-end;gap:6px;height:140px;padding-top:10px}.bars div{flex:1;background:var(--red);border-radius:4px 4px 0 0;position:relative;min-height:2px}
+.bars div span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:11px;color:var(--mut)}
+.days{display:flex;gap:6px;font-size:10.5px;color:var(--mut)}.days span{flex:1;text-align:center}
+input,button,select{font:inherit;font-size:16px}input,select{height:44px;border:1px solid #DADADA;border-radius:8px;padding:0 12px;background:#fff}
+button{height:44px;border:0;border-radius:22px;background:var(--red);color:#fff;font-weight:700;padding:0 22px;cursor:pointer}
+.ghost{background:#fff;color:var(--ink);border:1px solid #DADADA}
+#login{max-width:380px;margin:80px auto;background:#fff;border-radius:14px;padding:24px;display:grid;gap:12px}
+.fb{border-bottom:1px solid var(--line);padding:10px 0}.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:10px;padding:2px 8px;background:#FFEDEF;color:var(--red);margin-right:6px}
+.ok{color:var(--green);font-weight:700}.err{color:var(--red)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px}
+</style></head><body>
+<header><div class="bar"><span class="logo">Bitiki</span><span class="sub">Tableau de bord du fondateur</span><span style="flex:1"></span><span id="who" class="sub"></span><button id="out" class="ghost" style="display:none">Déconnexion</button></div></header>
+<form id="login">
+  <b style="font-size:20px">Connexion administrateur</b>
+  <span class="sub">Avec votre compte Bitiki (numéro de téléphone et mot de passe). Réservé aux administrateurs.</span>
+  <input id="phone" placeholder="Numéro avec indicatif, ex. 224620000000" autocomplete="username">
+  <input id="pwd" type="password" placeholder="Mot de passe" autocomplete="current-password">
+  <button>Se connecter</button><span id="lerr" class="err"></span>
+</form>
+<main id="app" style="display:none">
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2">
+    <div><h2>Inscriptions des 14 derniers jours</h2><div class="card"><div class="bars" id="bars"></div><div class="days" id="days"></div></div></div>
+    <div><h2>Suggestions et avis des clients</h2><div class="card" id="fb" style="max-height:330px;overflow:auto"></div></div>
+  </div>
+  <h2>Entreprises et vendeurs</h2>
+  <div class="card"><input id="q" placeholder="Chercher une entreprise" style="width:100%;margin-bottom:8px">
+  <div class="scroll"><table id="biz"><thead><tr><th data-k="name">Entreprise</th><th data-k="city">Ville</th><th class="n" data-k="listings">Articles</th><th class="n" data-k="views">Vues</th><th class="n" data-k="followers">Abonnés</th><th class="n" data-k="orders">Commandes</th><th class="n" data-k="delivered">Livrées</th><th class="n" data-k="sales">Ventes</th></tr></thead><tbody></tbody></table></div></div>
+  <div class="grid2">
+    <div><h2>Derniers inscrits</h2><div class="card scroll"><table id="users"><tbody></tbody></table></div></div>
+    <div><h2>Derniers paiements</h2><div class="card scroll"><table id="pays"><tbody></tbody></table></div></div>
+  </div>
+  <p class="sub" style="margin-top:24px">Données en direct de Bitiki · Powered by Amadou Technology</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const sb = supabase.createClient('__SUPABASE_URL__', '__SUPABASE_ANON_KEY__');
+const $ = (i) => document.getElementById(i);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const gnf = (n) => Number(n || 0).toLocaleString('fr-FR') + ' GNF';
+const day = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+let biz = [], sortK = 'sales', sortDir = -1;
+
+async function boot() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { $('login').style.display = 'grid'; $('app').style.display = 'none'; $('out').style.display = 'none'; return; }
+  $('login').style.display = 'none'; $('out').style.display = ''; $('who').textContent = session.user.email?.endsWith('@tel.bitiki.app') ? '+' + session.user.email.split('@')[0] : session.user.email;
+  const [a, b] = await Promise.all([sb.rpc('admin_dashboard'), sb.rpc('admin_insights')]);
+  if (a.error || b.error) { $('lerr').textContent = 'Ce compte n’est pas administrateur.'; await sb.auth.signOut(); return boot(); }
+  render(a.data, b.data);
+}
+function render(d, x) {
+  $('app').style.display = 'block';
+  const k = [
+    ['Utilisateurs', d.users], ['Actifs 7 jours', x.active_7d], ['Actifs 30 jours', x.active_30d], ['Inscrits aujourd’hui', d.users_today],
+    ['Vendeurs', d.sellers], ['Clients', d.clients], ['Articles en ligne', d.listings_active], ['Nouveaux articles 7 j', x.listings_7d],
+    ['Vues des articles', x.views_total], ['Commandes', d.orders], ['Commandes 7 j', x.orders_7d], ['Livrées', d.orders_delivered],
+    ['Ventes livrées', gnf(d.sales_gnf)], ['Revenus Bitiki', gnf(d.income_gnf)], ['Revenus du mois', gnf(d.income_month_gnf)], ['Comptes vérifiés', d.verified],
+  ];
+  $('kpis').innerHTML = k.map(([l, v]) => `<div class="k"><span>${esc(l)}</span><b>${esc(typeof v === 'number' ? v.toLocaleString('fr-FR') : v)}</b></div>`).join('');
+  const s = x.signups_14d || [], mx = Math.max(1, ...s.map((r) => r.n));
+  $('bars').innerHTML = s.map((r) => `<div style="height:${(r.n / mx) * 100}%"><span>${r.n}</span></div>`).join('');
+  $('days').innerHTML = s.map((r) => `<span>${esc(r.d.slice(8))}</span>`).join('');
+  const kinds = { idee: 'Idée', bug: 'Problème', avis: 'Avis', autre: 'Autre' };
+  $('fb').innerHTML = (x.feedback || []).length ? x.feedback.map((f) => `<div class="fb"><span class="tag">${esc(kinds[f.kind] || f.kind)}</span>${f.rating ? '★'.repeat(f.rating) : ''} <span class="sub">${esc(f.name || 'Anonyme')} · ${day(f.created_at)}${f.version ? ' · v' + esc(f.version) : ''}</span><div>${esc(f.message)}</div></div>`).join('') : '<span class="sub">Aucune suggestion pour le moment.</span>';
+  biz = x.businesses || []; drawBiz();
+  $('users').querySelector('tbody').innerHTML = (d.recent_users || []).map((u) => `<tr><td>${esc(u.name || 'Sans nom')}${u.verified ? ' <span class="ok">✓</span>' : ''}</td><td>${esc([u.district, u.city].filter(Boolean).join(', ') || '—')}</td><td>${u.pro ? 'Vendeur' : 'Client'}</td><td class="n">${day(u.created_at)}</td></tr>`).join('');
+  $('pays').querySelector('tbody').innerHTML = (d.recent_payments || []).map((p) => `<tr><td>${esc(p.name || '—')}</td><td>${esc(p.purpose)}</td><td class="n">${gnf(p.amount_gnf)}</td><td class="${p.status === 'success' ? 'ok' : 'err'}">${p.status === 'success' ? 'Payé' : esc(p.status)}</td></tr>`).join('') || '<tr><td class="sub">Aucun paiement.</td></tr>';
+}
+function drawBiz() {
+  const q = $('q').value.trim().toLowerCase();
+  const rows = biz.filter((b) => !q || String(b.name || '').toLowerCase().includes(q)).sort((a, b) => (typeof a[sortK] === 'number' ? (a[sortK] - b[sortK]) : String(a[sortK] || '').localeCompare(String(b[sortK] || ''))) * sortDir);
+  $('biz').querySelector('tbody').innerHTML = rows.map((b) => `<tr><td>${esc(b.name || 'Sans nom')}${b.verified ? ' <span class="ok">✓</span>' : ''}</td><td>${esc(b.city || '—')}</td><td class="n">${b.listings}</td><td class="n">${b.views}</td><td class="n">${b.followers}</td><td class="n">${b.orders}</td><td class="n">${b.delivered}</td><td class="n"><b>${gnf(b.sales)}</b></td></tr>`).join('') || '<tr><td class="sub">Aucune entreprise.</td></tr>';
+}
+$('q').addEventListener('input', drawBiz);
+document.querySelectorAll('#biz th').forEach((th) => th.addEventListener('click', () => { const k = th.dataset.k; sortDir = sortK === k ? -sortDir : -1; sortK = k; drawBiz(); }));
+$('login').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('lerr').textContent = '';
+  const v = $('phone').value.trim();
+  const digits = v.replace(/\D/g, '');
+  const email = v.includes('@') ? v : `${digits}@tel.bitiki.app`;
+  const { error } = await sb.auth.signInWithPassword({ email, password: $('pwd').value });
+  if (error) { $('lerr').textContent = 'Numéro ou mot de passe incorrect.'; return; }
+  $('pwd').value = ''; boot();
+});
+$('out').addEventListener('click', async () => { await sb.auth.signOut(); boot(); });
+boot();
+setInterval(() => { if ($('app').style.display === 'block') boot(); }, 60000);
+}
+</script></body></html>
