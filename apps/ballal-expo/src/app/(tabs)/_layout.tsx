@@ -30,9 +30,11 @@ function TabIcon({ name, color, focused }: { name: IconName; color: ColorValue; 
 /** Pastille verte centrale, comme « Local » sur AliExpress : ici l'espace des professionnels. */
 function CenterPill({ focused }: { focused: boolean }) {
   return (
-    <View style={{ height: 34, minWidth: 86, paddingHorizontal: 14, borderRadius: 17, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5, marginTop: 8, opacity: focused ? 1 : 0.95 }}>
-      <Ionicons name="construct" size={15} color="#fff" />
-      <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 13.5 }}>Pros</Text>
+    <View style={{ alignItems: 'center', marginTop: -14 }}>
+      <View style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#fff', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 4, transform: [{ scale: focused ? 1.05 : 1 }] }}>
+        <Ionicons name="construct" size={22} color="#fff" />
+      </View>
+      <Text style={{ fontFamily: F.bold, fontSize: 11, color: focused ? C.green : '#191919', marginTop: 1 }}>Pros</Text>
     </View>
   );
 }
