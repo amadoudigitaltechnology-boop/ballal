@@ -132,7 +132,7 @@ export default function Home() {
             colors={[C.primary]}
           />
         }>
-        <View style={{ backgroundColor: '#fff', paddingBottom: 12 }}>
+        <View style={{ backgroundColor: '#fff', paddingBottom: 8 }}>
           {/* Bandeau de confiance */}
           <Pressable onPress={() => router.push('/legal')} style={[styles.row, { marginHorizontal: 14, marginTop: 2, backgroundColor: '#F7F7F7', borderRadius: 8, paddingHorizontal: 12, height: 40 }]}>
             <Ionicons name="shield-checkmark" size={20} color={C.green} />
@@ -142,9 +142,9 @@ export default function Home() {
 
           {/* Publicités sponsorisées en premier, dans le bloc jaune « Offres du jour » */}
           {ads.length ? (
-            <FadeIn style={{ marginHorizontal: 14, marginTop: 12, borderRadius: 14, backgroundColor: C.goldSoft, padding: 10 }}>
-              <View style={[styles.row, { marginBottom: 10, paddingHorizontal: 2 }]}>
-                <Text style={{ fontFamily: F.heavy, fontSize: 20, color: C.text }}>{featured.length ? 'Offres du jour' : 'Populaires'}</Text>
+            <FadeIn style={{ marginHorizontal: 14, marginTop: 10, borderRadius: 12, backgroundColor: C.goldSoft, paddingHorizontal: 8, paddingVertical: 7 }}>
+              <View style={[styles.row, { marginBottom: 6, paddingHorizontal: 2 }]}>
+                <Text style={{ fontFamily: F.heavy, fontSize: 16, color: C.text }}>{featured.length ? 'Offres du jour' : 'Populaires'}</Text>
                 <View style={{ flex: 1 }} />
                 {featured.length ? <Countdown /> : null}
                 <Pressable onPress={() => router.push('/market')} hitSlop={8} style={{ marginLeft: 6 }}>
@@ -156,31 +156,31 @@ export default function Home() {
                 data={ads}
                 keyExtractor={(l) => l.id}
                 showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 8 }}
+                contentContainerStyle={{ gap: 6 }}
                 renderItem={({ item, index }) => <DealCard item={item} index={index} />}
               />
             </FadeIn>
           ) : null}
 
           {/* Catégories : grandes images d'objets et libellés, « Pour vous » souligné */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 8, paddingTop: 16, gap: 2 }}>
-            <View style={{ width: 84, alignItems: 'center' }}>
-              <View style={{ width: 62, height: 62, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name="heart" size={50} color={C.primary} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 8, paddingTop: 10, gap: 0 }}>
+            <View style={{ width: 66, alignItems: 'center' }}>
+              <View style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="heart" size={34} color={C.primary} />
               </View>
-              <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.text, marginTop: 6 }}>Pour vous</Text>
-              <View style={{ width: 22, height: 3, borderRadius: 2, backgroundColor: C.text, marginTop: 5 }} />
+              <Text style={{ fontFamily: F.bold, fontSize: 11.5, color: C.text, marginTop: 3 }}>Pour vous</Text>
+              <View style={{ width: 18, height: 2.5, borderRadius: 2, backgroundColor: C.text, marginTop: 3 }} />
             </View>
             {cats.map((c, i) => (
-              <Press key={c.key} onPress={() => router.push({ pathname: '/market', params: { cat: c.key } })} style={{ width: 84, alignItems: 'center' }}>
-                <View style={{ width: 62, height: 62, borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: c.photo ? '#F5F5F5' : 'transparent' }}>
+              <Press key={c.key} onPress={() => router.push({ pathname: '/market', params: { cat: c.key } })} style={{ width: 66, alignItems: 'center' }}>
+                <View style={{ width: 42, height: 42, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: c.photo ? '#F5F5F5' : 'transparent' }}>
                   {c.photo ? (
                     <Image source={marketPhoto(c.photo)} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={200} />
                   ) : (
-                    <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={42} color={CAT_COLORS[i % CAT_COLORS.length]} />
+                    <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={28} color={CAT_COLORS[i % CAT_COLORS.length]} />
                   )}
                 </View>
-                <Text numberOfLines={1} style={{ fontFamily: F.medium, fontSize: 13, color: C.text, marginTop: 6 }}>{c.label}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: F.medium, fontSize: 11.5, color: C.text, marginTop: 3 }}>{c.label}</Text>
               </Press>
             ))}
           </ScrollView>
@@ -200,13 +200,10 @@ export default function Home() {
 
         {/* Bannière verte « Livraison Bitiki », comme la bannière Local d'AliExpress */}
         <FadeIn index={1}>
-          <Pressable onPress={() => router.push('/market')} style={[styles.row, { marginHorizontal: 8, marginTop: 8, borderRadius: 12, backgroundColor: C.green, paddingLeft: 16, paddingRight: 8, height: 92, overflow: 'hidden' }]}>
+          <Pressable onPress={() => router.push('/market')} style={[styles.row, { marginHorizontal: 8, marginTop: 8, borderRadius: 12, backgroundColor: C.green, paddingLeft: 14, paddingRight: 10, height: 56, overflow: 'hidden' }]}>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: F.heavy, fontSize: 20, color: C.gold }}>Livraison en 24 h</Text>
-              <Text style={{ fontFamily: F.bold, fontSize: 13, color: '#fff', marginTop: 2 }}>Payez seulement à la réception</Text>
-              <View style={{ alignSelf: 'flex-start', marginTop: 8, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 4 }}>
-                <Text style={{ fontFamily: F.bold, fontSize: 12, color: C.green }}>Profiter des offres</Text>
-              </View>
+              <Text style={{ fontFamily: F.heavy, fontSize: 15, color: C.gold }}>Livraison en 24 h</Text>
+              <Text style={{ fontFamily: F.semibold, fontSize: 12, color: '#fff' }}>Payez seulement à la réception</Text>
             </View>
             <Truck />
           </Pressable>
@@ -235,7 +232,7 @@ export default function Home() {
   );
 }
 
-const DEAL = (W - 28 - 20 - 16) / 3;
+const DEAL = (W - 28 - 16 - 24) / 4.3;
 const CAT_COLORS = ['#E8213B', '#191919', '#00A650', '#7B2FF7', '#0A84FF', '#FF7A00', '#C2185B', '#5D4037'];
 const HINTS = ['iPhone 13', 'robe en wax', 'climatiseur', 'chaussures homme', 'télévision', 'sac à main'];
 
@@ -297,7 +294,7 @@ function Truck() {
   }, [x]);
   return (
     <Animated.View style={{ transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-4, 4] }) }, { translateY: x.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -2, 0] }) }] }}>
-      <Ionicons name="bus" size={70} color="#fff" />
+      <Ionicons name="bus" size={36} color="#fff" />
     </Animated.View>
   );
 }
@@ -361,8 +358,7 @@ function DealCard({ item, index }: { item: Listing; index: number }) {
             </View>
           ) : null}
         </View>
-        <Text numberOfLines={1} style={{ fontFamily: F.heavy, fontSize: 16, color: C.primary, marginTop: 5 }}>{gnfShort(item.priceGnf)}</Text>
-        <Text numberOfLines={1} style={{ fontFamily: F.body, fontSize: 12, color: '#666' }}>{item.views} vues</Text>
+        <Text numberOfLines={1} style={{ fontFamily: F.heavy, fontSize: 13.5, color: C.primary, marginTop: 3 }}>{gnfShort(item.priceGnf)}</Text>
       </Press>
     </FadeIn>
   );
