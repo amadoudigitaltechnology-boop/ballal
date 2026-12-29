@@ -107,7 +107,7 @@ export default function Boost() {
       title={title}
       subtitle={subtitle}
       onBack={leave}
-      right={<Pastille icon="rocket" size={46} color="#fff" bg="#2563EB" />}
+      right={<Pastille icon="rocket" size={46} color="#fff" bg="#E8213B" />}
       footer={plans && isPro ? (
         <View style={{ gap: 8 }}>
           <PillButton label={busy || `Payer ${selected ? gnf(selected.price_gnf) : ''}`} icon="lock-closed" tone="orange" onPress={pay} loading={!!busy} />
@@ -130,7 +130,7 @@ export default function Boost() {
         <>
           {/* Aperçu : la carte telle qu'elle apparaîtra, avec le bandeau Sponsorisé */}
           <FadeIn>
-            <LinearGradient colors={['#3B82F6', '#1D4ED8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 26, padding: 16, overflow: 'hidden' }}>
+            <LinearGradient colors={['#FF4D5E', '#1D4ED8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 26, padding: 16, overflow: 'hidden' }}>
               <Text style={{ fontFamily: F.bold, fontSize: 12, color: 'rgba(255,255,255,0.85)', letterSpacing: 0.5 }}>APERÇU APRÈS PAIEMENT</Text>
               <View style={[styles.row, { marginTop: 12, backgroundColor: '#fff', borderRadius: 20, padding: 12 }]}>
                 {isListing && item?.photo ? (
@@ -140,7 +140,7 @@ export default function Boost() {
                 )}
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 15.5, color: NAVY }}>{isListing ? item?.title ?? 'Votre annonce' : 'Votre profil professionnel'}</Text>
-                  <View style={[styles.row, { marginTop: 6, alignSelf: 'flex-start', backgroundColor: '#EFF4FF', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 }]}>
+                  <View style={[styles.row, { marginTop: 6, alignSelf: 'flex-start', backgroundColor: '#FFF1F2', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 }]}>
                     <Ionicons name="flash" size={12} color="#1D4ED8" />
                     <Text style={{ marginLeft: 4, fontFamily: F.heavy, fontSize: 11, color: '#1D4ED8' }}>SPONSORISÉ</Text>
                   </View>
@@ -191,8 +191,8 @@ export default function Boost() {
             const popular = p.days === 9;
             return (
               <FadeIn key={p.days} index={i}>
-                <Pressable onPress={() => setChoice(p.days)} style={[styles.row, { backgroundColor: on ? '#F5F8FF' : '#fff', borderRadius: 22, padding: 16, borderWidth: 2, borderColor: on ? '#2563EB' : LINE, shadowColor: '#1D4ED8', shadowOpacity: on ? 0.15 : 0.04, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: on ? 4 : 1 }]}>
-                  <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: on ? '#2563EB' : '#F4F7FF', alignItems: 'center', justifyContent: 'center' }}>
+                <Pressable onPress={() => setChoice(p.days)} style={[styles.row, { backgroundColor: on ? '#F5F8FF' : '#fff', borderRadius: 22, padding: 16, borderWidth: 2, borderColor: on ? '#E8213B' : LINE, shadowColor: '#1D4ED8', shadowOpacity: on ? 0.15 : 0.04, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: on ? 4 : 1 }]}>
+                  <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: on ? '#E8213B' : '#F4F7FF', alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ fontFamily: F.displayHeavy, fontSize: 19, color: on ? '#fff' : NAVY }}>{p.days}</Text>
                     <Text style={{ fontFamily: F.bold, fontSize: 9.5, color: on ? '#fff' : INK2, marginTop: -3 }}>JOURS</Text>
                   </View>
@@ -207,7 +207,7 @@ export default function Boost() {
                     </View>
                     <Text style={{ fontFamily: F.displayHeavy, fontSize: 17, color: on ? '#1D4ED8' : NAVY, marginTop: 2 }}>{gnf(p.price_gnf)}</Text>
                   </View>
-                  <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: on ? '#2563EB' : '#B8C2DA', alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#2563EB' : '#fff' }}>
+                  <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: on ? '#E8213B' : '#B8C2DA', alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#E8213B' : '#fff' }}>
                     {on ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}
                   </View>
                 </Pressable>

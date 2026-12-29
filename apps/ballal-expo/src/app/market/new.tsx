@@ -170,7 +170,7 @@ export default function NewListing() {
           </View>
         </View>
         <View style={{ height: 4, borderRadius: 2, backgroundColor: LINE, marginTop: 10, overflow: 'hidden' }}>
-          <LinearGradient colors={['#1A56DB']} style={{ width: `${Math.max(4, progress * 100)}%`, height: 4, borderRadius: 2 }} />
+          <LinearGradient colors={['#E8213B']} style={{ width: `${Math.max(4, progress * 100)}%`, height: 4, borderRadius: 2 }} />
         </View>
         <Text style={{ fontFamily: F.heavy, fontSize: 22, color: NAVY, marginTop: 10 }}>Vendre un article</Text>
         <Text style={{ fontFamily: F.medium, fontSize: 15, color: INK2 }}>Photos, prix et description</Text>
@@ -199,7 +199,7 @@ export default function NewListing() {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 }}>
                 {photos.map((p, i) => (
                   <Pressable key={p.uri} onPress={() => i > 0 && makeMain(p.uri)}>
-                    <Image source={p.uri} style={{ width: TILE, height: TILE, borderRadius: 14, borderWidth: i === 0 ? 2.5 : 0, borderColor: '#2F6BFF' }} contentFit="cover" />
+                    <Image source={p.uri} style={{ width: TILE, height: TILE, borderRadius: 14, borderWidth: i === 0 ? 2.5 : 0, borderColor: '#FF4D5E' }} contentFit="cover" />
                     <Pressable onPress={() => setPhotos(photos.filter((x) => x.uri !== p.uri))} hitSlop={8} style={{ position: 'absolute', right: -5, top: -5, backgroundColor: C.danger, borderRadius: 11, padding: 3, borderWidth: 2, borderColor: '#fff' }}>
                       <Ionicons name="close" size={11} color="#fff" />
                     </Pressable>
@@ -272,10 +272,10 @@ export default function NewListing() {
                 const on = category === c.key;
                 return (
                   <Pressy key={c.key} onPress={() => setCategory(c.key)} style={{ width: TILE, alignItems: 'center' }}>
-                    <View style={{ width: TILE, height: TILE * 0.82, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#EFF4FF' : '#fff', borderWidth: 1, borderColor: on ? '#1A56DB' : LINE }}>
-                      <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={24} color={on ? '#1E40AF' : '#52525B'} />
+                    <View style={{ width: TILE, height: TILE * 0.82, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#FFF1F2' : '#fff', borderWidth: 1, borderColor: on ? '#E8213B' : LINE }}>
+                      <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={24} color={on ? '#B8001F' : '#52525B'} />
                     </View>
-                    <Text numberOfLines={1} style={{ fontFamily: on ? F.heavy : F.semibold, fontSize: 11.5, color: on ? '#1E40AF' : NAVY, marginTop: 5 }}>{c.label}</Text>
+                    <Text numberOfLines={1} style={{ fontFamily: on ? F.heavy : F.semibold, fontSize: 11.5, color: on ? '#B8001F' : NAVY, marginTop: 5 }}>{c.label}</Text>
                   </Pressy>
                 );
               })}
@@ -295,7 +295,7 @@ export default function NewListing() {
               ).map((o) => {
                 const on = condition === o.k;
                 return (
-                  <Pressy key={o.k} onPress={() => setCondition(o.k)} style={{ flex: 1, borderRadius: 16, padding: 12, backgroundColor: on ? '#EFF4FF' : '#fff', borderWidth: 1, borderColor: on ? '#1A56DB' : LINE }}>
+                  <Pressy key={o.k} onPress={() => setCondition(o.k)} style={{ flex: 1, borderRadius: 16, padding: 12, backgroundColor: on ? '#FFF1F2' : '#fff', borderWidth: 1, borderColor: on ? '#E8213B' : LINE }}>
                     <View style={styles.row}>
                       <Ionicons name={o.icon} size={18} color={on ? C.primary : C.muted} />
                       <Text style={{ marginLeft: 6, fontFamily: F.heavy, fontSize: 14.5, color: on ? C.primary : C.text }}>{o.label}</Text>
@@ -312,8 +312,8 @@ export default function NewListing() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginTop: 8 }}>
               {COMMUNES.map((c) => (
                 <Pressable key={c} onPress={() => setPlace(c)}>
-                  <View style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: place === c ? '#EFF4FF' : '#fff', borderWidth: 1, borderColor: place === c ? '#1A56DB' : LINE }}>
-                    <Text style={{ fontFamily: F.semibold, fontSize: 12, color: place === c ? '#1E40AF' : C.text }}>{c}</Text>
+                  <View style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: place === c ? '#FFF1F2' : '#fff', borderWidth: 1, borderColor: place === c ? '#E8213B' : LINE }}>
+                    <Text style={{ fontFamily: F.semibold, fontSize: 12, color: place === c ? '#B8001F' : C.text }}>{c}</Text>
                   </View>
                 </Pressable>
               ))}

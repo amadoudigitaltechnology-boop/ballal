@@ -77,7 +77,7 @@ export default function Pros() {
       {isPro && myState !== 'published' ? (
         <Pressable onPress={() => router.push(myState === 'unverified' ? '/verification' : '/pro-edit')} style={[styles.row, { marginHorizontal: 18, marginTop: 12, borderRadius: 14, padding: 12, backgroundColor: C.primarySoft }]}>
           <Ionicons name={myState === 'unverified' ? 'shield-checkmark-outline' : 'briefcase-outline'} size={18} color={C.primary} />
-          <Text numberOfLines={1} style={{ flex: 1, marginLeft: 10, color: '#1E3A8A', fontFamily: F.bold, fontSize: 13 }}>
+          <Text numberOfLines={1} style={{ flex: 1, marginLeft: 10, color: '#B8001F', fontFamily: F.bold, fontSize: 13 }}>
             {myState === 'unverified' ? 'Faire vérifier mon profil' : 'Publier mon métier'}
           </Text>
           <Ionicons name="chevron-forward" size={17} color={C.primary} />

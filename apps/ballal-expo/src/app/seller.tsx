@@ -53,7 +53,7 @@ export default function Seller() {
     <BrandScreen logo onBack={() => (router.canGoBack() ? router.back() : router.replace('/account'))} right={<Pressable onPress={() => router.push(`/shop/${session?.user.id ?? ''}` as Href)} hitSlop={8}><Pastille icon="eye-outline" size={44} bg="#fff" /></Pressable>}>
       {/* Carte identité boutique */}
       <Tilt3D index={0}>
-        <LinearGradient colors={['#1A56DB']} style={{ borderRadius: 20, padding: 18, overflow: 'hidden' }}>
+        <LinearGradient colors={['#E8213B']} style={{ borderRadius: 20, padding: 18, overflow: 'hidden' }}>
           <View style={styles.row}>
             <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="storefront" size={26} color={BLUE} />
@@ -70,7 +70,7 @@ export default function Seller() {
           <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: F.semibold, fontSize: 12.5, marginTop: 18 }}>Ventes livrées</Text>
           <CountUp value={stats.revenue} format={gnf} style={{ color: '#fff', fontFamily: F.displayHeavy, fontSize: 30, letterSpacing: -0.5 }} />
           {stats.pending ? (
-            <Pressable onPress={() => router.push(rows[1].href)} style={[styles.row, { marginTop: 12, alignSelf: 'flex-start', backgroundColor: '#1A56DB', borderRadius: 4, paddingHorizontal: 12, paddingVertical: 7 }]}>
+            <Pressable onPress={() => router.push(rows[1].href)} style={[styles.row, { marginTop: 12, alignSelf: 'flex-start', backgroundColor: '#E8213B', borderRadius: 4, paddingHorizontal: 12, paddingVertical: 7 }]}>
               <Ionicons name="notifications" size={14} color="#fff" />
               <Text style={{ marginLeft: 6, color: '#fff', fontFamily: F.bold, fontSize: 12.5 }}>{stats.pending} commande(s) à confirmer</Text>
             </Pressable>
@@ -79,13 +79,13 @@ export default function Seller() {
       </Tilt3D>
 
       {incomplete ? (
-        <Pressable onPress={() => router.push('/pro-edit')} style={[styles.row, { backgroundColor: '#EFF4FF', borderRadius: 6, padding: 12, borderWidth: 1, borderColor: '#C7D7FE' }]}>
-          <Ionicons name="create-outline" size={18} color="#1E40AF" />
+        <Pressable onPress={() => router.push('/pro-edit')} style={[styles.row, { backgroundColor: '#FFF1F2', borderRadius: 6, padding: 12, borderWidth: 1, borderColor: '#C7D7FE' }]}>
+          <Ionicons name="create-outline" size={18} color="#B8001F" />
           <View style={{ flex: 1, marginLeft: 8 }}>
-            <Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: '#1E3A8A' }}>Complétez votre boutique</Text>
-            <Text style={{ fontFamily: F.body, fontSize: 12, color: '#1E3A8A' }}>Logo, description et contacts</Text>
+            <Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: '#B8001F' }}>Complétez votre boutique</Text>
+            <Text style={{ fontFamily: F.body, fontSize: 12, color: '#B8001F' }}>Logo, description et contacts</Text>
           </View>
-          <Ionicons name="chevron-forward" size={17} color="#1E40AF" />
+          <Ionicons name="chevron-forward" size={17} color="#B8001F" />
         </Pressable>
       ) : null}
 

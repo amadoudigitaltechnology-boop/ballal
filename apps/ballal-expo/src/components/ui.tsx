@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { LinearGradient } from '@/components/Flat';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Pressable, StyleSheet, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Pressable, StyleSheet, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { Text, TextInput } from '@/components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,9 +14,17 @@ export function Logo({ height = 32 }: { height?: number }) {
   return <Image source={logo} style={{ height, width: height * 2.09 }} contentFit="contain" accessibilityLabel="Bitiki Marketplace" />;
 }
 
-/** Conteneur simple (l'ancienne apparition animée est retirée pour une interface sobre). */
-export function FadeIn({ children, style }: { children: ReactNode; index?: number; style?: StyleProp<ViewStyle> }) {
-  return <View style={style}>{children}</View>;
+/** Apparition animée : fondu et glissement vers le haut, en cascade selon l'index. */
+export function FadeIn({ children, style, index = 0 }: { children: ReactNode; index?: number; style?: StyleProp<ViewStyle> }) {
+  const v = useState(() => new Animated.Value(0))[0];
+  useEffect(() => {
+    Animated.timing(v, { toValue: 1, duration: 420, delay: Math.min(index, 10) * 60, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [v, index]);
+  return (
+    <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }]}>
+      {children}
+    </Animated.View>
+  );
 }
 
 /** Zone tactile qui s'enfonce légèrement au toucher. */
@@ -216,7 +224,7 @@ export function PeopleStage({ names, arch = true }: { names: (keyof typeof peopl
     <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
       {arch ? (
         <LinearGradient
-          colors={['#EFF4FF']}
+          colors={['#FFF1F2']}
           style={{ position: 'absolute', bottom: 0, width: '94%', height: '80%', borderTopLeftRadius: 400, borderTopRightRadius: 400 }}
         />
       ) : null}

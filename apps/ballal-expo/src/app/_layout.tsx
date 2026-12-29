@@ -108,7 +108,7 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
       <Text style={{ fontSize: 20, fontWeight: '800', color: '#0F172A', textAlign: 'center' }}>Oups, un souci est survenu</Text>
       <Text style={{ marginTop: 10, color: '#64748B', textAlign: 'center' }}>Touchez « Réessayer ». Si le problème revient, envoyez une capture de cet écran au support.</Text>
       <Text selectable style={{ marginTop: 14, color: '#94A3B8', fontSize: 12, textAlign: 'center' }}>{String(error?.message ?? error).slice(0, 300)}</Text>
-      <Pressable onPress={retry} style={{ marginTop: 22, backgroundColor: '#1A56DB', paddingHorizontal: 28, paddingVertical: 14, borderRadius: 24 }}>
+      <Pressable onPress={retry} style={{ marginTop: 22, backgroundColor: '#E8213B', paddingHorizontal: 28, paddingVertical: 14, borderRadius: 24 }}>
         <Text style={{ color: '#fff', fontWeight: '800' }}>Réessayer</Text>
       </Pressable>
     </View>

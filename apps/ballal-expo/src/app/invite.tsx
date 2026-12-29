@@ -86,7 +86,7 @@ export default function Invite() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <LinearGradient colors={['#3B82F6', C.accent, '#1D4ED8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 4, paddingHorizontal: 12, paddingBottom: 26 }}>
+      <LinearGradient colors={['#FF4D5E', C.accent, '#1D4ED8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 4, paddingHorizontal: 12, paddingBottom: 26 }}>
         <View style={styles.row}>
           <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/account'))} hitSlop={10} style={{ padding: 6 }}>
             <Ionicons name="chevron-back" size={24} color="#fff" />

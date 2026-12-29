@@ -27,13 +27,13 @@ export function ListingCard({ item, width, photoHeight }: { item: Listing; width
   const mine = item.sellerId === uid;
   const ph = photoHeight ?? width;
   return (
-    <Card onPress={() => router.push(`/market/${item.id}`)} style={{ width, padding: 0, overflow: 'hidden', borderRadius: 18, shadowOpacity: 0, elevation: 0, borderWidth: 1, borderColor: '#E8ECF4' }}>
-      <View style={{ height: ph, backgroundColor: '#EEF2F8' }}>
+    <Card onPress={() => router.push(`/market/${item.id}`)} style={{ width, padding: 0, overflow: 'hidden', borderRadius: 10, shadowOpacity: 0, elevation: 0, borderWidth: 0, backgroundColor: '#fff' }}>
+      <View style={{ height: ph, backgroundColor: '#F2F2F2' }}>
         {urls.length ? (
           <CyclingPhoto urls={urls} />
         ) : (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="image-outline" size={28} color="#A1A1AA" />
+            <Ionicons name="bag-handle-outline" size={34} color="#C4C4C4" />
           </View>
         )}
         {item.status === 'sold' ? (
@@ -41,8 +41,13 @@ export function ListingCard({ item, width, photoHeight }: { item: Listing; width
             <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 14, letterSpacing: 1 }}>VENDU</Text>
           </View>
         ) : off ? (
-          <View style={{ position: 'absolute', left: 8, top: 8, backgroundColor: '#1A56DB', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3 }}>
-            <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 11 }}>-{off} %</Text>
+          <View style={{ position: 'absolute', left: 0, top: 8, backgroundColor: '#E8213B', borderTopRightRadius: 4, borderBottomRightRadius: 4, paddingHorizontal: 6, paddingVertical: 2 }}>
+            <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 11 }}>-{off}%</Text>
+          </View>
+        ) : null}
+        {item.featured && item.status !== 'sold' ? (
+          <View style={{ position: 'absolute', right: 6, top: 6, backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 }}>
+            <Text style={{ color: '#fff', fontFamily: F.medium, fontSize: 10.5 }}>Pub</Text>
           </View>
         ) : null}
         {uid && !mine ? (
@@ -52,33 +57,30 @@ export function ListingCard({ item, width, photoHeight }: { item: Listing; width
               Haptics.selectionAsync().catch(() => undefined);
               toggleFavorite(uid, item.id);
             }}
-            style={{ position: 'absolute', right: 8, top: 8, width: 32, height: 32, borderRadius: 16, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name={fav ? 'heart' : 'heart-outline'} size={17} color={fav ? '#E11D48' : '#0F172A'} />
+            style={{ position: 'absolute', right: 6, bottom: 6, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={fav ? 'heart' : 'heart-outline'} size={16} color={fav ? '#E8213B' : '#191919'} />
           </Pressable>
         ) : null}
       </View>
-      <View style={{ paddingHorizontal: 12, paddingTop: 10, paddingBottom: 12 }}>
-        <Text numberOfLines={1} style={{ fontFamily: F.semibold, fontSize: 13, color: '#0F172A' }}>
-          {item.title}
+      <View style={{ paddingHorizontal: 8, paddingTop: 7, paddingBottom: 9 }}>
+        <Text numberOfLines={1} style={{ fontSize: 13.5, color: '#191919', fontFamily: F.body }}>
+          <Text style={{ fontFamily: F.heavy, fontSize: 12, color: '#191919', backgroundColor: '#FFE45C' }}>{item.condition === 'new' ? ' Neuf ' : ' Occasion '}</Text>
+          {' '}{item.title}
         </Text>
-        <Text numberOfLines={1} style={{ fontFamily: F.heavy, fontSize: 15, color: '#0F172A', marginTop: 3 }}>
-          {width < 150 ? gnfShort(item.priceGnf) : gnf(item.priceGnf)}
+        <Text numberOfLines={1} style={{ fontFamily: F.body, fontSize: 12, color: '#757575', marginTop: 3 }}>
+          {item.views > 0 ? `${item.views} vues · ` : ''}{item.locationName || 'Conakry'}
         </Text>
-        <View style={{ flexDirection: 'row', gap: 4, marginTop: 5 }}>
-          <View style={{ backgroundColor: '#EFF4FF', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 }}>
-            <Text style={{ fontFamily: F.bold, fontSize: 10, color: '#1A56DB' }}>Livraison Bitiki</Text>
-          </View>
-          {item.condition === 'new' ? (
-            <View style={{ backgroundColor: '#F1F5F9', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 }}>
-              <Text style={{ fontFamily: F.bold, fontSize: 10, color: '#334155' }}>Neuf</Text>
-            </View>
-          ) : null}
+        <View style={[styles.row, { marginTop: 3 }]}>
+          <Ionicons name="bus" size={13} color="#00A650" />
+          <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.semibold, fontSize: 11.5, color: '#00A650', marginLeft: 4 }}>Livraison Bitiki</Text>
         </View>
         <View style={[styles.row, { marginTop: 4 }]}>
-          <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.body, fontSize: 11.5, color: '#64748B' }}>
-            {item.featured && item.status !== 'sold' ? 'Sponsorisé · ' : ''}{item.locationName || 'Conakry'}
-            {off ? <Text style={{ textDecorationLine: 'line-through' }}>{' · ' + gnfShort(item.oldPriceGnf ?? 0)}</Text> : null}
-          </Text>
+          <View style={{ flex: 1 }}>
+            <Text numberOfLines={1} style={{ fontFamily: F.heavy, fontSize: 17, color: '#191919' }}>
+              {width < 150 ? gnfShort(item.priceGnf) : gnf(item.priceGnf)}
+            </Text>
+            {off ? <Text numberOfLines={1} style={{ fontFamily: F.body, fontSize: 11.5, color: '#999', textDecorationLine: 'line-through' }}>{gnfShort(item.oldPriceGnf ?? 0)}</Text> : null}
+          </View>
           {!mine && item.status === 'active' ? (
             <Pressable
               hitSlop={8}
@@ -87,8 +89,8 @@ export function ListingCard({ item, width, photoHeight }: { item: Listing; width
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
                 addToCart(item);
               }}
-              style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: '#1A56DB', alignItems: 'center', justifyContent: 'center', marginLeft: 6 }}>
-              <Ionicons name="add" size={18} color="#fff" />
+              style={{ width: 34, height: 26, borderRadius: 13, backgroundColor: '#E8213B', alignItems: 'center', justifyContent: 'center', marginLeft: 6 }}>
+              <Ionicons name="cart-outline" size={16} color="#fff" />
             </Pressable>
           ) : null}
         </View>

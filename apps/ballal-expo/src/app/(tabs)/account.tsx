@@ -4,11 +4,12 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Dimensions, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { FadeIn, Pressy, styles } from '@/components/ui';
+import { FadeIn, Logo, Pressy, styles } from '@/components/ui';
+import { Flag } from '@/components/brand';
 import { IMMUTABLE_CACHE, optimizePhoto } from '@/lib/images';
 import { t, useLang } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
@@ -162,133 +163,200 @@ export default function Account() {
     },
   ];
 
+  const go = (h: Href) => () => router.push(h);
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
-        {/* En-tête : photo, bonjour, profil */}
-        <View style={[styles.row, { paddingHorizontal: 18, paddingTop: 14, gap: 12 }]}>
-          <Pressable onPress={() => editPhoto('avatar')} accessibilityLabel="Changer ma photo">
-            <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: C.primarySoft, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-              {avatarUrl ? (
-                <Image source={avatarUrl} cachePolicy="memory-disk" style={{ width: '100%', height: '100%' }} contentFit="cover" transition={250} />
-              ) : (
-                <Text style={{ color: C.primary, fontFamily: F.heavy, fontSize: 20 }}>{name.charAt(0).toUpperCase()}</Text>
-              )}
-              {busy === 'avatar' ? <ActivityIndicator color={C.primary} style={{ position: 'absolute' }} /> : null}
-            </View>
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: F.medium, fontSize: 13, color: C.muted }}>Bonjour,</Text>
-            <Text numberOfLines={1} style={{ fontFamily: F.heavy, fontSize: 21, color: C.text, letterSpacing: -0.3 }}>{name}</Text>
-            {place ? <Text numberOfLines={1} style={{ fontFamily: F.medium, fontSize: 12.5, color: C.muted }}>{place}</Text> : null}
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
+      {/* En-tête : photo, nom, drapeau, réglages, cloche */}
+      <View style={[styles.row, { backgroundColor: '#fff', paddingHorizontal: 14, height: 56, gap: 10 }]}>
+        <Pressable onPress={() => editPhoto('avatar')} accessibilityLabel="Changer ma photo">
+          <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.primarySoft, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+            {avatarUrl ? (
+              <Image source={avatarUrl} cachePolicy="memory-disk" style={{ width: '100%', height: '100%' }} contentFit="cover" transition={250} />
+            ) : (
+              <Text style={{ color: C.primary, fontFamily: F.heavy, fontSize: 15 }}>{name.charAt(0).toUpperCase()}</Text>
+            )}
+            {busy === 'avatar' ? <ActivityIndicator color={C.primary} style={{ position: 'absolute' }} /> : null}
           </View>
-          <View style={{ paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: '#C9D6F5' }}>
-            <Text style={{ color: C.primary, fontFamily: F.bold, fontSize: 12 }}>{roleLabel}</Text>
-          </View>
-        </View>
-
-        {/* Carte de fidélité */}
-        <Pressable onPress={() => router.push('/rewards')} style={{ marginHorizontal: 18, marginTop: 18, backgroundColor: C.primary, borderRadius: 22, padding: 18 }}>
-          <View style={[styles.row, { alignItems: 'flex-start' }]}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: '#DBE6FF' }}>Points de fidélité</Text>
-              <Text style={{ fontFamily: F.heavy, fontSize: 32, color: '#fff', letterSpacing: -0.5 }}>{points}</Text>
-            </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: '#DBE6FF' }}>Niveau</Text>
-              <Text style={{ fontFamily: F.bold, fontSize: 16, color: '#fff' }}>{level.name}</Text>
-            </View>
-          </View>
-          <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.25)', marginTop: 14, overflow: 'hidden' }}>
-            <View style={{ width: `${level.pct}%`, height: 6, backgroundColor: '#fff' }} />
-          </View>
-          <Text style={{ fontFamily: F.medium, fontSize: 12, color: '#DBE6FF', marginTop: 8 }}>{level.next}</Text>
         </Pressable>
+        <View style={{ flex: 1 }}>
+          <Text numberOfLines={1} style={{ fontFamily: F.heavy, fontSize: 18, color: C.text }}>{name}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: F.body, fontSize: 12, color: C.muted }}>{roleLabel}{place ? ` · ${place}` : ''}</Text>
+        </View>
+        <Flag code="gn" size={22} />
+        <Pressable onPress={go('/settings')} hitSlop={8} accessibilityLabel="Paramètres">
+          <Ionicons name="settings-outline" size={24} color={C.text} />
+        </Pressable>
+        <Pressable onPress={go('/notifications')} hitSlop={8} accessibilityLabel="Notifications">
+          <Ionicons name="notifications-outline" size={25} color={C.text} />
+        </Pressable>
+      </View>
+
+      <ScrollView contentContainerStyle={{ paddingBottom: 130 }} showsVerticalScrollIndicator={false}>
+        {/* Mes commandes */}
+        <FadeIn style={{ backgroundColor: '#fff', paddingBottom: 14 }}>
+          <View style={[styles.row, { paddingHorizontal: 14, paddingTop: 12 }]}>
+            <Text style={{ flex: 1, fontFamily: F.heavy, fontSize: 20, color: C.text }}>Mes commandes</Text>
+            <Pressable onPress={go('/orders')} hitSlop={8} style={styles.row}>
+              <Text style={{ fontFamily: F.body, fontSize: 14, color: C.muted }}>Voir tout</Text>
+              <Ionicons name="chevron-forward" size={15} color={C.muted} />
+            </Pressable>
+          </View>
+          <View style={[styles.row, { marginTop: 14 }]}>
+            {(
+              [
+                ['wallet-outline', 'À payer'],
+                ['cube-outline', 'À expédier'],
+                ['bus-outline', 'Expédiées'],
+                ['chatbox-ellipses-outline', 'Ajouter un avis'],
+                ['return-down-back-outline', 'Retour'],
+              ] as const
+            ).map(([icon, label]) => (
+              <Pressy key={label} onPress={go('/orders')} style={{ flex: 1, alignItems: 'center' }}>
+                <Ionicons name={icon} size={27} color={C.text} />
+                <Text numberOfLines={1} style={{ fontFamily: F.body, fontSize: 12, color: C.text, marginTop: 6 }}>{label}</Text>
+              </Pressy>
+            ))}
+          </View>
+        </FadeIn>
 
         {/* Raccourcis */}
-        <Text style={{ marginHorizontal: 18, marginTop: 20, fontFamily: F.heavy, fontSize: 15, color: C.text }}>Raccourcis</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 18, marginTop: 10 }}>
+        <FadeIn index={1} style={[styles.row, { backgroundColor: '#fff', marginTop: 8, paddingVertical: 14 }]}>
           {(
             [
-              ['receipt-outline', 'Commandes', '/orders'],
-              ['heart-outline', 'Favoris', '/favorites'],
-              ['chatbubble-outline', 'Messages', '/messages'],
-              ['gift-outline', 'Parrainer', '/invite'],
-              ['star-outline', 'Mes points', '/rewards'],
-              ['help-circle-outline', 'Aide', '/support'],
+              ['time-outline', 'Historique', '/orders'],
+              ['heart-outline', 'Liste de favoris', '/favorites'],
+              ['chatbubble-ellipses-outline', 'Messages', '/messages'],
+              ['play-circle-outline', 'Vidéos', '/discover'],
             ] as const
           ).map(([icon, label, href]) => (
-            <Pressable key={label} onPress={() => router.push(href)} style={{ width: TILE, backgroundColor: C.field, borderRadius: 16, paddingVertical: 14, alignItems: 'center' }}>
-              <Ionicons name={icon} size={23} color={C.primary} />
-              <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.text, marginTop: 6 }}>{label}</Text>
-            </Pressable>
+            <Pressy key={label} onPress={go(href)} style={{ flex: 1, alignItems: 'center' }}>
+              <Ionicons name={icon} size={25} color={C.text} />
+              <Text numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 12.5, color: C.text, marginTop: 6 }}>{label}</Text>
+            </Pressy>
           ))}
+        </FadeIn>
+
+        <View style={{ backgroundColor: '#fff', marginTop: 8, paddingHorizontal: 14, paddingVertical: 14 }}>
+          {/* Bannière cadeau */}
+          <FadeIn index={2}>
+            <Pressy onPress={go('/invite')} style={[styles.row, { height: 84, borderRadius: 12, backgroundColor: '#BDEBFF', paddingHorizontal: 16, overflow: 'hidden' }]}>
+              <Text style={{ flex: 1, fontFamily: F.heavy, fontSize: 19, color: '#0B3B5C' }}>Invitez un ami,{'\n'}récupérez votre cadeau</Text>
+              <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#0B3B5C', alignItems: 'center', justifyContent: 'center', marginRight: 6 }}>
+                <Ionicons name="chevron-forward" size={14} color="#fff" />
+              </View>
+              <Ionicons name="gift" size={52} color={C.primary} />
+            </Pressy>
+          </FadeIn>
+
+          {/* Points et parrainage */}
+          <View style={[styles.row, { gap: 8, marginTop: 10 }]}>
+            <FadeIn index={3} style={{ flex: 1 }}>
+              <Pressy onPress={go('/rewards')} style={{ borderRadius: 12, backgroundColor: C.goldSoft, padding: 12, height: 96 }}>
+                <Text style={{ fontFamily: F.heavy, fontSize: 16, color: C.text }}>Mes points</Text>
+                <Text style={{ fontFamily: F.body, fontSize: 12, color: C.muted }}>Niveau {level.name}</Text>
+                <View style={[styles.row, { marginTop: 'auto' }]}>
+                  <View style={{ backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3 }}>
+                    <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.text }}>{points} pts</Text>
+                  </View>
+                  <View style={{ flex: 1 }} />
+                  <Ionicons name="star" size={30} color="#F5B700" />
+                </View>
+              </Pressy>
+            </FadeIn>
+            <FadeIn index={4} style={{ flex: 1 }}>
+              <Pressy onPress={go('/promos')} style={{ borderRadius: 12, backgroundColor: '#FFE4E8', padding: 12, height: 96 }}>
+                <View style={styles.row}>
+                  <Text style={{ fontFamily: F.heavy, fontSize: 16, color: C.text }}>Promos</Text>
+                  <View style={{ backgroundColor: C.gold, borderRadius: 4, paddingHorizontal: 4, marginLeft: 6 }}>
+                    <Text style={{ fontFamily: F.heavy, fontSize: 11, color: C.text }}>-%</Text>
+                  </View>
+                </View>
+                <Text style={{ fontFamily: F.body, fontSize: 12, color: C.muted }}>Offres du moment</Text>
+                <View style={[styles.row, { marginTop: 'auto' }]}>
+                  <View style={{ backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3 }}>
+                    <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.text }}>Découvrir</Text>
+                  </View>
+                  <View style={{ flex: 1 }} />
+                  <Ionicons name="pricetags" size={28} color={C.primary} />
+                </View>
+              </Pressy>
+            </FadeIn>
+          </View>
+
+          {/* Services */}
+          <View style={[styles.row, { marginTop: 16 }]}>
+            {(
+              [
+                ['headset-outline', 'Service client', '/support'],
+                ['cash-outline', 'Paiement', '/checkout'],
+                ['sparkles-outline', 'Assistant IA', '/assistant'],
+                ['receipt-outline', 'Payer après réception', '/legal'],
+                ['people-outline', 'Parrainer', '/invite'],
+              ] as const
+            ).map(([icon, label, href]) => (
+              <Pressy key={label} onPress={go(href)} style={{ flex: 1, alignItems: 'center' }}>
+                <Ionicons name={icon} size={25} color={C.text} />
+                <Text numberOfLines={2} style={{ fontFamily: F.body, fontSize: 11.5, color: C.text, marginTop: 6, textAlign: 'center' }}>{label}</Text>
+              </Pressy>
+            ))}
+          </View>
         </View>
 
         {/* Dernière commande */}
         {lastOrder ? (
-          <>
-            <View style={[styles.row, { marginHorizontal: 18, marginTop: 20 }]}>
-              <Text style={{ flex: 1, fontFamily: F.heavy, fontSize: 15, color: C.text }}>Dernière commande</Text>
-              <Pressable onPress={() => router.push('/orders')} hitSlop={8}>
-                <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.primary }}>Tout voir</Text>
-              </Pressable>
-            </View>
-            <Pressable onPress={() => router.push(`/order/${lastOrder.id}`)} style={{ marginHorizontal: 18, marginTop: 10, borderWidth: 1, borderColor: C.border, borderRadius: 18, padding: 14, backgroundColor: '#fff' }}>
-              <View style={[styles.row, { gap: 12 }]}>
-                <View style={{ width: 52, height: 52, borderRadius: 12, backgroundColor: C.field, overflow: 'hidden' }}>
-                  {lastOrder.items[0]?.photo ? <Image source={marketPhoto(lastOrder.items[0].photo)} style={{ flex: 1 }} contentFit="cover" /> : null}
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 14, color: C.text }}>{lastOrder.items[0]?.title ?? `Commande ${lastOrder.code}`}</Text>
-                  <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: C.muted }}>{gnf(lastOrder.totalGnf)}</Text>
-                </View>
+          <Pressable onPress={go(`/order/${lastOrder.id}`)} style={{ backgroundColor: '#fff', marginTop: 8, padding: 14 }}>
+            <Text style={{ fontFamily: F.heavy, fontSize: 16, color: C.text, marginBottom: 10 }}>Dernière commande</Text>
+            <View style={[styles.row, { gap: 12 }]}>
+              <View style={{ width: 56, height: 56, borderRadius: 8, backgroundColor: C.field, overflow: 'hidden' }}>
+                {lastOrder.items[0]?.photo ? <Image source={marketPhoto(lastOrder.items[0].photo)} style={{ flex: 1 }} contentFit="cover" /> : null}
               </View>
-              {lastOrder.status !== 'cancelled' ? (
-                <View style={{ flexDirection: 'row', gap: 4, marginTop: 14 }}>
-                  {ORDER_STEPS.map((st, i) => (
-                    <View key={st.key} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= ORDER_STEPS.findIndex((x) => x.key === lastOrder.status) ? C.primary : C.border }} />
-                  ))}
-                </View>
-              ) : null}
-              <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: lastOrder.status === 'cancelled' ? C.danger : C.primary, marginTop: 8 }}>{statusLabel(lastOrder.status)}</Text>
-            </Pressable>
-          </>
-        ) : null}
-        <View style={{ height: 20 }} />
-
-        {groups.map((g, gi) => (
-          <FadeIn key={g.title} index={gi + 1} style={{ marginHorizontal: 18, marginBottom: 16 }}>
-            <Text style={{ fontFamily: F.heavy, color: C.text, fontSize: 15, marginBottom: 10 }}>{g.title}</Text>
-            <View style={{ backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: C.border, overflow: 'hidden' }}>
-              {g.rows.map((r, i) => (
-                <Pressy key={r.label} onPress={() => router.push(r.href)} style={[styles.row, { paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: C.border }]}>
-                  <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name={r.icon} size={19} color={C.primary} />
-                  </View>
-                  <View style={{ flex: 1, marginLeft: 12 }}>
-                    <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.text }}>{r.label}</Text>
-                    {r.sub ? <Text style={[styles.muted, { fontSize: 12 }]}>{r.sub}</Text> : null}
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
-                </Pressy>
-              ))}
+              <View style={{ flex: 1 }}>
+                <Text numberOfLines={1} style={{ fontFamily: F.body, fontSize: 14, color: C.text }}>{lastOrder.items[0]?.title ?? `Commande ${lastOrder.code}`}</Text>
+                <Text style={{ fontFamily: F.heavy, fontSize: 15, color: C.text }}>{gnf(lastOrder.totalGnf)}</Text>
+                <Text style={{ fontFamily: F.semibold, fontSize: 12.5, color: lastOrder.status === 'cancelled' ? C.danger : C.green }}>{statusLabel(lastOrder.status)}</Text>
+              </View>
             </View>
-          </FadeIn>
+            {lastOrder.status !== 'cancelled' ? (
+              <View style={{ flexDirection: 'row', gap: 4, marginTop: 12 }}>
+                {ORDER_STEPS.map((st, i) => (
+                  <View key={st.key} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i <= ORDER_STEPS.findIndex((x) => x.key === lastOrder.status) ? C.green : C.border }} />
+                ))}
+              </View>
+            ) : null}
+          </Pressable>
+        ) : null}
+
+        {/* Espaces selon le profil, en liste simple */}
+        {groups.map((g) => (
+          <View key={g.title} style={{ backgroundColor: '#fff', marginTop: 8 }}>
+            <Text style={{ fontFamily: F.heavy, color: C.text, fontSize: 16, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 4 }}>{g.title}</Text>
+            {g.rows.map((r) => (
+              <Pressy key={r.label} onPress={go(r.href)} style={[styles.row, { paddingHorizontal: 14, minHeight: 52 }]}>
+                <Ionicons name={r.icon} size={22} color={C.text} />
+                <View style={{ flex: 1, marginLeft: 12, paddingVertical: 8 }}>
+                  <Text style={{ fontFamily: F.body, fontSize: 15, color: C.text }}>{r.label}</Text>
+                  {r.sub ? <Text style={{ fontFamily: F.body, fontSize: 12, color: C.muted }}>{r.sub}</Text> : null}
+                </View>
+                <Ionicons name="chevron-forward" size={17} color={C.text} />
+              </Pressy>
+            ))}
+          </View>
         ))}
 
         <Pressable
           onPress={() => Alert.alert('Se déconnecter', 'Voulez-vous vous déconnecter ?', [{ text: 'Annuler', style: 'cancel' }, { text: 'Se déconnecter', style: 'destructive', onPress: signOut }])}
-          style={[styles.row, { marginHorizontal: 16, justifyContent: 'center', height: 46, borderRadius: 8, borderWidth: 1, borderColor: C.danger }]}>
-          <Ionicons name="log-out-outline" size={20} color={C.danger} />
-          <Text style={{ marginLeft: 8, fontFamily: F.bold, fontSize: 15, color: C.danger }}>Se déconnecter</Text>
+          style={{ marginHorizontal: 14, marginTop: 16, height: 46, borderRadius: 4, backgroundColor: '#FF4747', alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: F.bold, fontSize: 15, color: '#fff' }}>Déconnexion</Text>
         </Pressable>
+        <View style={{ alignItems: 'center', marginTop: 14 }}>
+          <Logo height={22} />
+          <Text style={{ fontFamily: F.body, fontSize: 12, color: '#999', marginTop: 4 }}>© 2026 Bitiki · Amadou Technology</Text>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-const TILE = (Dimensions.get('window').width - 18 * 2 - 20) / 3;
 
 /** Niveau de fidélité selon les points : Bronze, Argent, Or. */
 function loyaltyLevel(p: number) {

@@ -135,7 +135,7 @@ export default function ListingScreen() {
               return url ? (
                 <Image source={url} cachePolicy="memory-disk" style={{ width: W, height: W * 0.9 }} contentFit="cover" transition={250} />
               ) : (
-                <LinearGradient colors={['#E8F0FF', '#E0E9FF']} style={{ width: W, height: W * 0.9, alignItems: 'center', justifyContent: 'center' }}>
+                <LinearGradient colors={['#FFEDEF', '#E0E9FF']} style={{ width: W, height: W * 0.9, alignItems: 'center', justifyContent: 'center' }}>
                   <Ionicons name="image-outline" size={48} color={C.muted} />
                 </LinearGradient>
               );
@@ -192,7 +192,7 @@ export default function ListingScreen() {
           </Text>
           {item.status === 'sold' ? (
             <View style={{ marginTop: 10, backgroundColor: C.primarySoft, borderRadius: 12, padding: 10 }}>
-              <Text style={{ fontFamily: F.bold, color: '#1E3A8A' }}>Cet article est marqué comme vendu.</Text>
+              <Text style={{ fontFamily: F.bold, color: '#B8001F' }}>Cet article est marqué comme vendu.</Text>
             </View>
           ) : null}
 

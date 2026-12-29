@@ -168,7 +168,7 @@ export default function Verification() {
       ) : doc?.status === 'pending' && paid ? (
         <FadeIn>
           <SoftCard style={{ alignItems: 'center', padding: 28 }}>
-            <Pastille icon="time" size={84} color="#1D4ED8" bg="#EFF4FF" />
+            <Pastille icon="time" size={84} color="#1D4ED8" bg="#FFF1F2" />
             <Text style={{ fontFamily: F.displayHeavy, fontSize: 20, color: NAVY, marginTop: 14, textAlign: 'center' }}>Paiement reçu, activation du badge</Text>
             <Text style={{ fontFamily: F.medium, color: INK2, textAlign: 'center', marginTop: 6 }}>Votre badge vérifié s’active dans quelques instants. Vous recevrez une notification.</Text>
           </SoftCard>

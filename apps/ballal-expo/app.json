@@ -14,7 +14,7 @@
       "package": "com.amadoutechnology.ballal",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FFFFFF"
+        "backgroundColor": "#E8213B"
       },
       "allowBackup": false,
       "versionCode": 1,

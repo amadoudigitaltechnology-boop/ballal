@@ -1,23 +1,26 @@
 /** Palette et typographie BITIKI (identiques à l'application Flutter). */
 export const C = {
-  primary: '#1A56DB',
-  primaryDark: '#0B2A6F',
-  primarySoft: '#E8F0FF',
-  accent: '#1A56DB',
-  accentSoft: '#EFF4FF',
-  bg: '#F5F7FB',
-  field: '#F3F6FC',
+  primary: '#E8213B',
+  primaryDark: '#B8001F',
+  primarySoft: '#FFEDEF',
+  accent: '#E8213B',
+  accentSoft: '#FFF1F2',
+  bg: '#F5F5F5',
+  field: '#F2F2F2',
   white: '#FFFFFF',
-  text: '#0F172A',
-  navy: '#0F172A',
-  muted: '#5B6577',
-  border: '#E3E8F2',
-  success: '#16A34A',
-  danger: '#DC2626',
-  star: '#1A56DB',
+  text: '#191919',
+  navy: '#191919',
+  muted: '#757575',
+  border: '#EBEBEB',
+  success: '#00A650',
+  danger: '#E8213B',
+  star: '#191919',
+  green: '#00A650',
+  gold: '#FFE45C',
+  goldSoft: '#FFF2B3',
 } as const;
 
-export const brandGradient = ['#2F6BFF', '#1A56DB', '#0B2A6F'] as const;
+export const brandGradient = ['#FF4D5E', '#E8213B', '#B8001F'] as const;
 
 export const F = {
   display: 'Jakarta-700',

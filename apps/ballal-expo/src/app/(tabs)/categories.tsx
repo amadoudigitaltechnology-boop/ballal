@@ -7,97 +7,114 @@ import { Dimensions, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { styles } from '@/components/ui';
+import { FadeIn, styles } from '@/components/ui';
 import { families, type Category } from '@/lib/api';
 import { MARKET_CATEGORIES, marketPhoto, type Listing } from '@/lib/market';
 import { C, F } from '@/lib/theme';
 
 const W = Dimensions.get('window').width;
-const TILE = (W - 18 * 2 - 12) / 2;
+const SIDE = 108;
+const CELL = (W - SIDE - 12 * 2 - 8 * 2) / 3;
+const PROS = '__pros';
 
-/** Catégories : grandes tuiles avec une photo réelle de la catégorie, puis les métiers des professionnels. */
+/** Boutique façon AliExpress : catégories à gauche, articles en images à droite. */
 export default function Categories() {
   const [jobs, setJobs] = useState<Category[]>([]);
-  const [cover, setCover] = useState<Record<string, { photo: string | null; n: number }>>({});
+  const [feed, setFeed] = useState<Listing[]>([]);
+  const [sel, setSel] = useState<string>(MARKET_CATEGORIES[0]?.key ?? PROS);
+  const [tab, setTab] = useState(0);
   useEffect(() => {
     families().then(setJobs).catch(() => undefined);
-    // Photo de couverture et nombre d'articles par catégorie, tirés du dernier fil de l'accueil.
     AsyncStorage.getItem('bitiki_feed_v1')
-      .then((raw) => {
-        if (!raw) return;
-        const out: Record<string, { photo: string | null; n: number }> = {};
-        for (const l of JSON.parse(raw) as Listing[]) {
-          const c = out[l.category] ?? { photo: null, n: 0 };
-          c.n += 1;
-          if (!c.photo && l.photos[0]) c.photo = l.photos[0];
-          out[l.category] = c;
-        }
-        setCover(out);
-      })
+      .then((raw) => raw && setFeed(JSON.parse(raw) as Listing[]))
       .catch(() => undefined);
   }, []);
+  const cat = MARKET_CATEGORIES.find((c) => c.key === sel);
+  let list = feed.filter((l) => l.category === sel);
+  if (tab === 1) list = [...list].sort((a, b) => b.views - a.views);
+  if (tab === 2) list = list.filter((l) => l.oldPriceGnf);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 110 }} showsVerticalScrollIndicator={false}>
-        <View style={{ paddingHorizontal: 18, paddingTop: 14 }}>
-          <Text style={{ fontFamily: F.heavy, fontSize: 26, color: C.text, letterSpacing: -0.4 }}>Catégories</Text>
-          <Pressable onPress={() => router.push('/market')} style={[styles.row, { marginTop: 14, height: 48, borderRadius: 14, backgroundColor: C.field, paddingHorizontal: 14 }]}>
-            <Ionicons name="search" size={18} color="#64748B" />
-            <Text style={{ marginLeft: 10, fontFamily: F.body, fontSize: 14, color: '#64748B' }}>Chercher un article</Text>
-          </Pressable>
-        </View>
+      <View style={[styles.row, { paddingHorizontal: 12, paddingVertical: 8, gap: 12 }]}>
+        <Pressable onPress={() => router.push('/market')} style={[styles.row, { flex: 1, height: 42, borderRadius: 21, borderWidth: 2, borderColor: C.text, paddingLeft: 12, paddingRight: 3 }]}>
+          <Ionicons name="camera-outline" size={21} color={C.text} />
+          <View style={{ width: 1, height: 16, backgroundColor: '#D0D0D0', marginHorizontal: 10 }} />
+          <Text style={{ flex: 1, fontFamily: F.medium, fontSize: 15, color: C.text }}>{cat ? cat.label.toLowerCase() : 'professionnels'}</Text>
+          <View style={{ width: 50, height: 32, borderRadius: 16, backgroundColor: C.text, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="search" size={18} color="#fff" />
+          </View>
+        </Pressable>
+        <Pressable onPress={() => router.push('/notifications')} hitSlop={8} accessibilityLabel="Notifications">
+          <Ionicons name="notifications-outline" size={26} color={C.text} />
+        </Pressable>
+      </View>
 
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 18, paddingTop: 16 }}>
-          {MARKET_CATEGORIES.map((c, i) => {
-            const info = cover[c.key];
+      <View style={{ flex: 1, flexDirection: 'row' }}>
+        {/* Colonne de gauche */}
+        <ScrollView style={{ width: SIDE, flexGrow: 0, backgroundColor: '#F5F5F5' }} contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+          {[...MARKET_CATEGORIES.map((c) => ({ key: c.key, label: c.label })), { key: PROS, label: 'Professionnels' }].map((c) => {
+            const on = c.key === sel;
             return (
-              <Pressable
-                key={c.key}
-                onPress={() => router.push({ pathname: '/market', params: { cat: c.key } })}
-                style={({ pressed }) => ({ width: TILE, borderRadius: 20, overflow: 'hidden', backgroundColor: C.field, opacity: pressed ? 0.9 : 1 })}>
-                <View style={{ height: 92, backgroundColor: '#E6ECF6', alignItems: 'center', justifyContent: 'center' }}>
-                  {info?.photo ? (
-                    <Image source={marketPhoto(info.photo)} style={{ width: '100%', height: '100%' }} contentFit="cover" />
-                  ) : (
-                    <Ionicons name={`${c.icon}-outline` as keyof typeof Ionicons.glyphMap} size={34} color={C.primary} />
-                  )}
-                </View>
-                <View style={{ paddingHorizontal: 12, paddingTop: 10, paddingBottom: 12 }}>
-                  <Text style={{ fontFamily: F.heavy, fontSize: 15, color: C.text }}>{c.label}</Text>
-                  <Text style={{ fontFamily: F.medium, fontSize: 12, color: C.muted, marginTop: 2 }}>
-                    {info?.n ? `${info.n} article${info.n > 1 ? 's' : ''} récents` : 'Voir les articles'}
-                  </Text>
-                </View>
+              <Pressable key={c.key} onPress={() => { setSel(c.key); setTab(0); }} style={{ minHeight: 62, justifyContent: 'center', paddingHorizontal: 12, backgroundColor: on ? '#fff' : 'transparent' }}>
+                {on ? <View style={{ position: 'absolute', left: 0, top: 16, bottom: 16, width: 3, borderRadius: 2, backgroundColor: C.primary }} /> : null}
+                <Text style={{ fontFamily: on ? F.bold : F.body, fontSize: 14, color: on ? C.primary : C.text }}>{c.label}</Text>
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
 
-        <Pressable onPress={() => router.navigate('/pros')} style={[styles.row, { marginHorizontal: 18, marginTop: 16, borderRadius: 18, borderWidth: 1, borderColor: C.border, padding: 14, gap: 12 }]}>
-          <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="construct-outline" size={22} color={C.primary} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: F.bold, fontSize: 14.5, color: C.text }}>Trouver un professionnel</Text>
-            <Text style={{ fontFamily: F.body, fontSize: 12.5, color: C.muted }}>Plombiers, électriciens, coiffeuses</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
-        </Pressable>
-
-        {jobs.length ? (
-          <>
-            <Text style={{ paddingHorizontal: 18, paddingTop: 22, paddingBottom: 10, fontFamily: F.heavy, fontSize: 17, color: C.text }}>Métiers</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 18 }}>
-              {jobs.map((j) => (
-                <Pressable key={j.id} onPress={() => router.push({ pathname: '/search', params: { category: j.id, name: j.name } })} style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: C.border }}>
-                  <Text style={{ fontFamily: F.semibold, fontSize: 13, color: C.text }}>{j.name}</Text>
+        {/* Panneau de droite */}
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 12, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+          {sel === PROS ? (
+            <FadeIn key={PROS}>
+              <Pressable onPress={() => router.navigate('/pros')} style={{ borderRadius: 12, backgroundColor: C.green, padding: 14 }}>
+                <Text style={{ fontFamily: F.heavy, fontSize: 17, color: '#fff' }}>Trouver un professionnel</Text>
+                <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: '#E8FFF1', marginTop: 2 }}>Plombiers, électriciens, coiffeuses…</Text>
+              </Pressable>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
+                {jobs.map((j) => (
+                  <Pressable key={j.id} onPress={() => router.push({ pathname: '/search', params: { category: j.id, name: j.name } })} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: '#F2F2F2' }}>
+                    <Text style={{ fontFamily: F.medium, fontSize: 13, color: C.text }}>{j.name}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </FadeIn>
+          ) : (
+            <FadeIn key={sel}>
+              <Pressable onPress={() => router.push({ pathname: '/market', params: { cat: sel } })} style={{ borderRadius: 12, backgroundColor: '#EAF3FF', padding: 12 }}>
+                <Text style={{ fontFamily: F.heavy, fontSize: 16, color: '#0A6CFF' }}>{cat?.label} <Text style={{ color: C.primary }}>+</Text></Text>
+                <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: C.text, marginTop: 2 }}>Tous les articles de la catégorie</Text>
+              </Pressable>
+              <View style={[styles.row, { gap: 8, marginTop: 12, marginBottom: 12 }]}>
+                {['Pour vous', 'Tendances', 'Promos'].map((l, i) => (
+                  <Pressable key={l} onPress={() => setTab(i)} style={{ paddingHorizontal: 12, height: 32, justifyContent: 'center', borderRadius: 6, borderWidth: 1, borderColor: tab === i ? C.primary : '#F2F2F2', backgroundColor: tab === i ? '#fff' : '#F2F2F2' }}>
+                    <Text style={{ fontFamily: F.semibold, fontSize: 13, color: tab === i ? C.primary : C.text }}>{l}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {list.slice(0, 11).map((l, i) => (
+                  <FadeIn key={l.id} index={i}>
+                    <Pressable onPress={() => router.push(`/market/${l.id}`)} style={{ width: CELL, alignItems: 'center' }}>
+                      <View style={{ width: CELL, height: CELL, borderRadius: 10, overflow: 'hidden', backgroundColor: '#F5F5F5' }}>
+                        {l.photos[0] ? <Image source={marketPhoto(l.photos[0])} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={200} /> : null}
+                      </View>
+                      <Text numberOfLines={2} style={{ fontFamily: F.body, fontSize: 12, color: C.text, textAlign: 'center', marginTop: 5 }}>{l.title}</Text>
+                    </Pressable>
+                  </FadeIn>
+                ))}
+                <Pressable onPress={() => router.push({ pathname: '/market', params: { cat: sel } })} style={{ width: CELL, alignItems: 'center' }}>
+                  <View style={{ width: CELL, height: CELL, borderRadius: 10, backgroundColor: '#F2F2F2', alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name="ellipsis-horizontal" size={26} color={C.text} />
+                  </View>
+                  <Text style={{ fontFamily: F.body, fontSize: 12, color: C.text, marginTop: 5 }}>Voir plus</Text>
                 </Pressable>
-              ))}
-            </View>
-          </>
-        ) : null}
-      </ScrollView>
+              </View>
+            </FadeIn>
+          )}
+        </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }

@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { LinearGradient } from '@/components/Flat';
 import { router } from 'expo-router';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Animated, Easing, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -22,33 +22,49 @@ export default function Cart() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
-      <View style={[styles.row, { paddingHorizontal: 16, height: 54 }]}>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: F.displayHeavy, fontSize: 20, color: C.text }}>Mon panier</Text>
-          <Text style={{ fontFamily: F.medium, fontSize: 12, color: C.muted }}>{n ? `${n} article${n > 1 ? 's' : ''}${sellers > 1 ? ` · ${sellers} vendeurs` : ''}` : 'Aucun article pour le moment'}</Text>
+      <View style={[styles.row, { paddingHorizontal: 14, height: 54, backgroundColor: '#fff', gap: 14 }]}>
+        <Text style={{ flex: 1, fontFamily: F.heavy, fontSize: 20, color: C.text }}>Panier ({n})</Text>
+        <View style={styles.row}>
+          <Ionicons name="location-outline" size={20} color={C.text} />
+          <Text style={{ fontFamily: F.body, fontSize: 14, color: C.text, marginLeft: 2 }}>Guinée</Text>
         </View>
-        {n ? (
-          <Pressable
-            hitSlop={10}
-            onPress={() => Alert.alert('Vider le panier', 'Retirer tous les articles ?', [{ text: 'Annuler', style: 'cancel' }, { text: 'Vider', style: 'destructive', onPress: clearCart }])}
-            style={[styles.row, { height: 32, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#FEF2F2' }]}>
-            <Ionicons name="trash-outline" size={15} color={C.danger} />
-            <Text style={{ marginLeft: 5, fontFamily: F.bold, fontSize: 12, color: C.danger }}>Vider</Text>
-          </Pressable>
-        ) : null}
+        <Pressable onPress={() => router.push('/favorites')} hitSlop={8} accessibilityLabel="Favoris">
+          <Ionicons name="heart-outline" size={23} color={C.text} />
+        </Pressable>
+        <Pressable
+          hitSlop={8}
+          accessibilityLabel="Vider le panier"
+          onPress={() => n && Alert.alert('Vider le panier', 'Retirer tous les articles ?', [{ text: 'Annuler', style: 'cancel' }, { text: 'Vider', style: 'destructive', onPress: clearCart }])}>
+          <Ionicons name="trash-outline" size={22} color={C.text} />
+        </Pressable>
       </View>
 
       {!n ? (
-        <ScrollView contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24, paddingBottom: 120 }}>
-          <FadeIn style={{ alignItems: 'center', alignSelf: 'stretch' }}>
-            <Ionicons name="cart-outline" size={64} color="#A1A1AA" />
-            <Text style={{ fontFamily: F.bold, fontSize: 18, color: C.text, marginTop: 12 }}>Votre panier est vide</Text>
-            <Text style={[styles.muted, { textAlign: 'center', marginTop: 6, fontSize: 13.5 }]}>Ajoutez des articles pour passer commande.</Text>
-            <Pressy onPress={() => router.push('/market')} style={{ alignSelf: 'stretch', marginTop: 18 }}>
-              <LinearGradient colors={['#3B82F6', C.accent]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.row, { height: 48, borderRadius: 8, justifyContent: 'center' }]}>
-                <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 15 }}>Voir les articles</Text>
-              </LinearGradient>
+        <ScrollView contentContainerStyle={{ paddingBottom: 130 }}>
+          <FadeIn style={{ alignItems: 'center', backgroundColor: '#fff', paddingVertical: 26, paddingHorizontal: 24 }}>
+            <Bounce />
+            <Text style={{ fontFamily: F.bold, fontSize: 17, color: C.text, marginTop: 12 }}>Pas encore d’articles ?</Text>
+            <Text style={{ fontFamily: F.body, fontSize: 13.5, color: C.muted, marginTop: 4 }}>Continuez votre shopping pour en trouver.</Text>
+            <Pressy onPress={() => router.push('/market')} style={{ marginTop: 18, height: 44, paddingHorizontal: 34, borderRadius: 22, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 15 }}>Parcourir les articles</Text>
             </Pressy>
+            <Pressy onPress={() => router.push('/favorites')} style={{ marginTop: 10, height: 40, paddingHorizontal: 26, borderRadius: 20, backgroundColor: '#F2F2F2', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: C.text, fontFamily: F.bold, fontSize: 14 }}>Mes favoris</Text>
+            </Pressy>
+          </FadeIn>
+          <FadeIn index={1} style={{ backgroundColor: '#fff', marginTop: 8, padding: 14 }}>
+            <View style={styles.row}>
+              <Ionicons name="shield-checkmark-outline" size={21} color={C.text} />
+              <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.bold, fontSize: 16, color: C.text }}>Sécurité et vie privée</Text>
+            </View>
+            <Text style={{ fontFamily: F.body, fontSize: 13.5, color: C.muted, marginTop: 8 }}>Paiement à la livraison · Vendeurs vérifiés · Données protégées</Text>
+            <View style={[styles.row, { gap: 8, marginTop: 12 }]}>
+              {(['Orange Money', 'MTN MoMo', 'Espèces', 'Carte'] as const).map((m) => (
+                <View key={m} style={{ flex: 1, height: 34, borderRadius: 4, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 11, color: m === 'Orange Money' ? '#FF6600' : m === 'MTN MoMo' ? '#C9A400' : C.text }}>{m}</Text>
+                </View>
+              ))}
+            </View>
           </FadeIn>
         </ScrollView>
       ) : (
@@ -115,33 +131,14 @@ export default function Cart() {
           </ScrollView>
 
           {/* Barre de commande */}
-          <View
-            style={{
-              position: 'absolute',
-              left: 12,
-              right: 12,
-              bottom: 92,
-              backgroundColor: '#fff',
-              borderRadius: 22,
-              padding: 10,
-              paddingLeft: 16,
-              flexDirection: 'row',
-              alignItems: 'center',
-              shadowColor: '#0B1B3F',
-              shadowOpacity: 0.12,
-              shadowRadius: 16,
-              shadowOffset: { width: 0, height: 6 },
-              elevation: 8,
-            }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: F.medium, fontSize: 11.5, color: C.muted }}>Total à payer</Text>
-              <Text numberOfLines={1} style={{ fontFamily: F.displayHeavy, fontSize: 19, color: C.text }}>{gnf(total)}</Text>
+          <View style={[styles.row, { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 0.5, borderTopColor: '#E5E5E5' }]}>
+            <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="checkmark" size={14} color="#fff" />
             </View>
-            <Pressy onPress={() => router.push('/checkout')}>
-              <LinearGradient colors={['#3B82F6', C.accent]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.row, { height: 46, paddingHorizontal: 20, borderRadius: 23 }]}>
-                <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 15 }}>Commander</Text>
-                <Ionicons name="arrow-forward" size={17} color="#fff" style={{ marginLeft: 6 }} />
-              </LinearGradient>
+            <Text style={{ fontFamily: F.body, fontSize: 14, color: C.text, marginLeft: 6 }}>Tout</Text>
+            <Text numberOfLines={1} style={{ flex: 1, textAlign: 'right', fontFamily: F.heavy, fontSize: 18, color: C.text, marginRight: 10 }}>{gnf(total)}</Text>
+            <Pressy onPress={() => router.push('/checkout')} style={{ height: 44, paddingHorizontal: 22, borderRadius: 22, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 15 }}>Paiement ({n})</Text>
             </Pressy>
           </View>
         </>
@@ -156,5 +153,26 @@ function Line({ label, value, strong, muted }: { label: string; value: string; s
       <Text style={{ flex: 1, fontFamily: strong ? F.bold : F.medium, fontSize: strong ? 15 : 13.5, color: strong ? C.text : '#475569' }}>{label}</Text>
       <Text style={{ fontFamily: strong ? F.displayHeavy : F.semibold, fontSize: strong ? 18 : 13.5, color: muted ? C.muted : strong ? C.accent : C.text }}>{value}</Text>
     </View>
+  );
+}
+
+/** Panier qui sautille sur l'écran vide. */
+function Bounce() {
+  const v = useState(() => new Animated.Value(0))[0];
+  useEffect(() => {
+    const a = Animated.loop(
+      Animated.sequence([
+        Animated.timing(v, { toValue: 1, duration: 450, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(v, { toValue: 0, duration: 450, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+        Animated.delay(500),
+      ]),
+    );
+    a.start();
+    return () => a.stop();
+  }, [v]);
+  return (
+    <Animated.View style={{ transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -14] }) }, { rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-8deg'] }) }] }}>
+      <Ionicons name="basket" size={78} color={C.primary} />
+    </Animated.View>
   );
 }
