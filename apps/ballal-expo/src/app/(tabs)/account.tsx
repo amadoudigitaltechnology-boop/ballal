@@ -291,7 +291,7 @@ export default function Account() {
                 ['headset-outline', 'Service client', '/support'],
                 ['cash-outline', 'Paiement', '/checkout'],
                 ['sparkles-outline', 'Assistant IA', '/assistant'],
-                ['receipt-outline', 'Payer après réception', '/legal'],
+                ['logo-whatsapp', 'Alertes WhatsApp', '/alerts'],
                 ['people-outline', 'Parrainer', '/invite'],
               ] as const
             ).map(([icon, label, href]) => (

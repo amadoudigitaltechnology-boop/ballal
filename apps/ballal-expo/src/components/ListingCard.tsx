@@ -2,7 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
+import { Alert, Animated } from 'react-native';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/T';
 
@@ -56,9 +58,10 @@ export function ListingCard({ item, width, photoHeight }: { item: Listing; width
             onPress={() => {
               Haptics.selectionAsync().catch(() => undefined);
               toggleFavorite(uid, item.id);
+              if (!fav) askAlerts();
             }}
             style={{ position: 'absolute', right: 6, bottom: 6, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name={fav ? 'heart' : 'heart-outline'} size={16} color={fav ? '#E8213B' : '#191919'} />
+            <Heart on={fav} />
           </Pressable>
         ) : null}
       </View>
@@ -131,5 +134,34 @@ function CyclingPhoto({ urls }: { urls: string[] }) {
         </View>
       ) : null}
     </View>
+  );
+}
+
+/** Au premier favori : proposer les alertes d'offres sur WhatsApp et par e-mail (une seule fois). */
+function askAlerts() {
+  AsyncStorage.getItem('bitiki_alert_prompt')
+    .then((v) => {
+      if (v) return;
+      AsyncStorage.setItem('bitiki_alert_prompt', '1').catch(() => undefined);
+      Alert.alert('Ne ratez pas les promos', 'Recevoir les offres semblables sur WhatsApp et par e-mail ?', [
+        { text: 'Plus tard', style: 'cancel' },
+        { text: 'Oui, activer', onPress: () => router.push('/alerts') },
+      ]);
+    })
+    .catch(() => undefined);
+}
+
+/** Cœur qui « saute » quand on l'ajoute aux favoris. */
+function Heart({ on }: { on: boolean }) {
+  const [v] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!on) return;
+    v.setValue(0.4);
+    Animated.spring(v, { toValue: 1, friction: 3, tension: 220, useNativeDriver: true }).start();
+  }, [on, v]);
+  return (
+    <Animated.View style={{ transform: [{ scale: v }] }}>
+      <Ionicons name={on ? 'heart' : 'heart-outline'} size={16} color={on ? '#E8213B' : '#191919'} />
+    </Animated.View>
   );
 }

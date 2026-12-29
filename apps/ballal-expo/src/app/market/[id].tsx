@@ -256,6 +256,13 @@ export default function ListingScreen() {
               ) : null}
             </View>
           ) : null}
+          {!mine ? (
+            <Pressable onPress={() => router.push('/alerts')} style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', backgroundColor: '#E9F9EF', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10 }}>
+              <Ionicons name="logo-whatsapp" size={22} color="#25D366" />
+              <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.semibold, fontSize: 13, color: '#0B5D2A' }}>Recevez les offres comme celle-ci sur WhatsApp et par e-mail</Text>
+              <Ionicons name="chevron-forward" size={16} color="#0B5D2A" />
+            </Pressable>
+          ) : null}
           {item.description ? <Text style={{ marginTop: 14, fontFamily: F.body, fontSize: 14, lineHeight: 21, color: '#334155' }}>{item.description}</Text> : null}
           <Text style={{ marginTop: 12, fontFamily: F.body, fontSize: 12, color: C.muted }}>Conseil : vérifiez l’article avant de payer.</Text>
         </View>

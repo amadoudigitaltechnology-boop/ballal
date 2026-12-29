@@ -94,6 +94,7 @@ export default function Admin() {
               }}
             />
           }>
+          <ResetPassword />
           <FadeIn style={{ flexDirection: 'row', gap: 10 }}>
             <Big index={0} label="Revenus Bitiki" amount={d.income_gnf} sub={`Ce mois : ${usd(d.income_month_gnf)}`} color={C.success} icon="wallet" />
             <Big index={1} label="Ventes livrées" amount={d.sales_gnf} sub={`${d.orders_delivered} commande(s)`} color={C.accent} icon="bag-check" />
@@ -393,6 +394,41 @@ function Referrals() {
           </View>
         ))
       )}
+    </View>
+  );
+}
+
+/** Remettre le mot de passe d'un client qui a écrit sur WhatsApp (comptes par téléphone). */
+function ResetPassword() {
+  const [phone, setPhone] = useState('');
+  const [pwd, setPwd] = useState('');
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    setBusy(true);
+    const { data, error } = await supabase.functions.invoke('admin-reset-password', { body: { phone, password: pwd } });
+    setBusy(false);
+    if (error || !data?.ok) {
+      let code = '';
+      try {
+        code = (await (error as { context?: Response })?.context?.json())?.error ?? '';
+      } catch {
+        // rien
+      }
+      return Alert.alert('Mot de passe', code === 'not_found' ? 'Aucun compte avec ce numéro.' : code === 'weak_password' ? '8 caractères minimum, avec au moins une lettre et un chiffre.' : code === 'bad_phone' ? 'Numéro complet avec l’indicatif, ex. 224620000000.' : 'Échec de la réinitialisation.');
+    }
+    Alert.alert('Mot de passe changé', `Donnez ce nouveau mot de passe à ${data.name || 'ce client'} sur WhatsApp. Il pourra le modifier dans Compte.`);
+    setPhone('');
+    setPwd('');
+  };
+  return (
+    <View style={{ backgroundColor: '#fff', borderRadius: 12, padding: 14, gap: 8 }}>
+      <Text style={{ fontFamily: F.heavy, fontSize: 16, color: C.text }}>Mot de passe oublié d’un client</Text>
+      <Text style={{ fontFamily: F.body, fontSize: 12.5, color: C.muted }}>Le client vous écrit sur WhatsApp : vérifiez que c’est bien lui, puis donnez-lui un nouveau mot de passe.</Text>
+      <TextInput value={phone} onChangeText={setPhone} placeholder="Numéro avec indicatif (ex. 224620000000)" keyboardType="phone-pad" placeholderTextColor="#999" style={{ height: 44, borderWidth: 1, borderColor: '#DADADA', borderRadius: 8, paddingHorizontal: 12, color: C.text }} />
+      <TextInput value={pwd} onChangeText={setPwd} placeholder="Nouveau mot de passe" autoCapitalize="none" placeholderTextColor="#999" style={{ height: 44, borderWidth: 1, borderColor: '#DADADA', borderRadius: 8, paddingHorizontal: 12, color: C.text }} />
+      <Pressable onPress={busy ? undefined : go} style={{ height: 44, borderRadius: 22, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ fontFamily: F.bold, fontSize: 14.5, color: '#fff' }}>{busy ? 'Un instant…' : 'Remettre le mot de passe'}</Text>
+      </Pressable>
     </View>
   );
 }

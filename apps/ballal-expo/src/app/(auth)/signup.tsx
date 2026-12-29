@@ -26,14 +26,14 @@ const ROLES: { k: Role; label: string; sub: string; icon: keyof typeof MaterialC
 ];
 type StepKey = 'role' | 'quick' | 'identity' | 'shop' | 'contact' | 'address' | 'logo' | 'vehicle' | 'id' | 'password';
 const FLOWS: Record<Role, StepKey[]> = {
-  client: ['role', 'quick'],
+  client: ['quick'],
   // Même inscription courte pour tous : le vendeur et le livreur complètent leur boutique ou leur véhicule ensuite, dans leur espace.
-  seller: ['role', 'quick'],
-  courier: ['role', 'quick'],
+  seller: ['quick'],
+  courier: ['quick'],
 };
 const TITLES: Record<StepKey, [string, string]> = {
   role: ['Créer un compte', 'Quel est votre profil ?'],
-  quick: ['Vos informations', 'Votre numéro sert à vous connecter.'],
+  quick: ['Créer un compte', 'Une seule étape : votre numéro sert à vous connecter.'],
   identity: ['Qui êtes-vous ?', 'Votre nom et votre date de naissance.'],
   shop: ['Votre boutique', 'Présentez votre activité.'],
   contact: ['Vos coordonnées', 'Votre numéro devient votre identifiant.'],
@@ -319,6 +319,19 @@ export default function Signup() {
       case 'quick':
         return (
           <>
+            <View style={[styles.row, { backgroundColor: '#F5F5F5', borderRadius: 22, padding: 3 }]}>
+              {(
+                [
+                  ['client', 'Acheter'],
+                  ['seller', 'Vendre'],
+                  ['courier', 'Livrer'],
+                ] as const
+              ).map(([k, l]) => (
+                <Pressable key={k} onPress={() => setRole(k)} style={{ flex: 1, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: role === k ? '#fff' : 'transparent', shadowColor: '#000', shadowOpacity: role === k ? 0.08 : 0, shadowRadius: 4, elevation: role === k ? 2 : 0 }}>
+                  <Text style={{ fontFamily: role === k ? F.bold : F.medium, fontSize: 14, color: role === k ? '#E8213B' : NAVY }}>{l}</Text>
+                </Pressable>
+              ))}
+            </View>
             <Field icon="person" label="Nom complet" placeholder="Ex : Mamadou Diallo" value={f.name} onChangeText={set('name')} autoCapitalize="words" />
             {phoneRow()}
             {pwField()}
@@ -422,26 +435,20 @@ export default function Signup() {
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20 }}>
         <View style={styles.row}>
           <Pressable onPress={prev} hitSlop={10} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="chevron-back" size={22} color={NAVY} />
+            <Ionicons name="close" size={26} color={NAVY} />
           </Pressable>
           <View style={{ flex: 1, alignItems: 'center' }}>
-            <Image source={require('../../../assets/bitiki-logo-full.webp')} style={{ width: 100, height: 44 }} contentFit="contain" />
+            <Text style={{ fontFamily: F.heavy, fontSize: 26, color: '#E8213B', letterSpacing: -1 }}>Bitiki</Text>
           </View>
-          <View style={{ paddingHorizontal: 4, height: 40, justifyContent: 'center' }}>
-            <Text style={{ fontFamily: F.medium, fontSize: 13, color: '#6B6B70' }}>{step + 1}/{steps.length}</Text>
-          </View>
-        </View>
-        {/* Barre de progression continue */}
-        <View style={{ height: 4, borderRadius: 2, backgroundColor: LINE, marginTop: 10, overflow: 'hidden' }}>
-          <LinearGradient colors={['#E8213B']} style={{ width: `${((step + 1) / steps.length) * 100}%`, height: 4, borderRadius: 2 }} />
+          <View style={{ width: 40 }} />
         </View>
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 14, paddingBottom: 150 }} keyboardShouldPersistTaps="handled">
         <StepAnim k={`${role}-${key}`} back={back}>
           {step === 0 ? (
-            <View style={{ height: 210, marginBottom: 14, alignItems: 'center', justifyContent: 'flex-end' }}>
-              <View style={{ position: 'absolute', bottom: 0, width: 200, height: 200, borderRadius: 100, backgroundColor: '#EAF1FF', borderWidth: 3, borderColor: '#fff' }} />
-              <Image source={people.woman_phone} style={{ width: 230, height: 210 }} contentFit="contain" contentPosition="bottom" />
+            <View style={{ height: 150, marginBottom: 10, alignItems: 'center', justifyContent: 'flex-end' }}>
+              <View style={{ position: 'absolute', bottom: 0, width: 140, height: 140, borderRadius: 70, backgroundColor: '#FFEDEF', borderWidth: 3, borderColor: '#fff' }} />
+              <Image source={people.woman_phone} style={{ width: 170, height: 150 }} contentFit="contain" contentPosition="bottom" />
             </View>
           ) : null}
           <Text style={{ fontFamily: F.heavy, fontSize: 22, color: NAVY }}>{TITLES[key][0]}</Text>
@@ -453,6 +460,14 @@ export default function Signup() {
         <Pressable onPress={busy ? undefined : next} style={({ pressed }) => ({ height: 50, borderRadius: 8, backgroundColor: '#E8213B', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
           <Text style={{ fontFamily: F.bold, fontSize: 16, color: '#fff' }}>{busy || (last ? 'Créer mon compte' : 'Continuer')}</Text>
         </Pressable>
+        <View style={[styles.row, { justifyContent: 'center', gap: 14, paddingTop: 10 }]}>
+          {['Gratuit', '30 secondes', 'Sans e-mail'].map((t) => (
+            <View key={t} style={[styles.row, { gap: 4 }]}>
+              <Ionicons name="checkmark-circle" size={14} color="#00A650" />
+              <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: '#52525B' }}>{t}</Text>
+            </View>
+          ))}
+        </View>
         {step === 0 ? (
           <Pressable onPress={() => router.replace('/login')} style={{ alignSelf: 'center', paddingTop: 12 }}>
             <Text style={{ fontFamily: F.body, color: '#52525B', fontSize: 14 }}>
