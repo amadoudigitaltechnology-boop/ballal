@@ -15,7 +15,7 @@ import { MARKET_CATEGORIES, categoryLabel, createListing, gnf, uploadMarketPhoto
 import { currencyInfo, usdToGnf, useCurrency } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import { friendlyError, supabase } from '@/lib/supabase';
-import { C, F, shadow } from '@/lib/theme';
+import { C, F, people, shadow } from '@/lib/theme';
 
 type Picked = { uri: string; mime?: string | null; size?: number | null };
 const MAX_PHOTOS = 6;
@@ -42,16 +42,32 @@ export default function NewListing() {
   const [aiDone, setAiDone] = useState(false);
   const touched = useRef(false);
   /** L'IA rédige la description ; le vendeur peut ensuite la modifier librement. */
+  const [aiStyle, setAiStyle] = useState<'court' | 'detaille' | 'vendeur'>('vendeur');
+  const typer = useRef<ReturnType<typeof setInterval> | null>(null);
+  useEffect(() => () => { if (typer.current) clearInterval(typer.current); }, []);
+  /** Affiche le texte de l'IA comme s'il s'écrivait en direct. */
+  const typeOut = (full: string) => {
+    if (typer.current) clearInterval(typer.current);
+    let i = 0;
+    typer.current = setInterval(() => {
+      i = Math.min(full.length, i + 7);
+      setDescription(full.slice(0, i));
+      if (i >= full.length && typer.current) {
+        clearInterval(typer.current);
+        typer.current = null;
+      }
+    }, 16);
+  };
   const writeDesc = async (auto: boolean) => {
     if (title.trim().length < 3) return auto ? undefined : Alert.alert('Description', 'Écrivez d’abord le titre de l’article.');
     setWriting(true);
     const { data, error } = await supabase.functions.invoke('assistant', {
-      body: { mode: 'describe', title, category: categoryLabel(category ?? ''), condition, notes: auto ? '' : description },
+      body: { mode: 'describe', title, category: categoryLabel(category ?? ''), condition, notes: [auto ? '' : description, place ? `Quartier : ${place}` : '', `Style souhaité : ${STYLES[aiStyle].hint}`].filter(Boolean).join('\n') },
     });
     setWriting(false);
     if (error || typeof data?.reply !== 'string') return auto ? undefined : Alert.alert('Description', 'La rédaction automatique est indisponible pour le moment.');
     if (auto && touched.current) return;
-    setDescription(String(data.reply).slice(0, 2000));
+    typeOut(String(data.reply).slice(0, 2000));
     setAiDone(true);
   };
   // Dès que le titre et la catégorie sont remplis, la description s'écrit toute seule (si le vendeur n'a rien écrit).
@@ -199,6 +215,31 @@ export default function NewListing() {
       </View>
 
       <ScrollView contentContainerStyle={{ paddingTop: 8, paddingBottom: 150, gap: 8 }} keyboardShouldPersistTaps="handled" overScrollMode="never">
+        {/* Assistant de vente IA */}
+        <FadeIn>
+          <View style={{ marginHorizontal: 10, borderRadius: 14, backgroundColor: C.primary, padding: 14, overflow: 'hidden' }}>
+            <View style={{ position: 'absolute', right: -24, top: -24, width: 110, height: 110, borderRadius: 55, backgroundColor: 'rgba(255,255,255,0.12)' }} />
+            <View style={styles.row}>
+              <Image source={people.aicha_ai} style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: '#fff' }} contentFit="cover" />
+              <View style={{ flex: 1, marginLeft: 10 }}>
+                <Text style={{ fontFamily: F.heavy, fontSize: 16, color: '#fff' }}>Votre assistante de vente IA</Text>
+                <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: '#FFE1E5', marginTop: 1 }}>Photo + titre : Aïcha écrit l’annonce pour vous</Text>
+              </View>
+            </View>
+            <View style={[styles.row, { marginTop: 12, gap: 6 }]}>
+              {(['1. Photos', '2. Titre et prix', '3. L’IA rédige'] as const).map((t, i) => {
+                const ok = i === 0 ? photos.length > 0 : i === 1 ? title.trim().length >= 3 && amount > 0 : description.trim().length >= 10;
+                return (
+                  <View key={t} style={[styles.row, { flex: 1, justifyContent: 'center', backgroundColor: ok ? '#fff' : 'rgba(255,255,255,0.18)', borderRadius: 14, height: 28 }]}>
+                    {ok ? <Ionicons name="checkmark-circle" size={13} color={C.green} style={{ marginRight: 3 }} /> : null}
+                    <Text numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 11, color: ok ? C.text : '#fff' }}>{t}</Text>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        </FadeIn>
+
         {/* Photos */}
         <FadeIn>
           <Section n={1} icon="images" title="Photos" hint={`${photos.length}/${MAX_PHOTOS} · la première est la photo principale`}>
@@ -294,8 +335,13 @@ export default function NewListing() {
                 const on = category === c.key;
                 return (
                   <Pressy key={c.key} onPress={() => setCategory(c.key)} style={{ width: TILE, alignItems: 'center' }}>
-                    <View style={{ width: TILE, height: TILE * 0.82, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#FFF1F2' : '#fff', borderWidth: 1, borderColor: on ? '#E8213B' : LINE }}>
-                      <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={24} color={on ? '#B8001F' : '#52525B'} />
+                    <View style={{ width: TILE, height: TILE * 0.82, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#FFF1F2' : '#F7F7F7', borderWidth: on ? 2 : 0, borderColor: '#E8213B' }}>
+                      <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={28} color={CAT_COLORS[MARKET_CATEGORIES.indexOf(c) % CAT_COLORS.length]} />
+                      {on ? (
+                        <View style={{ position: 'absolute', right: 4, top: 4, width: 18, height: 18, borderRadius: 9, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
+                          <Ionicons name="checkmark" size={12} color="#fff" />
+                        </View>
+                      ) : null}
                     </View>
                     <Text numberOfLines={1} style={{ fontFamily: on ? F.heavy : F.semibold, fontSize: 11.5, color: on ? '#B8001F' : NAVY, marginTop: 5 }}>{c.label}</Text>
                   </Pressy>
@@ -354,8 +400,8 @@ export default function NewListing() {
             </Pressable>
             <FieldLabel text="Prix groupé et nombre d’acheteurs" />
             <View style={[styles.row, { gap: 8 }]}>
-              <TextInput value={groupPrice} onChangeText={setGroupPrice} placeholder={`Prix groupé (${currencyInfo().symbol})`} placeholderTextColor="#94A3B8" keyboardType="decimal-pad" style={{ flex: 1.4, height: 52, ...BOX, paddingHorizontal: 12, fontFamily: F.bold, fontSize: 14, color: C.text }} />
-              <TextInput value={groupSize} onChangeText={(t) => setGroupSize(t.replace(/\D/g, '').slice(0, 2))} placeholder="Acheteurs (2-20)" placeholderTextColor="#94A3B8" keyboardType="number-pad" style={{ flex: 1, height: 52, ...BOX, paddingHorizontal: 12, fontFamily: F.bold, fontSize: 14, color: C.text }} />
+              <TextInput value={groupPrice} onChangeText={setGroupPrice} placeholder={`Prix groupé (${currencyInfo().symbol})`} placeholderTextColor="#94A3B8" keyboardType="decimal-pad" style={{ flex: 1.4, minWidth: 0, height: 52, ...BOX, paddingHorizontal: 12, fontFamily: F.bold, fontSize: 14, color: C.text }} />
+              <TextInput value={groupSize} onChangeText={(t) => setGroupSize(t.replace(/\D/g, '').slice(0, 2))} placeholder="Nb d’acheteurs" placeholderTextColor="#94A3B8" keyboardType="number-pad" style={{ flex: 1, minWidth: 0, height: 52, ...BOX, paddingHorizontal: 12, fontFamily: F.bold, fontSize: 14, color: C.text }} />
             </View>
             <Text style={[styles.muted, { fontSize: 12, marginTop: 6 }]}>Quand assez d’acheteurs rejoignent le groupe, chacun peut commander à ce prix pendant 48 h.</Text>
           </Section>
@@ -364,18 +410,32 @@ export default function NewListing() {
         {/* Description */}
         <FadeIn index={4}>
           <Section n={6} icon="document-text" title="Description">
-            <View style={styles.row}>
-              <View style={{ flex: 1 }}>
-                <FieldLabel text="Décrivez votre article" count={`${description.length}/2000`} first />
+            {/* Rédaction par l'IA : style, génération, puis modification libre */}
+            <View style={{ borderRadius: 12, borderWidth: 1, borderColor: '#FFD0D6', backgroundColor: '#FFF7F8', padding: 12, marginBottom: 12 }}>
+              <View style={styles.row}>
+                <Image source={people.aicha_ai} style={{ width: 34, height: 34, borderRadius: 17 }} contentFit="cover" />
+                <View style={{ flex: 1, marginLeft: 8 }}>
+                  <Text style={{ fontFamily: F.heavy, fontSize: 14.5, color: C.text }}>Rédaction par l’IA</Text>
+                  <Text style={{ fontFamily: F.body, fontSize: 12, color: C.muted }}>Choisissez le ton, l’IA écrit, vous modifiez ensuite.</Text>
+                </View>
               </View>
-              <Pressable
-                onPress={() => writeDesc(false)}
-                disabled={writing}
-                style={[styles.row, { backgroundColor: C.primarySoft, borderRadius: 999, paddingHorizontal: 10, height: 30, marginBottom: 6 }]}>
-                {writing ? <ActivityIndicator size="small" color={C.primary} /> : <Ionicons name="sparkles" size={14} color={C.primary} />}
-                <Text style={{ marginLeft: 5, fontFamily: F.bold, fontSize: 12, color: C.primary }}>{description ? 'Réécrire avec l’IA' : 'Écrire avec l’IA'}</Text>
-              </Pressable>
+              <View style={[styles.row, { gap: 6, marginTop: 10 }]}>
+                {(Object.keys(STYLES) as (keyof typeof STYLES)[]).map((k) => {
+                  const on = aiStyle === k;
+                  return (
+                    <Pressable key={k} onPress={() => setAiStyle(k)} style={[styles.row, { flex: 1, justifyContent: 'center', height: 34, borderRadius: 17, borderWidth: 1, borderColor: on ? C.primary : '#E0E0E0', backgroundColor: on ? C.primary : '#fff' }]}>
+                      <Ionicons name={STYLES[k].icon} size={14} color={on ? '#fff' : C.text} />
+                      <Text style={{ marginLeft: 4, fontFamily: F.bold, fontSize: 12.5, color: on ? '#fff' : C.text }}>{STYLES[k].label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Pressy onPress={() => writeDesc(false)} disabled={writing} style={[styles.row, { marginTop: 10, height: 44, borderRadius: 22, backgroundColor: C.text, justifyContent: 'center' }]}>
+                {writing ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="sparkles" size={16} color="#FFE45C" />}
+                <Text style={{ marginLeft: 8, fontFamily: F.bold, fontSize: 14.5, color: '#fff' }}>{writing ? 'L’IA rédige…' : description ? 'Réécrire avec l’IA' : 'Générer la description'}</Text>
+              </Pressy>
             </View>
+            <FieldLabel text="Votre description" count={`${description.length}/2000`} first />
             {aiDone ? (
               <View style={[styles.row, { marginBottom: 8, backgroundColor: C.goldSoft, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7 }]}>
                 <Ionicons name="sparkles" size={14} color={C.text} />
@@ -404,6 +464,49 @@ export default function NewListing() {
             </View>
           </Section>
         </FadeIn>
+
+        {/* Aperçu acheteur et vérifications */}
+        <FadeIn index={5}>
+          <Section icon="eye" title="Aperçu pour les acheteurs">
+            <View style={[styles.row, { alignItems: 'flex-start', gap: 12 }]}>
+              <View style={{ width: 120, borderRadius: 10, overflow: 'hidden', backgroundColor: '#fff', borderWidth: 1, borderColor: '#EEE' }}>
+                <View style={{ width: 120, height: 120, backgroundColor: '#F2F2F2', alignItems: 'center', justifyContent: 'center' }}>
+                  {main ? <Image source={main.uri} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : <Ionicons name="image-outline" size={28} color="#C4C4C4" />}
+                  {oldAmount > amount && amount ? (
+                    <View style={{ position: 'absolute', left: 0, top: 6, backgroundColor: C.primary, borderTopRightRadius: 4, borderBottomRightRadius: 4, paddingHorizontal: 5 }}>
+                      <Text style={{ fontFamily: F.bold, fontSize: 10.5, color: '#fff' }}>-{Math.round((1 - amount / oldAmount) * 100)}%</Text>
+                    </View>
+                  ) : null}
+                </View>
+                <View style={{ padding: 6 }}>
+                  <Text numberOfLines={1} style={{ fontFamily: F.body, fontSize: 12, color: C.text }}>
+                    <Text style={{ fontFamily: F.heavy, fontSize: 11, backgroundColor: C.gold }}>{condition === 'new' ? ' Neuf ' : ' Occasion '}</Text> {title || 'Titre de l’article'}
+                  </Text>
+                  <Text numberOfLines={1} style={{ fontFamily: F.heavy, fontSize: 14, color: C.text, marginTop: 2 }}>{amount ? gnf(amount) : 'Prix'}</Text>
+                  <Text numberOfLines={1} style={{ fontFamily: F.semibold, fontSize: 10.5, color: C.green }}>Livraison Bitiki</Text>
+                </View>
+              </View>
+              <View style={{ flex: 1, gap: 7 }}>
+                {(
+                  [
+                    [photos.length >= 3, 'Au moins 3 photos'],
+                    [title.trim().length >= 10, 'Titre précis (marque, modèle)'],
+                    [amount > 0, 'Prix indiqué'],
+                    [!!category, 'Catégorie choisie'],
+                    [!!place.trim(), 'Quartier renseigné'],
+                    [description.trim().length >= 40, 'Description complète'],
+                  ] as const
+                ).map(([ok, label]) => (
+                  <View key={label} style={styles.row}>
+                    <Ionicons name={ok ? 'checkmark-circle' : 'ellipse-outline'} size={17} color={ok ? C.green : '#C4C4C4'} />
+                    <Text style={{ marginLeft: 6, fontFamily: ok ? F.semibold : F.body, fontSize: 12.5, color: ok ? C.text : C.muted, flexShrink: 1 }}>{label}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+            <Text style={{ fontFamily: F.body, fontSize: 12, color: C.muted, marginTop: 10 }}>Les annonces complètes reçoivent beaucoup plus de messages.</Text>
+          </Section>
+        </FadeIn>
       </ScrollView>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 14, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12), backgroundColor: '#fff', borderTopWidth: 0.5, borderTopColor: '#E5E5E5' }}>
@@ -413,6 +516,13 @@ export default function NewListing() {
     </KeyboardAvoidingView>
   );
 }
+
+const STYLES = {
+  court: { label: 'Courte', icon: 'flash-outline', hint: 'courte, 2 à 3 phrases simples' },
+  detaille: { label: 'Détaillée', icon: 'list-outline', hint: 'détaillée avec une liste des caractéristiques' },
+  vendeur: { label: 'Vendeuse', icon: 'megaphone-outline', hint: 'accrocheuse et convaincante, avec un appel à commander' },
+} as const;
+const CAT_COLORS = ['#E8213B', '#0A84FF', '#7B2FF7', '#FF7A00', '#00A650', '#C2185B', '#5D4037', '#191919'];
 
 const BOX = { backgroundColor: '#F7F7F7', borderRadius: 10, borderWidth: 1, borderColor: '#EBEBEB' } as const;
 
