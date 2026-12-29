@@ -232,9 +232,7 @@ export default function NewListing() {
         paths.push(await uploadMarketPhoto(session.user.id, photos[i].uri, photos[i].mime, photos[i].size));
       }
       setStep('Publication…');
-      const variants = [sizes.length ? `Tailles disponibles : ${sizes.join(', ')}` : '', colors.length ? `Couleurs : ${colors.join(', ')}` : '', Number(stock) > 0 ? `Stock : ${Number(stock)}` : ''].filter(Boolean).join('\n');
-      const fullDesc = variants ? `${description.trim()}\n\n${variants}`.trim() : description;
-      const id = await createListing({ sellerId: session.user.id, title, description: fullDesc, priceGnf: amount, oldPriceGnf: oldAmount > amount ? oldAmount : null, category, condition, locationName: place, photos: paths });
+      const id = await createListing({ sellerId: session.user.id, title, description, priceGnf: amount, oldPriceGnf: oldAmount > amount ? oldAmount : null, category, condition, locationName: place, photos: paths });
       // Vidéo (facultative) et achat groupé (facultatif).
       const extra: Record<string, unknown> = {};
       if (video) {
@@ -252,6 +250,9 @@ export default function NewListing() {
         extra.group_price_gnf = gp;
         extra.group_size = gs;
       }
+      if (sizes.length) extra.sizes = sizes;
+      if (colors.length) extra.colors = colors;
+      if (Number(stock) > 0) extra.stock = Math.min(100000, Number(stock));
       if (Object.keys(extra).length) await supabase.from('listings').update(extra).eq('id', id);
       // Juste après la publication, on propose de booster l'annonce (bouton « Plus tard » disponible).
       AsyncStorage.removeItem(DRAFT).catch(() => undefined);

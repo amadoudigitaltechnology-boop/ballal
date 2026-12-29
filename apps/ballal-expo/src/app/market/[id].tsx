@@ -33,6 +33,9 @@ export default function ListingScreen() {
   const [qty, setQty] = useState(1);
   const favs = useFavorites(session?.user.id);
 
+  const [vars, setVars] = useState<{ sizes: string[]; colors: string[]; stock: number | null }>({ sizes: [], colors: [], stock: null });
+  const [size, setSize] = useState<string | null>(null);
+  const [color, setColor] = useState<string | null>(null);
   const [same, setSame] = useState<Listing[]>([]);
   const [similar, setSimilar] = useState<Listing[]>([]);
   useEffect(() => {
@@ -46,6 +49,12 @@ export default function ListingScreen() {
       })
       .catch(() => setItem(null));
     supabase.rpc('record_listing_view', { p_listing: id }).then(() => undefined);
+    supabase
+      .from('listings')
+      .select('sizes, colors, stock')
+      .eq('id', id)
+      .maybeSingle()
+      .then(({ data }) => data && setVars({ sizes: data.sizes ?? [], colors: data.colors ?? [], stock: data.stock ?? null }));
   }, [id]);
 
   if (item === undefined) return <ActivityIndicator color={C.primary} style={{ flex: 1 }} />;
@@ -214,6 +223,39 @@ export default function ListingScreen() {
             <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.primary }}>Boutique</Text>
           </Pressable>
 
+          {vars.sizes.length || vars.colors.length || vars.stock != null ? (
+            <View style={{ marginTop: 14, gap: 10 }}>
+              {vars.sizes.length ? (
+                <View>
+                  <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.text, marginBottom: 6 }}>Taille{size ? ` : ${size}` : ''}</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    {vars.sizes.map((v) => (
+                      <Pressable key={v} onPress={() => setSize(v)} style={{ minWidth: 44, height: 34, paddingHorizontal: 12, borderRadius: 6, borderWidth: 1.5, borderColor: size === v ? C.primary : '#E0E0E0', alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ fontFamily: size === v ? F.bold : F.medium, fontSize: 13, color: size === v ? C.primary : C.text }}>{v}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+              {vars.colors.length ? (
+                <View>
+                  <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.text, marginBottom: 6 }}>Couleur{color ? ` : ${color}` : ''}</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    {vars.colors.map((v) => (
+                      <Pressable key={v} onPress={() => setColor(v)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 6, borderWidth: 1.5, borderColor: color === v ? C.primary : '#E0E0E0', alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ fontFamily: color === v ? F.bold : F.medium, fontSize: 13, color: color === v ? C.primary : C.text }}>{v}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+              {vars.stock != null ? (
+                <Text style={{ fontFamily: F.semibold, fontSize: 13, color: vars.stock <= 5 ? C.primary : C.green }}>
+                  {vars.stock === 0 ? 'Rupture de stock' : vars.stock <= 5 ? `Plus que ${vars.stock} en stock` : `${vars.stock} en stock`}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
           {item.description ? <Text style={{ marginTop: 14, fontFamily: F.body, fontSize: 14, lineHeight: 21, color: '#334155' }}>{item.description}</Text> : null}
           <Text style={{ marginTop: 12, fontFamily: F.body, fontSize: 12, color: C.muted }}>Conseil : vérifiez l’article avant de payer.</Text>
         </View>
@@ -268,7 +310,9 @@ export default function ListingScreen() {
                 icon="cart"
                 variant="accent"
                 onPress={() => {
-                  addToCart(item, qty);
+                  if (vars.sizes.length && !size) return Alert.alert('Taille', 'Choisissez une taille.');
+                  if (vars.colors.length && !color) return Alert.alert('Couleur', 'Choisissez une couleur.');
+                  addToCart(item, qty, [size, color].filter(Boolean).join(', ') || undefined);
                   Alert.alert('Ajouté au panier', `${qty} × ${item.title}`, [
                     { text: 'Continuer mes achats', style: 'cancel' },
                     { text: 'Voir le panier', onPress: () => router.push('/cart') },

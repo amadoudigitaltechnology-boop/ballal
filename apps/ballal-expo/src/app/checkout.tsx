@@ -78,7 +78,8 @@ export default function Checkout() {
     if (!/^\+?[0-9 ]{8,20}$/.test(phone.trim())) return Alert.alert('Bitiki', 'Indiquez un numéro de téléphone valide pour la livraison.');
     setBusy(true);
     try {
-      await placeOrder(cart, address.trim(), phone.trim(), note.trim(), promo?.code);
+      const variants = cart.filter((i) => i.variant).map((i) => `${i.title} : ${i.variant}`).join(' · ');
+      await placeOrder(cart, address.trim(), phone.trim(), [variants, note.trim()].filter(Boolean).join(' — ').slice(0, 500), promo?.code);
       clearCart();
       Alert.alert(
         'Commande envoyée',
@@ -142,7 +143,7 @@ export default function Checkout() {
             {cart.map((i) => (
               <View key={i.id} style={styles.row}>
                 <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.medium, fontSize: 13.5, color: C.text }}>
-                  {i.qty} × {i.title}
+                  {i.qty} × {i.title}{i.variant ? ` (${i.variant})` : ""}
                 </Text>
                 <Text style={{ fontFamily: F.bold, fontSize: 13.5, color: C.text }}>{gnf(i.priceGnf * i.qty)}</Text>
               </View>

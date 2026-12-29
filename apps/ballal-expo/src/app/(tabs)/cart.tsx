@@ -80,7 +80,7 @@ export default function Cart() {
                     </Pressable>
                     <View style={{ flex: 1, marginLeft: 12, justifyContent: 'space-between' }}>
                       <View style={[styles.row, { alignItems: 'flex-start' }]}>
-                        <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.bold, fontSize: 14, color: C.text, lineHeight: 19 }}>{i.title}</Text>
+                        <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.bold, fontSize: 14, color: C.text, lineHeight: 19 }}>{i.title}{i.variant ? <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: C.muted }}>{`\n${i.variant}`}</Text> : null}</Text>
                         <Pressable onPress={() => setQty(i.id, 0)} hitSlop={10} style={{ marginLeft: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: C.field, alignItems: 'center', justifyContent: 'center' }}>
                           <Ionicons name="close" size={15} color={C.muted} />
                         </Pressable>

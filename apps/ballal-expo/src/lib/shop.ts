@@ -6,7 +6,7 @@ import { supabase } from './supabase';
 
 /* ══════════ Panier (gardé sur le téléphone) ══════════ */
 
-export type CartItem = { id: string; sellerId: string; title: string; photo: string | null; priceGnf: number; qty: number };
+export type CartItem = { id: string; sellerId: string; title: string; photo: string | null; priceGnf: number; qty: number; variant?: string };
 
 const KEY = 'bitiki_cart_v1';
 let cart: CartItem[] = [];
@@ -45,11 +45,11 @@ export function useCart() {
 export const cartCount = (c: CartItem[]) => c.reduce((n, i) => n + i.qty, 0);
 export const cartTotal = (c: CartItem[]) => c.reduce((n, i) => n + i.qty * i.priceGnf, 0);
 
-export function addToCart(l: Pick<Listing, 'id' | 'sellerId' | 'title' | 'photos' | 'priceGnf'>, qty = 1) {
+export function addToCart(l: Pick<Listing, 'id' | 'sellerId' | 'title' | 'photos' | 'priceGnf'>, qty = 1, variant?: string) {
   const found = cart.find((i) => i.id === l.id);
   cart = found
-    ? cart.map((i) => (i.id === l.id ? { ...i, qty: Math.min(99, i.qty + qty) } : i))
-    : [...cart, { id: l.id, sellerId: l.sellerId, title: l.title, photo: l.photos[0] ?? null, priceGnf: l.priceGnf, qty: Math.min(99, qty) }];
+    ? cart.map((i) => (i.id === l.id ? { ...i, qty: Math.min(99, i.qty + qty), variant: variant ?? i.variant } : i))
+    : [...cart, { id: l.id, sellerId: l.sellerId, title: l.title, photo: l.photos[0] ?? null, priceGnf: l.priceGnf, qty: Math.min(99, qty), variant }];
   emit();
 }
 export function setQty(id: string, qty: number) {
