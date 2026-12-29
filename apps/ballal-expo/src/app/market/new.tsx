@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from '@/components/Flat';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Dimensions, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,6 +39,32 @@ export default function NewListing() {
   const [place, setPlace] = useState('');
   const [description, setDescription] = useState('');
   const [writing, setWriting] = useState(false);
+  const [aiDone, setAiDone] = useState(false);
+  const touched = useRef(false);
+  /** L'IA rédige la description ; le vendeur peut ensuite la modifier librement. */
+  const writeDesc = async (auto: boolean) => {
+    if (title.trim().length < 3) return auto ? undefined : Alert.alert('Description', 'Écrivez d’abord le titre de l’article.');
+    setWriting(true);
+    const { data, error } = await supabase.functions.invoke('assistant', {
+      body: { mode: 'describe', title, category: categoryLabel(category ?? ''), condition, notes: auto ? '' : description },
+    });
+    setWriting(false);
+    if (error || typeof data?.reply !== 'string') return auto ? undefined : Alert.alert('Description', 'La rédaction automatique est indisponible pour le moment.');
+    if (auto && touched.current) return;
+    setDescription(String(data.reply).slice(0, 2000));
+    setAiDone(true);
+  };
+  // Dès que le titre et la catégorie sont remplis, la description s'écrit toute seule (si le vendeur n'a rien écrit).
+  const autoKey = `${title.trim()}|${category ?? ''}|${condition}`;
+  const lastAuto = useRef('');
+  useEffect(() => {
+    if (touched.current || title.trim().length < 6 || !category || lastAuto.current === autoKey) return;
+    const t = setTimeout(() => {
+      lastAuto.current = autoKey;
+      writeDesc(true);
+    }, 1800);
+    return () => clearTimeout(t);
+  });
   const [video, setVideo] = useState<{ uri: string; duration: number } | null>(null);
   const [groupPrice, setGroupPrice] = useState('');
   const [groupSize, setGroupSize] = useState('');
@@ -154,29 +180,25 @@ export default function NewListing() {
   const main = photos[0];
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#F1F1F2' }} />
-      {/* En-tête Bitiki : retour, logo, progression */}
-      <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 18 }}>
-        <View style={styles.row}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#F5F5F5' }} />
+      {/* En-tête façon AliExpress : fermer, titre, progression */}
+      <View style={{ paddingTop: insets.top, backgroundColor: '#fff' }}>
+        <View style={[styles.row, { height: 52, paddingHorizontal: 8 }]}>
           <Pressable onPress={() => router.back()} hitSlop={10} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="close" size={24} color={NAVY} />
+            <Ionicons name="close" size={25} color={NAVY} />
           </Pressable>
-          <View style={{ flex: 1, alignItems: 'center' }}>
-            <Image source={require('../../../assets/bitiki-logo-full.webp')} style={{ width: 96, height: 40 }} contentFit="contain" />
-          </View>
-          <View style={{ paddingHorizontal: 4, height: 40, justifyContent: 'center' }}>
-            <Text style={{ fontFamily: F.bold, fontSize: 13, color: NAVY }}>{Math.round(progress * 100)} %</Text>
+          <Text style={{ flex: 1, textAlign: 'center', fontFamily: F.bold, fontSize: 17, color: NAVY }}>Vendre un article</Text>
+          <View style={{ minWidth: 40, alignItems: 'flex-end', paddingRight: 6 }}>
+            <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.primary }}>{Math.round(progress * 100)} %</Text>
           </View>
         </View>
-        <View style={{ height: 4, borderRadius: 2, backgroundColor: LINE, marginTop: 10, overflow: 'hidden' }}>
-          <LinearGradient colors={['#E8213B']} style={{ width: `${Math.max(4, progress * 100)}%`, height: 4, borderRadius: 2 }} />
+        <View style={{ height: 3, backgroundColor: '#F2F2F2' }}>
+          <View style={{ width: `${Math.max(3, progress * 100)}%`, height: 3, backgroundColor: C.primary }} />
         </View>
-        <Text style={{ fontFamily: F.heavy, fontSize: 22, color: NAVY, marginTop: 10 }}>Vendre un article</Text>
-        <Text style={{ fontFamily: F.medium, fontSize: 15, color: INK2 }}>Photos, prix et description</Text>
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 12, paddingBottom: 150, gap: 14 }} keyboardShouldPersistTaps="handled" overScrollMode="never">
+      <ScrollView contentContainerStyle={{ paddingTop: 8, paddingBottom: 150, gap: 8 }} keyboardShouldPersistTaps="handled" overScrollMode="never">
         {/* Photos */}
         <FadeIn>
           <Section n={1} icon="images" title="Photos" hint={`${photos.length}/${MAX_PHOTOS} · la première est la photo principale`}>
@@ -188,8 +210,8 @@ export default function NewListing() {
                 </View>
               </View>
             ) : (
-              <Pressy onPress={fromGallery} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: '#D4D4D8', backgroundColor: '#FAFAFA', alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name="images-outline" size={40} color="#8A8A90" />
+              <Pressy onPress={fromGallery} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.primary, backgroundColor: '#FFF5F6', alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="camera" size={30} color="#fff" /></View>
                 <Text style={{ fontFamily: F.heavy, fontSize: 15.5, color: NAVY, marginTop: 10 }}>Ajoutez vos photos</Text>
                 <Text style={[styles.muted, { fontSize: 12.5, marginTop: 2 }]}>Jusqu’à {MAX_PHOTOS} photos, sélection multiple</Text>
               </Pressy>
@@ -256,7 +278,7 @@ export default function NewListing() {
                 style={{ flex: 1, minWidth: 0, fontFamily: F.bold, fontSize: 17, color: C.text, textDecorationLine: oldAmount ? 'line-through' : 'none' }}
               />
               {oldAmount > amount && amount ? (
-                <View style={{ backgroundColor: '#1D4ED8', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 }}>
+                <View style={{ backgroundColor: '#E8213B', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 }}>
                   <Text style={{ fontFamily: F.heavy, color: '#fff', fontSize: 12 }}>-{Math.round((1 - amount / oldAmount) * 100)}%</Text>
                 </View>
               ) : null}
@@ -347,26 +369,28 @@ export default function NewListing() {
                 <FieldLabel text="Décrivez votre article" count={`${description.length}/2000`} first />
               </View>
               <Pressable
-                onPress={async () => {
-                  if (title.trim().length < 3) return Alert.alert('Description', 'Écrivez d’abord le titre de l’article.');
-                  setWriting(true);
-                  const { data, error } = await supabase.functions.invoke('assistant', {
-                    body: { mode: 'describe', title, category: categoryLabel(category ?? ''), condition, notes: description },
-                  });
-                  setWriting(false);
-                  if (error || typeof data?.reply !== 'string') return Alert.alert('Description', 'La rédaction automatique est indisponible pour le moment.');
-                  setDescription(String(data.reply).slice(0, 2000));
-                }}
+                onPress={() => writeDesc(false)}
                 disabled={writing}
                 style={[styles.row, { backgroundColor: C.primarySoft, borderRadius: 999, paddingHorizontal: 10, height: 30, marginBottom: 6 }]}>
-                {writing ? <ActivityIndicator size="small" color={C.primary} /> : <Ionicons name="create-outline" size={14} color={C.primary} />}
-                <Text style={{ marginLeft: 5, fontFamily: F.bold, fontSize: 12, color: C.primary }}>Rédiger pour moi</Text>
+                {writing ? <ActivityIndicator size="small" color={C.primary} /> : <Ionicons name="sparkles" size={14} color={C.primary} />}
+                <Text style={{ marginLeft: 5, fontFamily: F.bold, fontSize: 12, color: C.primary }}>{description ? 'Réécrire avec l’IA' : 'Écrire avec l’IA'}</Text>
               </Pressable>
             </View>
+            {aiDone ? (
+              <View style={[styles.row, { marginBottom: 8, backgroundColor: C.goldSoft, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7 }]}>
+                <Ionicons name="sparkles" size={14} color={C.text} />
+                <Text style={{ flex: 1, marginLeft: 6, fontFamily: F.medium, fontSize: 12.5, color: C.text }}>Description écrite par l’IA : modifiez-la comme vous voulez.</Text>
+              </View>
+            ) : writing ? (
+              <Text style={{ marginBottom: 8, fontFamily: F.medium, fontSize: 12.5, color: C.primary }}>L’IA rédige votre description…</Text>
+            ) : null}
             <View style={[BOX, { padding: 14, minHeight: 130 }]}>
               <TextInput
                 value={description}
-                onChangeText={setDescription}
+                onChangeText={(v) => {
+                  touched.current = true;
+                  setDescription(v);
+                }}
                 placeholder="État, taille, couleur, garantie, livraison possible…"
                 placeholderTextColor="#94A3B8"
                 multiline
@@ -382,7 +406,7 @@ export default function NewListing() {
         </FadeIn>
       </ScrollView>
 
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, paddingBottom: Math.max(insets.bottom, 14), backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, ...shadow }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 14, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12), backgroundColor: '#fff', borderTopWidth: 0.5, borderTopColor: '#E5E5E5' }}>
         {step ? <Text style={[styles.muted, { textAlign: 'center', marginBottom: 8 }]}>{step}</Text> : null}
         <PillButton label={amount ? `Publier · ${gnf(amount)}` : 'Publier l’article'} icon="rocket" onPress={publish} loading={busy} />
       </View>
@@ -390,16 +414,16 @@ export default function NewListing() {
   );
 }
 
-const BOX = { backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: '#D4D4D8' } as const;
+const BOX = { backgroundColor: '#F7F7F7', borderRadius: 10, borderWidth: 1, borderColor: '#EBEBEB' } as const;
 
 function Section({ n, icon, title, hint, children }: { n?: number; icon: keyof typeof Ionicons.glyphMap; title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <View style={{ backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: LINE, padding: 16 }}>
+    <View style={{ backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 16 }}>
       <View style={[styles.row, { marginBottom: 14 }]}>
-        <LinearGradient colors={['#3F3F46']} style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' }}>
-          {n ? <Text style={{ fontFamily: F.bold, fontSize: 13, color: '#fff' }}>{n}</Text> : <Ionicons name={icon} size={17} color="#fff" />}
-        </LinearGradient>
-        <Text style={{ marginLeft: 10, fontFamily: F.bold, fontSize: 16, color: NAVY, flexShrink: 1 }}>{title}</Text>
+        <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
+          {n ? <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: '#fff' }}>{n}</Text> : <Ionicons name={icon} size={15} color="#fff" />}
+        </View>
+        <Text style={{ marginLeft: 10, fontFamily: F.heavy, fontSize: 17, color: NAVY, flexShrink: 1 }}>{title}</Text>
         {hint ? <Text style={{ flex: 1, textAlign: 'right', fontSize: 11.5, marginLeft: 8, fontFamily: F.medium, color: INK2 }} numberOfLines={1}>{hint}</Text> : null}
       </View>
       {children}
