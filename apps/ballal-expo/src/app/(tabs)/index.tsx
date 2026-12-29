@@ -132,6 +132,25 @@ export default function Home() {
           ))}
         </ScrollView>
 
+        {/* Garanties, comme sur les grandes places de marché */}
+        <View style={[styles.row, { marginHorizontal: 16, marginTop: 12, backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: C.border, paddingVertical: 10 }]}>
+          {(
+            [
+              ['cash-outline', 'Paiement', 'à la livraison'],
+              ['bicycle-outline', 'Livraison', 'par Bitiki'],
+              ['shield-checkmark-outline', 'Vendeurs', 'vérifiés'],
+            ] as const
+          ).map(([icon, a, b], i) => (
+            <View key={icon} style={[styles.row, { flex: 1, justifyContent: 'center', gap: 6, borderLeftWidth: i ? 1 : 0, borderLeftColor: C.border }]}>
+              <Ionicons name={icon} size={18} color={C.primary} />
+              <View>
+                <Text style={{ fontFamily: F.bold, fontSize: 11.5, color: C.text }}>{a}</Text>
+                <Text style={{ fontFamily: F.medium, fontSize: 10.5, color: C.muted }}>{b}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+
         <VerifyBanner />
 
         {pending ? (
@@ -144,17 +163,25 @@ export default function Home() {
           </Pressable>
         ) : null}
 
-        {/* Offres du moment */}
+        {/* Ventes flash : promotions avec compte à rebours jusqu'à minuit */}
         {top.length > 1 ? (
-          <View style={{ marginTop: 16, backgroundColor: '#fff', paddingBottom: 14 }}>
-            <Section title={featured.length ? 'Offres du moment' : 'Populaires'} onMore={() => router.push('/market')} />
+          <View style={{ marginTop: 16, backgroundColor: '#fff', paddingBottom: 14, paddingTop: 14 }}>
+            <View style={[styles.row, { paddingHorizontal: 16, marginBottom: 12, gap: 8 }]}>
+              <Ionicons name="flash" size={18} color={C.primary} />
+              <Text style={{ fontFamily: F.heavy, fontSize: 17, color: C.text }}>{featured.length ? 'Ventes flash' : 'Populaires'}</Text>
+              {featured.length ? <Countdown /> : null}
+              <View style={{ flex: 1 }} />
+              <Pressable onPress={() => router.push('/market')} hitSlop={8}>
+                <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.primary }}>{t('seeAll')}</Text>
+              </Pressable>
+            </View>
             <FlatList
               horizontal
               data={top}
               keyExtractor={(l) => l.id}
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}
-              renderItem={({ item }) => <ListingCard item={item} width={W * 0.4} />}
+              renderItem={({ item }) => <FlashCard item={item} />}
             />
           </View>
         ) : null}
@@ -180,6 +207,58 @@ export default function Home() {
 }
 
 const AD_W = W - 32;
+
+/** Compte à rebours jusqu'à minuit, en blocs « 05 : 12 : 40 ». */
+function Countdown() {
+  const left = () => {
+    const now = new Date();
+    const end = new Date(now);
+    end.setHours(24, 0, 0, 0);
+    return Math.max(0, Math.floor((end.getTime() - now.getTime()) / 1000));
+  };
+  const [sec, setSec] = useState(left);
+  useEffect(() => {
+    const t = setInterval(() => setSec(left()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const parts = [Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), sec % 60].map((n) => String(n).padStart(2, '0'));
+  return (
+    <View style={[styles.row, { gap: 3, marginLeft: 4 }]} accessibilityLabel={`Se termine dans ${parts[0]} heures ${parts[1]} minutes`}>
+      {parts.map((p, i) => (
+        <View key={i} style={styles.row}>
+          <View style={{ backgroundColor: C.primary, borderRadius: 5, paddingHorizontal: 4, paddingVertical: 2 }}>
+            <Text style={{ fontFamily: F.bold, fontSize: 11.5, color: '#fff' }}>{p}</Text>
+          </View>
+          {i < 2 ? <Text style={{ fontFamily: F.bold, fontSize: 11.5, color: C.primary, marginLeft: 3 }}>:</Text> : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Carte compacte des ventes flash : photo carrée, prix, réduction, barre d'intérêt. */
+function FlashCard({ item }: { item: Listing }) {
+  const off = item.oldPriceGnf && item.oldPriceGnf > item.priceGnf ? Math.round((1 - item.priceGnf / item.oldPriceGnf) * 100) : 0;
+  const heat = Math.min(100, 20 + item.views * 4);
+  return (
+    <Pressable onPress={() => router.push(`/market/${item.id}`)} style={{ width: 118 }}>
+      <View style={{ width: 118, height: 118, borderRadius: 12, overflow: 'hidden', backgroundColor: '#EEF2F8' }}>
+        {item.photos[0] ? <Image source={marketPhoto(item.photos[0])} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : null}
+        {off ? (
+          <View style={{ position: 'absolute', left: 0, top: 0, backgroundColor: C.primary, borderBottomRightRadius: 10, paddingHorizontal: 6, paddingVertical: 3 }}>
+            <Text style={{ fontFamily: F.bold, fontSize: 11, color: '#fff' }}>-{off} %</Text>
+          </View>
+        ) : null}
+      </View>
+      <Text numberOfLines={1} style={{ fontFamily: F.heavy, fontSize: 14, color: C.text, marginTop: 6 }}>{gnf(item.priceGnf)}</Text>
+      {off ? <Text numberOfLines={1} style={{ fontFamily: F.medium, fontSize: 11, color: '#94A3B8', textDecorationLine: 'line-through' }}>{gnf(item.oldPriceGnf ?? 0)}</Text> : null}
+      <View style={{ height: 5, borderRadius: 3, backgroundColor: C.primarySoft, marginTop: 5, overflow: 'hidden' }}>
+        <View style={{ width: `${heat}%`, height: 5, backgroundColor: C.primary }} />
+      </View>
+      <Text style={{ fontFamily: F.medium, fontSize: 10.5, color: C.muted, marginTop: 3 }}>{item.views} vues</Text>
+    </Pressable>
+  );
+}
 
 /** Carrousel des publicités : photo pleine largeur, mention « Sponsorisé », défile tout seul. */
 function AdCarousel({ ads }: { ads: Listing[] }) {

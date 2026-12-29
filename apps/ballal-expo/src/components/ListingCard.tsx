@@ -64,6 +64,16 @@ export function ListingCard({ item, width, photoHeight }: { item: Listing; width
         <Text numberOfLines={1} style={{ fontFamily: F.heavy, fontSize: 15, color: '#0F172A', marginTop: 3 }}>
           {width < 150 ? gnfShort(item.priceGnf) : gnf(item.priceGnf)}
         </Text>
+        <View style={{ flexDirection: 'row', gap: 4, marginTop: 5 }}>
+          <View style={{ backgroundColor: '#EFF4FF', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 }}>
+            <Text style={{ fontFamily: F.bold, fontSize: 10, color: '#1A56DB' }}>Livraison Bitiki</Text>
+          </View>
+          {item.condition === 'new' ? (
+            <View style={{ backgroundColor: '#F1F5F9', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 }}>
+              <Text style={{ fontFamily: F.bold, fontSize: 10, color: '#334155' }}>Neuf</Text>
+            </View>
+          ) : null}
+        </View>
         <View style={[styles.row, { marginTop: 4 }]}>
           <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.body, fontSize: 11.5, color: '#64748B' }}>
             {item.featured && item.status !== 'sold' ? 'Sponsorisé · ' : ''}{item.locationName || 'Conakry'}
