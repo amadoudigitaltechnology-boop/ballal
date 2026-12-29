@@ -157,7 +157,7 @@ export default function Chat() {
     setMsgs((prev) => [temp, ...(prev ?? [])]);
     setFresh((sv) => new Set(sv).add(clientId));
     try {
-      const small = await optimizePhoto(localUri, 1600);
+      const small = await optimizePhoto(localUri, 1280);
       const saved = await sendImage(id, me, clientId, small.uri);
       if (saved) upsert(saved, false);
     } catch {

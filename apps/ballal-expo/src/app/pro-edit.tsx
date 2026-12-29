@@ -10,7 +10,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ProPhoto } from '@/components/ProTile';
 import { Button, FadeIn, ScreenHeader, styles } from '@/components/ui';
-import { categoryIcon } from '@/lib/api';
 import { intlPhone } from '@/lib/geo';
 import { IMMUTABLE_CACHE, optimizePhoto } from '@/lib/images';
 import { useSession } from '@/lib/session';
@@ -255,8 +254,7 @@ export default function ProEdit() {
                 return (
                   <View key={f.id} style={{ marginBottom: 10 }}>
                     <View style={[styles.row, { marginBottom: 6 }]}>
-                      <Ionicons name={categoryIcon(f.icon) as keyof typeof Ionicons.glyphMap} size={14} color={C.accent} />
-                      <Text style={{ marginLeft: 6, fontFamily: F.bold, fontSize: 12.5, color: C.text }}>{f.name}</Text>
+                      <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.text }}>{f.name}</Text>
                     </View>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                       {subs.map((c) => {

@@ -330,20 +330,13 @@ export default function NewListing() {
         {/* Catégorie */}
         <FadeIn index={2}>
           <Section n={3} icon="grid" title="Catégorie">
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {MARKET_CATEGORIES.map((c) => {
                 const on = category === c.key;
                 return (
-                  <Pressy key={c.key} onPress={() => setCategory(c.key)} style={{ width: TILE, alignItems: 'center' }}>
-                    <View style={{ width: TILE, height: TILE * 0.82, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#FFF1F2' : '#F7F7F7', borderWidth: on ? 2 : 0, borderColor: '#E8213B' }}>
-                      <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={28} color={CAT_COLORS[MARKET_CATEGORIES.indexOf(c) % CAT_COLORS.length]} />
-                      {on ? (
-                        <View style={{ position: 'absolute', right: 4, top: 4, width: 18, height: 18, borderRadius: 9, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
-                          <Ionicons name="checkmark" size={12} color="#fff" />
-                        </View>
-                      ) : null}
-                    </View>
-                    <Text numberOfLines={1} style={{ fontFamily: on ? F.heavy : F.semibold, fontSize: 11.5, color: on ? '#B8001F' : NAVY, marginTop: 5 }}>{c.label}</Text>
+                  <Pressy key={c.key} onPress={() => setCategory(c.key)} style={[styles.row, { height: 38, paddingHorizontal: 14, borderRadius: 19, borderWidth: 1, borderColor: on ? C.primary : '#E0E0E0', backgroundColor: on ? C.primarySoft : '#fff' }]}>
+                    {on ? <Ionicons name="checkmark" size={15} color={C.primary} style={{ marginRight: 4 }} /> : null}
+                    <Text style={{ fontFamily: on ? F.bold : F.medium, fontSize: 14, color: on ? C.primary : NAVY }}>{c.label}</Text>
                   </Pressy>
                 );
               })}
@@ -522,7 +515,6 @@ const STYLES = {
   detaille: { label: 'Détaillée', icon: 'list-outline', hint: 'détaillée avec une liste des caractéristiques' },
   vendeur: { label: 'Vendeuse', icon: 'megaphone-outline', hint: 'accrocheuse et convaincante, avec un appel à commander' },
 } as const;
-const CAT_COLORS = ['#E8213B', '#0A84FF', '#7B2FF7', '#FF7A00', '#00A650', '#C2185B', '#5D4037', '#191919'];
 
 const BOX = { backgroundColor: '#F7F7F7', borderRadius: 10, borderWidth: 1, borderColor: '#EBEBEB' } as const;
 

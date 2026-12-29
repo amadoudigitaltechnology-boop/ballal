@@ -7,7 +7,7 @@ import { Platform } from 'react-native';
  * Photo prête à l'envoi : 1280 px maximum, JPEG compressé (≈ 100 à 250 Ko au lieu de plusieurs Mo).
  * Les images s'affichent ainsi vite, même en 3G. En cas d'échec, la photo d'origine est conservée.
  */
-export async function optimizePhoto(uri: string, max = 1280): Promise<{ uri: string; mime: string }> {
+export async function optimizePhoto(uri: string, max = 1080): Promise<{ uri: string; mime: string }> {
   if (Platform.OS === 'web') return { uri, mime: 'image/jpeg' };
   try {
     let img = await ImageManipulator.manipulate(uri).renderAsync();
@@ -17,7 +17,7 @@ export async function optimizePhoto(uri: string, max = 1280): Promise<{ uri: str
       ctx.resize(img.width >= img.height ? { width: max } : { height: max });
       img = await ctx.renderAsync();
     }
-    const out = await img.saveAsync({ compress: 0.72, format: SaveFormat.JPEG });
+    const out = await img.saveAsync({ compress: 0.6, format: SaveFormat.JPEG });
     return { uri: out.uri, mime: 'image/jpeg' };
   } catch {
     return { uri, mime: 'image/jpeg' };
