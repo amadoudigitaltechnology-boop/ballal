@@ -12,6 +12,8 @@ import { BLUE, INK2, LINE, NAVY, PillButton, SOFT } from '@/components/brand';
 
 import { Button, FadeIn, Pressy, styles, tap } from '@/components/ui';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { File, Paths } from 'expo-file-system';
+import * as ImageManipulator from 'expo-image-manipulator';
 import { MARKET_CATEGORIES, categoryLabel, createListing, gnf, marketFeed, uploadMarketPhoto } from '@/lib/market';
 import { currencyInfo, usdToGnf, useCurrency } from '@/lib/money';
 import { useSession } from '@/lib/session';
@@ -207,6 +209,27 @@ export default function NewListing() {
     if (!res.canceled) add(res.assets);
   };
 
+  /** Fond blanc : l'IA détoure la photo principale et la pose sur un fond blanc propre. */
+  const [cutting, setCutting] = useState(false);
+  const cutout = async () => {
+    const main = photos[0];
+    if (!main) return;
+    setCutting(true);
+    try {
+      const small = await ImageManipulator.manipulateAsync(main.uri, [{ resize: { width: 1024 } }], { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+      const { data, error } = await supabase.functions.invoke('assistant', { body: { mode: 'cutout', image: small.base64 } });
+      if (error || typeof data?.image !== 'string') throw new Error('ai');
+      const f = new File(Paths.cache, `fond-blanc-${Date.now()}.png`);
+      f.create();
+      await f.write(data.image, { encoding: 'base64' });
+      setPhotos((prev) => [{ uri: f.uri, mime: 'image/png', size: Math.round((data.image.length * 3) / 4) }, ...prev.slice(1)]);
+    } catch {
+      Alert.alert('Fond blanc', 'Le détourage n’a pas fonctionné. Réessayez avec une photo bien éclairée.');
+    } finally {
+      setCutting(false);
+    }
+  };
+
   const makeMain = (uri: string) => {
     tap();
     setPhotos((prev) => [...prev.filter((p) => p.uri === uri), ...prev.filter((p) => p.uri !== uri)]);
@@ -358,6 +381,12 @@ export default function NewListing() {
             ) : null}
             {photos.length > 1 ? <Text style={[styles.muted, { fontSize: 12, marginTop: 8 }]}>Touchez une photo pour la mettre en principale.</Text> : null}
 
+            {photos.length ? (
+              <Pressy onPress={cutout} disabled={cutting} style={[styles.row, { marginTop: 12, height: 46, borderRadius: 23, backgroundColor: NAVY, justifyContent: 'center', gap: 8 }]}>
+                {cutting ? <ActivityIndicator color="#fff" /> : <Ionicons name="color-wand" size={18} color="#fff" />}
+                <Text style={{ fontFamily: F.bold, fontSize: 14.5, color: '#fff' }}>{cutting ? 'L’IA détoure la photo…' : 'Fond blanc pro (photo principale)'}</Text>
+              </Pressy>
+            ) : null}
             {photos.length < MAX_PHOTOS ? (
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
                 <PickBtn icon="images-outline" label="Galerie" onPress={fromGallery} />
