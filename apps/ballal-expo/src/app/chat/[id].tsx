@@ -16,7 +16,7 @@ import { Pressy, styles, tap } from '@/components/ui';
 import { clock, conversations, sendAudio, sendImage, dayLabel, loadMessages, markRead, sendText, signedAttachment, toMessage, type ChatMessage } from '@/lib/api';
 import { gnf, marketPhoto } from '@/lib/market';
 import { useSession } from '@/lib/session';
-import { friendlyError, supabase } from '@/lib/supabase';
+import { friendlyError, seenLabel, supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
 import { useCurrency } from '@/lib/money';
 
@@ -34,6 +34,9 @@ export default function Chat() {
   const { session } = useSession();
   const me = session?.user.id ?? '';
 
+  const [seenAt, setSeenAt] = useState<string | null>(null);
+  const [, setTick] = useState(0);
+  const seen = seenLabel(seenAt);
   const [info, setInfo] = useState<{ name: string; avatar: string | null; pro: boolean; other: string; listing?: { id: string; title: string; photo: string | null; price: number | null } | null }>({
     name: p.name ?? '',
     avatar: p.avatar || null,
@@ -90,6 +93,24 @@ export default function Chat() {
   }, [id]);
 
   // Temps réel : nouveaux messages, lecture par l'autre personne, « écrit… »
+  useEffect(() => {
+    if (!info.other) return;
+    let alive = true;
+    const load = () =>
+      supabase.rpc('get_last_seen', { p_user: info.other }).then(({ data }) => {
+        if (alive) {
+          setSeenAt((data as string | null) ?? null);
+          setTick((t) => t + 1);
+        }
+      });
+    load();
+    const t = setInterval(load, 30000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [info.other]);
+
   useEffect(() => {
     let typingTimer: ReturnType<typeof setTimeout> | undefined;
     const ch = supabase
@@ -252,12 +273,12 @@ export default function Chat() {
           <Pressable style={[styles.row, { flex: 1 }]} disabled={!info.pro || !info.other} onPress={() => info.other && router.push(`/pro/${info.other}`)}>
             <View>
               <ProPhoto path={info.avatar} name={info.name} size={42} radius={21} />
-              <View style={{ position: 'absolute', right: 0, bottom: 0, width: 12, height: 12, borderRadius: 6, backgroundColor: '#22C55E', borderWidth: 2, borderColor: '#fff' }} />
+              {seen.online ? <View style={{ position: 'absolute', right: 0, bottom: 0, width: 12, height: 12, borderRadius: 6, backgroundColor: '#22C55E', borderWidth: 2, borderColor: '#fff' }} /> : null}
             </View>
             <View style={{ marginLeft: 10, flex: 1 }}>
               <Text numberOfLines={1} style={{ color: C.text, fontFamily: F.bold, fontSize: 16 }}>{info.name || 'Discussion'}</Text>
-              <Text numberOfLines={1} style={{ color: typing ? C.primary : C.muted, fontFamily: typing ? F.semibold : F.body, fontSize: 12.5 }}>
-                {typing ? 'écrit…' : info.pro ? 'Professionnel · voir le profil' : info.listing ? 'À propos d’un article' : 'En ligne sur Bitiki'}
+              <Text numberOfLines={1} style={{ color: typing ? C.primary : seen.online ? C.green : C.muted, fontFamily: typing ? F.semibold : F.body, fontSize: 12.5 }}>
+                {typing ? 'écrit…' : seen.text}
               </Text>
             </View>
           </Pressable>

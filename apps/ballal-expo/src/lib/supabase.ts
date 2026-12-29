@@ -25,6 +25,35 @@ if (Platform.OS !== 'web') {
   });
 }
 
+// Présence « En ligne / Vu il y a… » : signale l'activité toutes les 60 s quand l'app est ouverte.
+let lastTouch = 0;
+export function touchPresence() {
+  const now = Date.now();
+  if (now - lastTouch < 45000) return;
+  lastTouch = now;
+  supabase.auth.getSession().then(({ data }) => {
+    if (data.session) supabase.rpc('touch_presence').then(() => undefined, () => undefined);
+  });
+}
+touchPresence();
+setInterval(() => {
+  if (Platform.OS === 'web' || AppState.currentState === 'active') touchPresence();
+}, 60000);
+if (Platform.OS !== 'web') AppState.addEventListener('change', (s) => { if (s === 'active') touchPresence(); });
+
+/** « En ligne », « Vu il y a 5 min », « Vu hier à 14:02 »… */
+export function seenLabel(iso: string | null | undefined): { online: boolean; text: string } {
+  if (!iso) return { online: false, text: 'Hors ligne' };
+  const d = new Date(iso);
+  const min = Math.floor((Date.now() - d.getTime()) / 60000);
+  if (min < 2) return { online: true, text: 'En ligne' };
+  if (min < 60) return { online: false, text: `Vu il y a ${min} min` };
+  const hh = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  if (min < 24 * 60 && new Date().getDate() === d.getDate()) return { online: false, text: `Vu aujourd’hui à ${hh}` };
+  if (min < 48 * 60) return { online: false, text: `Vu hier à ${hh}` };
+  return { online: false, text: `Vu le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` };
+}
+
 export function publicUrl(bucket: string, path?: string | null): string | null {
   if (!path) return null;
   if (path.startsWith('http')) return path;
