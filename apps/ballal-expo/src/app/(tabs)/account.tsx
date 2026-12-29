@@ -353,7 +353,7 @@ export default function Account() {
         </Pressable>
         <View style={{ alignItems: 'center', marginTop: 14 }}>
           <Logo height={22} />
-          <Text style={{ fontFamily: F.body, fontSize: 12, color: '#999', marginTop: 4 }}>© 2026 Bitiki · Amadou Technology</Text>
+          <Text style={{ fontFamily: F.body, fontSize: 12, color: '#999', marginTop: 4 }}>© 2025-{new Date().getFullYear()} Bitiki · Amadou Technology</Text>
         </View>
       </ScrollView>
     </SafeAreaView>

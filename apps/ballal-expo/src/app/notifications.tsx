@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { Text } from '@/components/T';
 
 import { FadeIn, ScreenHeader, styles } from '@/components/ui';
-import { dayLabel } from '@/lib/api';
+import { dayLabel, unreadMessages } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
@@ -58,6 +58,10 @@ export default function Notifications() {
     setItems((v) => (v ?? []).map((n) => ({ ...n, read_at: n.read_at ?? now })));
     await supabase.from('notifications').update({ read_at: now }).eq('user_id', session.user.id).is('read_at', null);
   };
+  const [msgs, setMsgs] = useState(0);
+  useEffect(() => {
+    unreadMessages().then(setMsgs).catch(() => undefined);
+  }, []);
   const open = (n: N) => {
     if (!n.read_at) {
       setItems((v) => (v ?? []).map((x) => (x.id === n.id ? { ...x, read_at: new Date().toISOString() } : x)));
@@ -80,6 +84,20 @@ export default function Notifications() {
           ) : undefined
         }
       />
+      <View style={{ flexDirection: 'row', backgroundColor: '#fff', paddingHorizontal: 8 }}>
+        <View style={{ flex: 1, alignItems: 'center', paddingVertical: 12 }}>
+          <Text style={{ fontFamily: F.bold, fontSize: 15, color: C.text }}>Notifications</Text>
+          <View style={{ position: 'absolute', bottom: 0, width: 30, height: 3, borderRadius: 2, backgroundColor: C.primary }} />
+        </View>
+        <Pressable onPress={() => router.push('/messages')} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingVertical: 12 }}>
+          <Text style={{ fontFamily: F.body, fontSize: 15, color: C.muted }}>Messages</Text>
+          {msgs ? (
+            <View style={{ minWidth: 18, height: 18, borderRadius: 9, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
+              <Text style={{ fontFamily: F.bold, fontSize: 10.5, color: '#fff' }}>{msgs > 99 ? '99+' : msgs}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+      </View>
       {items === null ? (
         <ActivityIndicator color={C.primary} style={{ marginTop: 40 }} />
       ) : (
