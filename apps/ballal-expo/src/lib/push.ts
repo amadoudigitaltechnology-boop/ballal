@@ -58,3 +58,38 @@ export function usePush(userId: string | undefined) {
     };
   }, [userId]);
 }
+
+/**
+ * Notifications de promos façon AliExpress : à chaque ouverture de l'accueil, programme
+ * (au plus une fois toutes les 6 heures) une alerte sur une vraie offre en cours, qui s'affiche
+ * quelques heures plus tard et ouvre directement l'article.
+ */
+export async function schedulePromoNudges(deals: { id: string; title: string; priceGnf: number; oldPriceGnf?: number | null }[], price: (n: number) => string) {
+  if (Platform.OS === 'web' || !deals.length) return;
+  try {
+    const { status } = await Notifications.getPermissionsAsync();
+    if (status !== 'granted') return;
+    const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
+    const last = Number((await AsyncStorage.getItem('promo_nudge_at')) ?? 0);
+    if (Date.now() - last < 6 * 3600 * 1000) return;
+    await channels();
+    const pick = deals.slice(0, 3);
+    const lines = pick.map((d, i) => {
+      const off = d.oldPriceGnf && d.oldPriceGnf > d.priceGnf ? Math.round((1 - d.priceGnf / d.oldPriceGnf) * 100) : 0;
+      const title = i === 0 ? 'Ventes flash sur Bitiki' : i === 1 ? 'Une offre vous attend' : 'Dernières heures de la promo';
+      const body = off ? `-${off} % sur ${d.title} : ${price(d.priceGnf)}. Touchez pour voir.` : `${d.title} à ${price(d.priceGnf)}. Touchez pour voir.`;
+      return { title, body, route: `/market/${d.id}` };
+    });
+    const delays = [3, 26, 50];
+    for (let i = 0; i < lines.length; i++) {
+      await Notifications.scheduleNotificationAsync({
+        identifier: `promo-${i}`,
+        content: { title: lines[i].title, body: lines[i].body, data: { route: lines[i].route }, ...(Platform.OS === 'android' ? { channelId: 'promos' } : {}) },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: delays[i] * 3600 },
+      });
+    }
+    await AsyncStorage.setItem('promo_nudge_at', String(Date.now()));
+  } catch {
+    // notifications indisponibles : rien à faire
+  }
+}
