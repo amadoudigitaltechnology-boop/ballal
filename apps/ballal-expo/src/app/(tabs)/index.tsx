@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Dimensions, Easing, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { AccessibilityInfo, Animated, Modal, Dimensions, Easing, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -134,11 +134,7 @@ export default function Home() {
         }>
         <View style={{ backgroundColor: '#fff', paddingBottom: 8 }}>
           {/* Bandeau de confiance */}
-          <Pressable onPress={() => router.push('/legal')} style={[styles.row, { marginHorizontal: 14, marginTop: 2, backgroundColor: '#F7F7F7', borderRadius: 8, paddingHorizontal: 12, height: 40 }]}>
-            <Ionicons name="shield-checkmark" size={20} color={C.green} />
-            <Text numberOfLines={1} style={{ flex: 1, marginLeft: 10, fontFamily: F.body, fontSize: 13, color: C.text }}>Paiement à la livraison partout en Guinée</Text>
-            <Ionicons name="chevron-forward" size={15} color={C.text} />
-          </Pressable>
+          <Promises />
 
           {/* Publicités sponsorisées en premier, dans le bloc jaune « Offres du jour » */}
           {ads.length ? (
@@ -387,3 +383,63 @@ const badge = {
   borderWidth: 1.5,
   borderColor: '#fff',
 };
+
+const PROMISES: { icon: keyof typeof Ionicons.glyphMap; title: string; text: string }[] = [
+  { icon: 'shield-checkmark', title: 'Paiement à la livraison partout en Guinée', text: 'Vous payez seulement quand vous recevez votre article, en espèces ou par mobile money. Rien à payer à l’avance.' },
+  { icon: 'return-down-back', title: 'Article non conforme ? Refusez-le', text: 'À la livraison, vérifiez l’article. S’il ne correspond pas à l’annonce, refusez-le : vous ne payez rien.' },
+  { icon: 'bus', title: 'Livraison suivie en direct', text: 'Suivez votre livreur sur la carte, et discutez avec lui et le vendeur dans la même conversation.' },
+  { icon: 'checkmark-done-circle', title: 'Vendeurs vérifiés par Bitiki', text: 'Le badge rouge « Vérifié » signale les boutiques dont Bitiki a contrôlé l’identité et l’activité.' },
+  { icon: 'headset', title: 'Un problème ? On vous aide', text: 'Notre équipe répond sur WhatsApp et dans l’application, et l’assistante Aïcha répond tout de suite.' },
+];
+
+/** Engagements Bitiki : un bandeau qui change de message tout seul ; un toucher ouvre le détail. */
+function Promises() {
+  const [i, setI] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [y] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const t = setInterval(() => {
+      Animated.timing(y, { toValue: 1, duration: 260, useNativeDriver: true }).start(() => {
+        setI((v) => (v + 1) % PROMISES.length);
+        y.setValue(-1);
+        Animated.timing(y, { toValue: 0, duration: 260, useNativeDriver: true }).start();
+      });
+    }, 3200);
+    return () => clearInterval(t);
+  }, [y]);
+  const p = PROMISES[i];
+  return (
+    <>
+      <Pressable onPress={() => setOpen(true)} style={[styles.row, { marginHorizontal: 14, marginTop: 2, backgroundColor: '#F7F7F7', borderRadius: 8, paddingHorizontal: 12, height: 38, overflow: 'hidden' }]}>
+        <Animated.View style={[styles.row, { flex: 1, opacity: y.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }), transform: [{ translateY: y.interpolate({ inputRange: [-1, 0, 1], outputRange: [14, 0, -14] }) }] }]}>
+          <Ionicons name={p.icon} size={19} color={C.green} />
+          <Text numberOfLines={1} style={{ flex: 1, marginLeft: 10, fontFamily: F.body, fontSize: 13, color: C.text }}>{p.title}</Text>
+        </Animated.View>
+        <Ionicons name="chevron-forward" size={15} color={C.text} />
+      </Pressable>
+      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+        <Pressable onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} />
+        <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 30 }}>
+          <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#DDD', marginBottom: 12 }} />
+          <View style={styles.row}>
+            <Text style={{ flex: 1, fontFamily: F.heavy, fontSize: 19, color: C.text }}>Les engagements Bitiki</Text>
+            <Pressable onPress={() => setOpen(false)} hitSlop={10}>
+              <Ionicons name="close" size={24} color={C.text} />
+            </Pressable>
+          </View>
+          {PROMISES.map((x) => (
+            <View key={x.title} style={[styles.row, { alignItems: 'flex-start', marginTop: 16 }]}>
+              <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#E9F9EF', alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={x.icon} size={19} color={C.green} />
+              </View>
+              <View style={{ flex: 1, marginLeft: 12 }}>
+                <Text style={{ fontFamily: F.bold, fontSize: 15, color: C.text }}>{x.title}</Text>
+                <Text style={{ fontFamily: F.body, fontSize: 13.5, color: '#666', marginTop: 2, lineHeight: 19 }}>{x.text}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+      </Modal>
+    </>
+  );
+}

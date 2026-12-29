@@ -7,6 +7,8 @@ import { useEffect, useState } from 'react';
 import { dataSaver, setDataSaver } from '@/lib/images';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Switch, Text as RNText, View } from 'react-native';
 import { Text } from '@/components/T';
+import { Image } from 'expo-image';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Flag } from '@/components/brand';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -23,6 +25,8 @@ export default function Settings() {
   const insets = useSafeAreaInsets();
   const cur = useCurrency();
   const { signOut } = useSession();
+  const lang = useLang();
+  const [open, setOpen] = useState('');
   const sections: { title: string; rows: { icon: IconName; color: string; label: string; onPress: () => void }[] }[] = [
     {
       title: 'Aide',
@@ -69,63 +73,94 @@ export default function Settings() {
       },
     ]);
 
-  return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScreenHeader title="Paramètres" />
+  const version = Constants.expoConfig?.version ?? '1.0.0';
+  const toggle = (k: string) => setOpen((v) => (v === k ? '' : k));
+  const clearCache = async () => {
+    await Promise.all([Image.clearDiskCache().catch(() => undefined), Image.clearMemoryCache().catch(() => undefined), AsyncStorage.removeItem('bitiki_feed_v1').catch(() => undefined)]);
+    Alert.alert('Cache vidé', 'Les images seront rechargées à la prochaine ouverture.');
+  };
 
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
-        <FadeIn>
-          <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.muted, marginBottom: 8, marginLeft: 4, textTransform: 'uppercase', letterSpacing: 0.6 }}>Devise d’affichage</Text>
-          <Card style={{ padding: 6, marginBottom: 18 }}>
-            {CURRENCIES.map((c, i) => {
+  return (
+    <View style={{ flex: 1, backgroundColor: '#F5F5F5' }}>
+      <View style={[styles.row, { paddingTop: insets.top, height: insets.top + 52, backgroundColor: '#fff', paddingHorizontal: 6, borderBottomWidth: 0.5, borderBottomColor: '#E5E5E5' }]}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/account'))} hitSlop={10} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="arrow-back" size={24} color="#191919" />
+        </Pressable>
+        <Text style={{ flex: 1, textAlign: 'center', fontFamily: F.bold, fontSize: 17, color: '#191919' }}>Paramètres</Text>
+        <View style={{ width: 44 }} />
+      </View>
+
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
+        <Row label="Profil" onPress={() => router.push('/profile')} />
+        <Row label="Adresse de livraison" onPress={() => router.push('/profile')} />
+        <Gap />
+        <Row label="Expédier vers" flag="gn" onPress={() => Alert.alert('Expédier vers', 'Bitiki livre en Guinée pour le moment. D’autres pays arrivent bientôt.')} />
+        <Row label="Devise" value={cur} open={open === 'cur'} onPress={() => toggle('cur')} />
+        {open === 'cur' ? (
+          <View style={{ backgroundColor: '#FAFAFA', paddingVertical: 4 }}>
+            {CURRENCIES.map((c) => {
               const on = c.code === cur;
               return (
-                <Pressy key={c.code} onPress={() => setCurrency(c.code)} style={[styles.row, { padding: 9, borderRadius: 14, backgroundColor: on ? C.primarySoft : 'transparent', marginTop: i ? 2 : 0 }]}>
-                  <View style={{ width: 32, alignItems: 'center' }}>{c.iso ? <Flag code={c.iso} size={18} /> : <Ionicons name="earth" size={20} color={C.primary} />}</View>
-                  <View style={{ flex: 1, marginLeft: 8 }}>
-                    <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.text }}>{c.label}</Text>
-                    <Text style={{ fontFamily: F.medium, fontSize: 12, color: C.muted }}>Exemple : {usd(88000, c.code)}</Text>
-                  </View>
-                  <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={21} color={on ? C.primary : '#CBD5E1'} />
-                </Pressy>
+                <Pressable key={c.code} onPress={() => setCurrency(c.code)} style={[styles.row, { paddingHorizontal: 20, paddingVertical: 11 }]}>
+                  <View style={{ width: 28 }}>{c.iso ? <Flag code={c.iso} size={18} /> : <Ionicons name="earth" size={18} color={C.text} />}</View>
+                  <Text style={{ flex: 1, fontFamily: on ? F.bold : F.body, fontSize: 14.5, color: C.text }}>{c.label}</Text>
+                  <Text style={{ fontFamily: F.body, fontSize: 12.5, color: '#757575', marginRight: 10 }}>{usd(88000, c.code)}</Text>
+                  {on ? <Ionicons name="checkmark" size={19} color={C.primary} /> : <View style={{ width: 19 }} />}
+                </Pressable>
               );
             })}
-          </Card>
-        </FadeIn>
-        <NotifPrefs />
-        <LangRow />
-        <DataSaverRow />
-        {sections.map((sec, si) => (
-          <FadeIn key={sec.title} index={si} style={{ marginTop: si === 0 ? 4 : 16 }}>
-            <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.muted, letterSpacing: 0.6, marginLeft: 6, marginBottom: 8 }}>{sec.title.toUpperCase()}</Text>
-            <Card style={{ padding: 6 }}>
-              {sec.rows.map((r, i) => (
-                <View key={r.label}>
-                  <Pressy onPress={r.onPress} style={[styles.row, { padding: 8, borderRadius: 14 }]}>
-                    <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                      <Ionicons name={r.icon} size={20} color={r.color} />
-                    </View>
-                    <Text style={{ flex: 1, marginLeft: 12, fontFamily: F.semibold, fontSize: 14.5, color: C.text }}>{r.label}</Text>
-                    <Ionicons name="chevron-forward" size={18} color={C.border} />
-                  </Pressy>
-                  {i < sec.rows.length - 1 ? <View style={{ height: 1, backgroundColor: C.border, marginLeft: 62, opacity: 0.6 }} /> : null}
+          </View>
+        ) : null}
+        <Row label="Langue" value={LANGS.find((o) => o.k === lang)?.label} open={open === 'lang'} onPress={() => toggle('lang')} />
+        {open === 'lang' ? (
+          <View style={{ backgroundColor: '#FAFAFA', paddingVertical: 4 }}>
+            {LANGS.map((o) => (
+              <Pressable key={o.k} onPress={() => setLang(o.k)} style={[styles.row, { paddingHorizontal: 20, paddingVertical: 11 }]}>
+                <View style={{ width: 28 }}>
+                  <Flag code={o.iso} size={18} />
                 </View>
-              ))}
-            </Card>
-          </FadeIn>
-        ))}
+                <RNText style={{ flex: 1, fontFamily: lang === o.k ? F.bold : F.body, fontSize: 14.5, color: C.text }}>{o.label}</RNText>
+                {isTranslating() && lang === o.k ? <ActivityIndicator size="small" color={C.primary} /> : lang === o.k ? <Ionicons name="checkmark" size={19} color={C.primary} /> : null}
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        <Gap />
+        <Row label="Paramètres des notifications" open={open === 'notif'} onPress={() => toggle('notif')} />
+        {open === 'notif' ? (
+          <View style={{ backgroundColor: '#FAFAFA', padding: 10 }}>
+            <NotifPrefs />
+          </View>
+        ) : null}
+        <Row label="Alertes WhatsApp et e-mail" onPress={() => router.push('/alerts')} />
+        <Row label="Qualité de l’image" value={dataSaver() ? 'Économie de données' : 'Standard'} open={open === 'img'} onPress={() => toggle('img')} />
+        {open === 'img' ? (
+          <View style={{ backgroundColor: '#FAFAFA', padding: 10 }}>
+            <DataSaverRow />
+          </View>
+        ) : null}
+        <Row label="Vider le cache" onPress={clearCache} />
+        <Gap />
+        <Row label="Suggestion de l’App" onPress={() => router.push('/support')} />
+        <Row label="Aide et questions fréquentes" onPress={() => router.push('/support')} />
+        <Row label="Conditions générales" onPress={() => router.push({ pathname: '/legal', params: { doc: 'terms' } })} />
+        <Row label="Politique de confidentialité" onPress={() => router.push({ pathname: '/legal', params: { doc: 'privacy' } })} />
+        <Row label="Règles de la communauté" onPress={() => router.push({ pathname: '/legal', params: { doc: 'rules' } })} />
+        <View style={[styles.row, { minHeight: 52, paddingHorizontal: 16, backgroundColor: '#fff' }]}>
+          <Text style={{ flex: 1, fontFamily: F.body, fontSize: 15, color: C.text }}>Version</Text>
+          <Text style={{ fontFamily: F.body, fontSize: 14, color: '#757575' }}>{version}</Text>
+        </View>
+        <Gap />
+        <Row label="Supprimer le compte" onPress={deleteAccount} />
 
-        <Pressy onPress={logout} style={[styles.row, { marginTop: 24, justifyContent: 'center', backgroundColor: '#FEF2F2', borderRadius: 18, paddingVertical: 12, borderWidth: 1, borderColor: '#FECACA' }]}>
-          <Ionicons name="log-out-outline" size={20} color={C.danger} />
-          <Text style={{ marginLeft: 8, fontFamily: F.bold, fontSize: 15, color: C.danger }}>Se déconnecter</Text>
-        </Pressy>
-        <Pressable onPress={deleteAccount} style={{ alignSelf: 'center', marginTop: 14, padding: 8 }}>
-          <Text style={{ fontFamily: F.semibold, fontSize: 12, color: '#94A3B8', textDecorationLine: 'underline' }}>Supprimer mon compte</Text>
+        <Pressable onPress={logout} style={({ pressed }) => ({ marginHorizontal: 16, marginTop: 16, height: 46, borderRadius: 4, backgroundColor: pressed ? '#E63C3C' : '#FF4747', alignItems: 'center', justifyContent: 'center' })}>
+          <Text style={{ fontFamily: F.bold, fontSize: 15, color: '#fff' }}>Déconnexion</Text>
         </Pressable>
 
-        <View style={{ alignItems: 'center', marginTop: 28, opacity: 0.8 }}>
-          <Logo height={22} />
-          <Text style={[styles.muted, { fontSize: 12, marginTop: 6 }]}>Version {Constants.expoConfig?.version ?? '1.0.0'} · Amadou Technology</Text>
+        <View style={{ alignItems: 'center', marginTop: 22 }}>
+          <Logo height={26} />
+          <Text style={{ fontFamily: F.body, fontSize: 12.5, color: '#999', marginTop: 4 }}>Version {version}</Text>
+          <Text style={{ fontFamily: F.body, fontSize: 12.5, color: '#191919', marginTop: 8, textAlign: 'center' }}>© 2025-2026 Bitiki · Amadou Technology.{'\n'}Tous droits réservés.</Text>
         </View>
       </ScrollView>
     </View>
@@ -231,4 +266,18 @@ function LangRow() {
       </Card>
     </FadeIn>
   );
+}
+
+function Row({ label, value, flag, onPress, open, danger }: { label: string; value?: string; flag?: string; onPress: () => void; open?: boolean; danger?: boolean }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.row, { minHeight: 52, paddingHorizontal: 16, backgroundColor: pressed ? '#F7F7F7' : '#fff', borderBottomWidth: 0.5, borderBottomColor: '#EEEEEE' }]}>
+      <Text style={{ flex: 1, fontFamily: F.body, fontSize: 15, color: danger ? C.danger : C.text }}>{label}</Text>
+      {flag ? <Flag code={flag} size={20} /> : null}
+      {value ? <Text style={{ fontFamily: F.body, fontSize: 14, color: '#757575', marginLeft: 6 }}>{value}</Text> : null}
+      <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={17} color="#191919" style={{ marginLeft: 4 }} />
+    </Pressable>
+  );
+}
+function Gap() {
+  return <View style={{ height: 8, backgroundColor: '#F5F5F5' }} />;
 }
