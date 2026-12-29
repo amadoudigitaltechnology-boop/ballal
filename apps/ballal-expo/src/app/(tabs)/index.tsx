@@ -18,7 +18,7 @@ import { gnf, gnfShort, MARKET_CATEGORIES, marketFeed, marketPhoto, type Listing
 import { useSession } from '@/lib/session';
 import { sellerStats } from '@/lib/shop';
 import { supabase } from '@/lib/supabase';
-import { C, F } from '@/lib/theme';
+import { C, F, logo } from '@/lib/theme';
 import { useCurrency } from '@/lib/money';
 
 const W = Dimensions.get('window').width;
@@ -95,7 +95,7 @@ export default function Home() {
       {/* En-tête AliExpress : logo, points, cloche — puis la recherche à bord noir */}
       <View style={{ backgroundColor: '#fff', paddingTop: insets.top + 4, paddingHorizontal: 14, paddingBottom: 8 }}>
         <View style={[styles.row, { height: 40 }]}>
-          <Text style={{ fontFamily: F.heavy, fontSize: 27, color: C.primary, letterSpacing: -1 }}>Bitiki</Text>
+          <Image source={logo} tintColor={C.primary} style={{ height: 34, width: 34 * 2.09 }} contentFit="contain" accessibilityLabel="Bitiki" />
           <View style={{ flex: 1 }} />
           <Pressable onPress={() => router.push('/rewards')} style={[styles.row, { backgroundColor: C.goldSoft, borderRadius: 16, paddingLeft: 4, paddingRight: 10, height: 30, marginRight: 12 }]}>
             <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#F5B700', alignItems: 'center', justifyContent: 'center' }}>

@@ -228,23 +228,55 @@ export default function Verification() {
               <FadeIn index={3}>
                 <SoftCard style={{ gap: 12 }}>
                   {stepHead(2, 'Pièce d’identité', 'Facultatif, mais la vérification est plus rapide', !!photo)}
-                  {photo ? (
-                    <View>
-                      <Image source={photo.uri} style={{ width: '100%', height: 180, borderRadius: 18 }} contentFit="cover" />
-                      <Pressable onPress={() => setPhoto(null)} style={{ position: 'absolute', right: 10, top: 10, backgroundColor: 'rgba(11,31,92,0.7)', borderRadius: 16, padding: 7 }}>
-                        <Ionicons name="close" size={16} color="#fff" />
-                      </Pressable>
-                    </View>
-                  ) : (
-                    <View style={{ flexDirection: 'row', gap: 10 }}>
-                      {([['camera', 'Prendre en photo', true], ['images', 'Depuis la galerie', false]] as const).map(([icon, l, cam]) => (
-                        <Pressable key={l} onPress={() => pick(cam)} style={{ flex: 1, alignItems: 'center', gap: 8, paddingVertical: 18, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#D4D4D8', backgroundColor: '#FAFAFA' }}>
-                          <Pastille icon={icon} size={46} />
-                          <Text style={{ fontFamily: F.bold, fontSize: 13, color: NAVY }}>{l}</Text>
-                        </Pressable>
-                      ))}
-                    </View>
-                  )}
+                  <View style={{ aspectRatio: 1.586, borderRadius: 14, backgroundColor: photo ? '#000' : '#F7F7F7', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+                    {photo ? (
+                      <Image source={photo.uri} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
+                    ) : (
+                      <>
+                        <Ionicons name="card-outline" size={40} color="#BDBDBD" />
+                        <Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: '#757575', marginTop: 6 }}>Carte d’identité, passeport ou permis</Text>
+                      </>
+                    )}
+                    {(['tl', 'tr', 'bl', 'br'] as const).map((k) => (
+                      <View
+                        key={k}
+                        style={{
+                          position: 'absolute', width: 26, height: 26, borderColor: photo ? '#00A650' : '#E8213B',
+                          top: k[0] === 't' ? 10 : undefined, bottom: k[0] === 'b' ? 10 : undefined, left: k[1] === 'l' ? 10 : undefined, right: k[1] === 'r' ? 10 : undefined,
+                          borderTopWidth: k[0] === 't' ? 3 : 0, borderBottomWidth: k[0] === 'b' ? 3 : 0, borderLeftWidth: k[1] === 'l' ? 3 : 0, borderRightWidth: k[1] === 'r' ? 3 : 0,
+                          borderTopLeftRadius: k === 'tl' ? 8 : 0, borderTopRightRadius: k === 'tr' ? 8 : 0, borderBottomLeftRadius: k === 'bl' ? 8 : 0, borderBottomRightRadius: k === 'br' ? 8 : 0,
+                        }}
+                      />
+                    ))}
+                    {photo ? (
+                      <View style={{ position: 'absolute', left: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', backgroundColor: '#00A650', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 }}>
+                        <Ionicons name="checkmark-circle" size={14} color="#fff" />
+                        <Text style={{ fontFamily: F.bold, fontSize: 12, color: '#fff', marginLeft: 4 }}>Pièce ajoutée</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <View style={{ gap: 4 }}>
+                    {['Les 4 coins de la pièce bien visibles', 'Photo nette, sans reflet ni flash', 'Nom et photo lisibles'].map((t) => (
+                      <View key={t} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                        <Ionicons name="checkmark" size={15} color="#00A650" />
+                        <Text style={{ fontFamily: F.body, fontSize: 12.5, color: '#52525B', marginLeft: 6 }}>{t}</Text>
+                      </View>
+                    ))}
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    <Pressable onPress={() => pick(true)} style={{ flex: 1, height: 44, borderRadius: 22, backgroundColor: '#E8213B', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                      <Ionicons name="camera" size={17} color="#fff" />
+                      <Text style={{ fontFamily: F.bold, fontSize: 14, color: '#fff' }}>{photo ? 'Reprendre' : 'Photographier'}</Text>
+                    </Pressable>
+                    <Pressable onPress={() => pick(false)} style={{ flex: 1, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: '#D4D4D8', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                      <Ionicons name="images-outline" size={17} color={NAVY} />
+                      <Text style={{ fontFamily: F.bold, fontSize: 14, color: NAVY }}>Galerie</Text>
+                    </Pressable>
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#F7F7F7', borderRadius: 8, padding: 10 }}>
+                    <Ionicons name="lock-closed" size={14} color="#00A650" />
+                    <Text style={{ flex: 1, fontFamily: F.body, fontSize: 12, color: '#52525B', marginLeft: 6 }}>Votre pièce sert uniquement à vérifier votre compte.</Text>
+                  </View>
                 </SoftCard>
               </FadeIn>
             </>

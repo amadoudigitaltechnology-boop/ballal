@@ -360,9 +360,9 @@ export default function NewListing() {
                 </View>
               </View>
             ) : (
-              <Pressy onPress={fromGallery} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.primary, backgroundColor: '#FFF5F6', alignItems: 'center', justifyContent: 'center' }}>
-                <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="camera" size={30} color="#fff" /></View>
-                <Text style={{ fontFamily: F.heavy, fontSize: 15.5, color: NAVY, marginTop: 10 }}>Ajoutez vos photos</Text>
+              <Pressy onPress={fromGallery} style={{ width: '100%', height: 150, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.primary, backgroundColor: '#FFF5F6', alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="camera" size={22} color="#fff" /></View>
+                <Text style={{ fontFamily: F.heavy, fontSize: 15, color: NAVY, marginTop: 8 }}>Ajoutez vos photos</Text>
                 <Text style={[styles.muted, { fontSize: 12.5, marginTop: 2 }]}>Jusqu’à {MAX_PHOTOS} photos, sélection multiple</Text>
               </Pressy>
             )}

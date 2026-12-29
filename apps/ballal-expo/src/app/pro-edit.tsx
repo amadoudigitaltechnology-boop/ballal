@@ -54,6 +54,8 @@ export default function ProEdit() {
   const [about, setAbout] = useState('');
   const [writing, setWriting] = useState(false);
   const [years, setYears] = useState('');
+  const [jobQ, setJobQ] = useState('');
+  const [jobFocus, setJobFocus] = useState(false);
   const [price, setPrice] = useState('');
   const [avail, setAvail] = useState<string>('available');
   const [chosen, setChosen] = useState<string[]>([]);
@@ -115,6 +117,8 @@ export default function ProEdit() {
     return res.canceled ? [] : res.assets;
   };
 
+  const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const jobHits = cats.filter((c) => c.parent_id && (!jobQ.trim() || norm(c.name).includes(norm(jobQ.trim())))).slice(0, jobQ.trim() ? 8 : 6);
   const toggleCat = (id: string) =>
     setChosen((v) => (v.includes(id) ? v.filter((x) => x !== id) : v.length >= 3 ? (Alert.alert('Métiers', '3 métiers maximum.'), v) : [...v, id]));
 
@@ -245,40 +249,45 @@ export default function ProEdit() {
 
         <FadeIn index={1}>
           <Box title="Votre métier" icon="briefcase-outline">
-            <Text style={{ fontFamily: F.body, fontSize: 12.5, color: C.muted, marginBottom: 10 }}>Choisissez jusqu’à 3 métiers</Text>
-            {cats
-              .filter((f) => !f.parent_id)
-              .map((f) => {
-                const subs = cats.filter((c) => c.parent_id === f.id);
-                if (!subs.length) return null;
-                return (
-                  <View key={f.id} style={{ marginBottom: 10 }}>
-                    <View style={[styles.row, { marginBottom: 6 }]}>
-                      <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.text }}>{f.name}</Text>
-                    </View>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                      {subs.map((c) => {
-                        const on = chosen.includes(c.id);
-                        return (
-                          <Pressable key={c.id} onPress={() => toggleCat(c.id)} style={[styles.row, { paddingHorizontal: 12, height: 34, borderRadius: 6, borderWidth: 1, borderColor: on ? C.primary : '#E0E0E0', backgroundColor: on ? C.primarySoft : '#fff' }]}>
-                            {on ? <Ionicons name="checkmark" size={14} color={C.primary} style={{ marginRight: 4 }} /> : null}
-                            <Text style={{ fontFamily: on ? F.bold : F.body, fontSize: 13, color: on ? C.primary : C.text }}>{c.name}</Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  </View>
-                );
-              })}
-            <Pressable
-              onPress={() => setShowOther((v) => !v)}
-              style={[styles.row, { alignSelf: 'flex-start', paddingHorizontal: 12, height: 34, borderRadius: 999, borderWidth: 1.5, borderStyle: 'dashed', borderColor: showOther ? C.accent : C.border, backgroundColor: showOther ? C.accentSoft : '#fff' }]}>
-              <Ionicons name={showOther ? 'checkmark-circle' : 'add-circle-outline'} size={16} color={C.accent} />
-              <Text style={{ marginLeft: 6, fontFamily: F.bold, fontSize: 12.5, color: C.text }}>Autre métier</Text>
-            </Pressable>
-            {showOther ? (
-              <View style={{ marginTop: 8 }}>
-                <Field value={other} onChangeText={setOther} placeholder="Précisez votre métier (ex. tapissier, vitrier, forgeron…)" maxLength={60} autoFocus />
+            <Text style={{ fontFamily: F.body, fontSize: 12.5, color: C.muted, marginBottom: 10 }}>Tapez votre métier : Bitiki vous propose les bons choix (3 maximum).</Text>
+            {chosen.length || (showOther && other.trim()) ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+                {cats.filter((c) => chosen.includes(c.id)).map((c) => (
+                  <Pressable key={c.id} onPress={() => toggleCat(c.id)} style={[styles.row, { height: 32, paddingLeft: 12, paddingRight: 8, borderRadius: 16, backgroundColor: C.primary }]}>
+                    <Text style={{ fontFamily: F.bold, fontSize: 13, color: '#fff' }}>{c.name}</Text>
+                    <Ionicons name="close" size={15} color="#fff" style={{ marginLeft: 4 }} />
+                  </Pressable>
+                ))}
+                {showOther && other.trim() ? (
+                  <Pressable onPress={() => { setShowOther(false); setOther(''); }} style={[styles.row, { height: 32, paddingLeft: 12, paddingRight: 8, borderRadius: 16, backgroundColor: C.text }]}>
+                    <Text style={{ fontFamily: F.bold, fontSize: 13, color: '#fff' }}>{other.trim()}</Text>
+                    <Ionicons name="close" size={15} color="#fff" style={{ marginLeft: 4 }} />
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
+            <View style={[styles.row, { height: 48, borderRadius: 24, borderWidth: 1.5, borderColor: jobFocus ? C.primary : '#DADADA', paddingHorizontal: 14, backgroundColor: '#fff' }]}>
+              <Ionicons name="search" size={18} color={C.muted} />
+              <TextInput value={jobQ} onChangeText={setJobQ} onFocus={() => setJobFocus(true)} onBlur={() => setTimeout(() => setJobFocus(false), 150)} placeholder="Ex. plombier, coiffeuse, mécanicien…" placeholderTextColor="#999" style={{ flex: 1, marginLeft: 8, fontFamily: F.body, fontSize: 15, color: C.text }} />
+            </View>
+            {jobFocus || jobQ ? (
+              <View style={{ marginTop: 6, borderRadius: 12, borderWidth: 1, borderColor: '#EEE', overflow: 'hidden' }}>
+                {jobHits.map((c) => {
+                  const on = chosen.includes(c.id);
+                  return (
+                    <Pressable key={c.id} onPress={() => { toggleCat(c.id); setJobQ(''); }} style={[styles.row, { minHeight: 46, paddingHorizontal: 14, backgroundColor: on ? C.primarySoft : '#fff', borderTopWidth: 0.5, borderTopColor: '#F0F0F0' }]}>
+                      <Text style={{ flex: 1, fontFamily: on ? F.bold : F.body, fontSize: 14.5, color: on ? C.primary : C.text }}>{c.name}</Text>
+                      <Text style={{ fontFamily: F.body, fontSize: 12, color: C.muted, marginRight: 8 }}>{cats.find((f) => f.id === c.parent_id)?.name ?? ''}</Text>
+                      <Ionicons name={on ? 'checkmark-circle' : 'add-circle-outline'} size={20} color={on ? C.primary : C.muted} />
+                    </Pressable>
+                  );
+                })}
+                {jobQ.trim().length >= 2 && !jobHits.some((c) => c.name.toLowerCase() === jobQ.trim().toLowerCase()) ? (
+                  <Pressable onPress={() => { setOther(jobQ.trim().slice(0, 60)); setShowOther(true); setJobQ(''); }} style={[styles.row, { minHeight: 46, paddingHorizontal: 14, backgroundColor: '#FAFAFA', borderTopWidth: 0.5, borderTopColor: '#F0F0F0' }]}>
+                    <Ionicons name="create-outline" size={18} color={C.primary} />
+                    <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.semibold, fontSize: 14, color: C.primary }}>Ajouter « {jobQ.trim()} » comme métier</Text>
+                  </Pressable>
+                ) : null}
               </View>
             ) : null}
             <Label text="Titre" />
@@ -291,15 +300,29 @@ export default function ProEdit() {
               </Pressable>
             </View>
             <Field value={about} onChangeText={setAbout} placeholder="Vos services, votre zone, vos horaires…" multiline maxLength={1500} />
-            <View style={[styles.row, { gap: 10 }]}>
-              <View style={{ flex: 1 }}>
-                <Label text="Années d’expérience" />
-                <Field value={years} onChangeText={setYears} placeholder="Ex. 5" keyboardType="number-pad" maxLength={2} />
-              </View>
-              <View style={{ flex: 1.4 }}>
-                <Label text="Tarif indicatif" />
-                <Field value={price} onChangeText={setPrice} placeholder="Ex. À partir de 10 $" maxLength={60} />
-              </View>
+            <Label text="Expérience" />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {(
+                [
+                  ['0', 'Débutant'],
+                  ['2', '1 à 3 ans'],
+                  ['4', '3 à 5 ans'],
+                  ['7', '5 à 10 ans'],
+                  ['12', 'Plus de 10 ans'],
+                ] as const
+              ).map(([v, l]) => {
+                const on = years === v;
+                return (
+                  <Pressable key={v} onPress={() => setYears(v)} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1.5, borderColor: on ? C.primary : '#E0E0E0', backgroundColor: on ? C.primarySoft : '#fff', justifyContent: 'center' }}>
+                    <Text style={{ fontFamily: on ? F.bold : F.medium, fontSize: 13, color: on ? C.primary : C.text }}>{l}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Label text="Tarif indicatif" />
+            <View style={[styles.row, { height: 48, borderRadius: 8, borderWidth: 1, borderColor: '#DADADA', paddingHorizontal: 12, backgroundColor: '#fff' }]}>
+              <Text style={{ fontFamily: F.semibold, fontSize: 14, color: C.muted }}>À partir de</Text>
+              <TextInput value={price} onChangeText={setPrice} placeholder="ex. 10 $ la journée" placeholderTextColor="#999" maxLength={60} style={{ flex: 1, marginLeft: 8, fontFamily: F.bold, fontSize: 15, color: C.text }} />
             </View>
             <Label text="Disponibilité" />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
