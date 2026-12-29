@@ -8,7 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/T';
 import { cartCount, useCart } from '@/lib/shop';
-import { C, F } from '@/lib/theme';
+import { C, F, people } from '@/lib/theme';
+import { Image } from 'expo-image';
 
 type IconName = 'home' | 'storefront' | 'cart' | 'person';
 
@@ -88,11 +89,13 @@ function AiButton() {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
             router.push('/assistant');
           }}
-          style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#fff', shadowColor: C.primary, shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 8 }}>
-          <Ionicons name="sparkles" size={25} color="#fff" />
-          <View style={{ position: 'absolute', bottom: -7, backgroundColor: '#191919', borderRadius: 7, paddingHorizontal: 5, paddingVertical: 1 }}>
-            <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 9 }}>IA</Text>
+          style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#fff', shadowColor: C.primary, shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 8 }}>
+          <Image source={people.aicha_ai} style={{ width: 58, height: 58, borderRadius: 29 }} contentFit="cover" />
+          <View style={{ position: 'absolute', bottom: -6, flexDirection: 'row', alignItems: 'center', backgroundColor: C.primary, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, borderWidth: 1.5, borderColor: '#fff' }}>
+            <Ionicons name="sparkles" size={9} color="#fff" />
+            <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 9, marginLeft: 2 }}>IA</Text>
           </View>
+          <View style={{ position: 'absolute', top: 2, right: 2, width: 13, height: 13, borderRadius: 7, backgroundColor: C.green, borderWidth: 2, borderColor: '#fff' }} />
         </Pressable>
       </Animated.View>
     </View>

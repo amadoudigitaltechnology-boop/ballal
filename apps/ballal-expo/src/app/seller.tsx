@@ -41,6 +41,7 @@ export default function Seller() {
   );
 
   const rows: { icon: keyof typeof Ionicons.glyphMap; label: string; sub?: string; href: Href; badge?: number }[] = [
+    { icon: 'stats-chart-outline', label: 'Mes publications', sub: 'Vues, messages, commandes, sponsorisation', href: '/my-listings' },
     { icon: 'cube-outline', label: 'Mes produits', sub: 'Modifier, marquer vendu, booster', href: { pathname: '/market', params: { mine: '1' } } },
     { icon: 'receipt-outline', label: 'Commandes reçues', sub: 'Confirmer et livrer', href: { pathname: '/orders', params: { role: 'seller' } }, badge: stats.pending },
     { icon: 'shield-checkmark-outline', label: verified ? 'Boutique vérifiée' : 'Faire vérifier ma boutique', sub: verified ? 'Badge actif' : 'Badge vérifié sur votre boutique', href: '/verification' },
@@ -70,7 +71,7 @@ export default function Seller() {
           <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: F.semibold, fontSize: 12.5, marginTop: 18 }}>Ventes livrées</Text>
           <CountUp value={stats.revenue} format={gnf} style={{ color: '#fff', fontFamily: F.displayHeavy, fontSize: 30, letterSpacing: -0.5 }} />
           {stats.pending ? (
-            <Pressable onPress={() => router.push(rows[1].href)} style={[styles.row, { marginTop: 12, alignSelf: 'flex-start', backgroundColor: '#E8213B', borderRadius: 4, paddingHorizontal: 12, paddingVertical: 7 }]}>
+            <Pressable onPress={() => router.push(rows[2].href)} style={[styles.row, { marginTop: 12, alignSelf: 'flex-start', backgroundColor: '#E8213B', borderRadius: 4, paddingHorizontal: 12, paddingVertical: 7 }]}>
               <Ionicons name="notifications" size={14} color="#fff" />
               <Text style={{ marginLeft: 6, color: '#fff', fontFamily: F.bold, fontSize: 12.5 }}>{stats.pending} commande(s) à confirmer</Text>
             </Pressable>

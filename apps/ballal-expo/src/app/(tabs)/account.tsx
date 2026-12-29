@@ -124,6 +124,7 @@ export default function Account() {
             title: 'Ma boutique',
             rows: [
               { icon: 'storefront-outline', color: C.accent, label: 'Espace vendeur', sub: 'Produits, commandes, chiffres', href: '/seller' },
+              { icon: 'stats-chart-outline', color: C.accent, label: 'Mes publications', sub: 'Vues, personnes qui ont écrit, sponsorisation', href: '/my-listings' },
               { icon: 'add-circle-outline', color: C.accent, label: 'Vendre un article', href: '/market/new' },
               { icon: 'briefcase-outline', color: '#52525B', label: 'Profil de la boutique', sub: 'Nom, photos, contacts', href: '/pro-edit' },
               { icon: 'shield-checkmark-outline', color: '#52525B', label: 'Badge vérifié', href: '/verification' },

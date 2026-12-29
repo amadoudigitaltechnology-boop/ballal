@@ -64,6 +64,8 @@ export const people = {
   delivery: require('../../assets/people/delivery.png'),
   /** Femme au sac Bitiki, détourée (fond transparent). */
   bitiki_woman: require('../../assets/people/bitiki_woman.webp'),
+  /** Conseillère IA au casque-micro, pour le bouton de l'assistant. */
+  aicha_ai: require('../../assets/people/aicha_ai.webp'),
 };
 
 /** Visuels publicitaires Bitiki avec leur propre fond : toujours affichés en entier, jamais rognés. */
