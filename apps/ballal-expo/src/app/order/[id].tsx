@@ -250,6 +250,7 @@ function CourierOffers({ orderId, onDone }: { orderId: string; onDone: () => voi
   const [list, setList] = useState<CourierRow[] | null>(null);
   const [offers, setOffers] = useState<Offer[]>([]);
   const [myCity, setMyCity] = useState('');
+  const [allCities, setAllCities] = useState(false);
   const [fees, setFees] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
   const load = useCallback(async () => {
@@ -259,7 +260,7 @@ function CourierOffers({ orderId, onDone }: { orderId: string; onDone: () => voi
       supabase.from('delivery_offers').select('id, courier_id, fee_gnf, status').eq('order_id', orderId),
       uid ? supabase.from('profiles').select('city').eq('id', uid).maybeSingle() : Promise.resolve({ data: null }),
     ]);
-    setMyCity(((me.data as { city?: string } | null)?.city ?? '').toLowerCase());
+    setMyCity(cityKey((me.data as { city?: string } | null)?.city));
     setList(((c.data as CourierRow[]) ?? []).filter((x) => x.user_id !== uid && (!profile?.countryCode || x.country_code === profile.countryCode)));
     setOffers((f.data as Offer[]) ?? []);
   }, [orderId, session, profile]);
@@ -272,7 +273,9 @@ function CourierOffers({ orderId, onDone }: { orderId: string; onDone: () => voi
     };
   }, [load]);
   if (!list) return null;
-  const sorted = [...list].sort((a, b) => Number(b.city.toLowerCase() === myCity) - Number(a.city.toLowerCase() === myCity));
+  const local = myCity ? list.filter((c) => cityKey(c.city) === myCity) : list;
+  const others = list.length - local.length;
+  const sorted = allCities || !myCity ? [...list].sort((a, b) => Number(cityKey(b.city) === myCity) - Number(cityKey(a.city) === myCity)) : local;
   const chosen = Object.keys(fees);
   const toggle = (id: string) =>
     setFees((f) => {
@@ -303,9 +306,15 @@ function CourierOffers({ orderId, onDone }: { orderId: string; onDone: () => voi
       <View style={styles.row}>
         <Ionicons name="bicycle" size={20} color={C.primary} />
         <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.display, fontSize: 15, color: C.text }}>Livreurs disponibles</Text>
-        <Text style={[styles.muted, { fontSize: 12 }]}>{list.length}</Text>
+        <Text style={[styles.muted, { fontSize: 12 }]}>{sorted.length}</Text>
       </View>
       <Text style={[styles.muted, { fontSize: 12.5 }]}>Choisissez jusqu’à 4 livreurs et proposez un prix à chacun (en GNF). Le premier qui accepte prend la course.</Text>
+      {myCity && others > 0 ? (
+        <Pressable onPress={() => setAllCities((v) => !v)} style={[styles.row, { alignSelf: 'flex-start', backgroundColor: C.primarySoft, borderRadius: 14, paddingHorizontal: 10, height: 28 }]}>
+          <Ionicons name={allCities ? 'location' : 'globe-outline'} size={14} color={C.primary} />
+          <Text style={{ marginLeft: 5, fontFamily: F.bold, fontSize: 12, color: C.primary }}>{allCities ? 'Seulement ma ville' : `Voir les autres villes (${others})`}</Text>
+        </Pressable>
+      ) : null}
       {sorted.length ? (
         sorted.slice(0, 30).map((c) => {
           const on = c.user_id in fees;
@@ -338,7 +347,7 @@ function CourierOffers({ orderId, onDone }: { orderId: string; onDone: () => voi
           );
         })
       ) : (
-        <Text style={[styles.muted, { fontSize: 12.5 }]}>Aucun livreur disponible dans votre pays pour le moment.</Text>
+        <Text style={[styles.muted, { fontSize: 12.5 }]}>{myCity && !allCities ? 'Aucun livreur disponible dans votre ville pour le moment.' : 'Aucun livreur disponible dans votre pays pour le moment.'}</Text>
       )}
       {chosen.length ? <Button label={`Envoyer l’offre à ${chosen.length} livreur${chosen.length > 1 ? 's' : ''}`} icon="send" variant="accent" onPress={send} loading={sending} /> : null}
     </View>
@@ -396,4 +405,9 @@ function CourierTrack({ orderId, address, buyerId, sellerId, live, isSeller }: {
       )}
     </View>
   );
+}
+
+/** Ville comparable : minuscules, sans accents ni espaces superflus (« Conakry » = « conakry »). */
+function cityKey(c?: string | null) {
+  return (c ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 }
