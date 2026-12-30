@@ -107,13 +107,14 @@ async function uploadImage(bucket: string, uid: string, uri: string) {
 export default function Signup() {
   const insets = useSafeAreaInsets();
   const { refresh } = useSession();
-  const params = useLocalSearchParams<{ role?: Role }>();
+  const params = useLocalSearchParams<{ role?: Role; ref?: string }>();
   const [role, setRole] = useState<Role>(params.role === 'seller' || params.role === 'courier' ? params.role : 'client');
   // Guinée par défaut (le pays du téléphone est souvent réglé sur la France) ; modifiable en un toucher.
   const [country, setCountry] = useState<PhoneCountry>(() => PHONE_COUNTRIES.find((x) => x.code === 'GN') ?? PHONE_COUNTRIES[0]);
   const [picker, setPicker] = useState(false);
   const [q, setQ] = useState('');
   const [f, setF] = useState({ name: '', birth: '', business: '', phone: '', email: '', password: '', city: '', address: '', sector: '', products: '', plate: '', vehicle: 'moto', doc: DOCS[0] });
+  const [refCode, setRefCode] = useState(() => (typeof params.ref === 'string' ? params.ref.toUpperCase().slice(0, 16) : ''));
   const [logo, setLogo] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   const [idDoc, setIdDoc] = useState<string | null>(null);
@@ -218,6 +219,11 @@ export default function Signup() {
       const { data: s, error: e2 } = await supabase.auth.signInWithPassword({ email: login, password: f.password });
       if (e2 || !s.user) throw e2 ?? new Error('login');
       const uid = s.user.id;
+      // Code de parrainage facultatif : un code erroné ne bloque jamais l'inscription.
+      if (refCode.trim()) {
+        const r = await supabase.rpc('apply_referral_code', { p_code: refCode.trim() });
+        if (r.error) Alert.alert('Code de parrainage', 'Ce code n’est pas valide. Vous pourrez le saisir plus tard dans Compte > Inviter des amis.');
+      }
       // Date de naissance et e-mail de contact gardés dans le compte.
       await supabase.auth.updateUser({ data: { birth_date: isoBirth(f.birth), contact_email: f.email.trim() || null, role } }).catch(() => undefined);
       // Photos : envoyées après la connexion (stockage réservé au propriétaire du compte).
@@ -297,6 +303,7 @@ export default function Signup() {
         {rule(/[A-Za-zÀ-ÿ]/.test(f.password), 'une lettre')}
         {rule(/[0-9]/.test(f.password), 'un chiffre')}
       </View>
+      <Field icon="gift" label="Code de parrainage (facultatif)" placeholder="Ex. BITIKI123" value={refCode} onChangeText={(v) => setRefCode(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16))} autoCapitalize="characters" />
     </>
   );
 
