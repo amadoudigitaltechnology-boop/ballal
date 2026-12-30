@@ -1,7 +1,7 @@
 import { useLang } from '@/lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { router, Tabs } from 'expo-router';
+import { router, Tabs, usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Dimensions, Easing, Pressable, View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -92,12 +92,12 @@ function AiButton() {
   );
 }
 
-const TABS: { name: string; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { name: 'index', label: 'Accueil', icon: 'home' },
-  { name: 'categories', label: 'Catégories', icon: 'grid' },
-  { name: 'inbox', label: 'Messagerie', icon: 'chatbox-ellipses' },
-  { name: 'cart', label: 'Panier', icon: 'cart' },
-  { name: 'account', label: 'Ma boutique', icon: 'person' },
+const TABS: { name: string; href: string; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { name: 'index', href: '/', label: 'Accueil', icon: 'home' },
+  { name: 'categories', href: '/categories', label: 'Catégories', icon: 'grid' },
+  { name: 'inbox', href: '/inbox', label: 'Messagerie', icon: 'chatbox-ellipses' },
+  { name: 'cart', href: '/cart', label: 'Panier', icon: 'cart' },
+  { name: 'account', href: '/account', label: 'Ma boutique', icon: 'person' },
 ];
 
 const APP_ICON = require('../../../assets/icon.png');
@@ -129,12 +129,13 @@ function Bubble({ focused }: { focused: boolean }) {
 }
 
 /** Barre du bas flottante façon Alibaba : pilule blanche, onglet actif dans une bulle rouge. */
-function FloatingBar({ state, navigation }: { state: { index: number; routes: { key: string; name: string }[] }; navigation: { navigate: (n: string) => void; emit: (e: { type: 'tabPress'; target: string; canPreventDefault: true }) => { defaultPrevented: boolean } } }) {
+function FloatingBar() {
   const insets = useSafeAreaInsets();
   const cart = useCart();
   const n = cartCount(cart);
   const [msgs, setMsgs] = useState(0);
-  const current = state.routes[state.index]?.name;
+  const path = usePathname();
+  const current = TABS.find((x) => x.href !== '/' && path.startsWith(x.href))?.name ?? (path === '/' ? 'index' : '');
   useEffect(() => {
     let alive = true;
     const load = () => unreadMessages().then((x) => alive && setMsgs(x)).catch(() => undefined);
@@ -149,8 +150,6 @@ function FloatingBar({ state, navigation }: { state: { index: number; routes: { 
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: Math.max(insets.bottom, 8), paddingHorizontal: 10 }}>
       <View style={{ flexDirection: 'row', backgroundColor: '#fff', borderRadius: 30, height: 60, paddingHorizontal: 4, alignItems: 'center', borderWidth: 0.5, borderColor: '#E5E5E5', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 10 }}>
         {TABS.map((tab) => {
-          const route = state.routes.find((r) => r.name === tab.name);
-          if (!route) return null;
           const focused = current === tab.name;
           const badge = tab.name === 'cart' ? n : tab.name === 'inbox' ? msgs : 0;
           return (
@@ -161,8 +160,7 @@ function FloatingBar({ state, navigation }: { state: { index: number; routes: { 
               accessibilityLabel={tab.label}
               onPress={() => {
                 Haptics.selectionAsync().catch(() => undefined);
-                const e = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-                if (!focused && !e.defaultPrevented) navigation.navigate(route.name);
+                if (!focused) router.navigate(tab.href as never);
               }}
               style={{ flex: 1, height: 56, alignItems: 'center', justifyContent: 'center' }}>
               <Bubble focused={focused} />
@@ -193,7 +191,7 @@ export default function TabsLayout() {
   return (
     <View style={{ flex: 1 }}>
       <Tabs
-        tabBar={(props) => <FloatingBar {...(props as unknown as Parameters<typeof FloatingBar>[0])} />}
+        tabBar={() => <FloatingBar />}
         screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: C.bg } }}>
         <Tabs.Screen name="index" />
         <Tabs.Screen name="categories" />

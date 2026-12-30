@@ -1,20 +1,22 @@
-import { Image } from 'expo-image';
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Animated, Dimensions, FlatList, Pressable, View } from 'react-native';
+import { Animated, Dimensions, FlatList, View } from 'react-native';
 import { Text } from '@/components/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, FadeIn, Logo, PeopleStage, styles } from '@/components/ui';
+import { Button, FadeIn, Logo, styles } from '@/components/ui';
 import { useSession } from '@/lib/session';
-import { C, F, people, promo } from '@/lib/theme';
+import { C, F } from '@/lib/theme';
 
 const W = Dimensions.get('window').width;
 
-type Slide = { title: string; text: string; photos?: (keyof typeof people)[]; poster?: keyof typeof promo };
+type Icon = keyof typeof Ionicons.glyphMap;
+type Slide = { title: string; text: string; icon: Icon; points: [Icon, string][] };
 const slides: Slide[] = [
-  { poster: 'cart', title: 'Achetez près de chez vous', text: 'Téléphones, mode, maison, beauté. Paiement à la livraison.' },
-  { poster: 'jump', title: 'Vendez et proposez vos services', text: 'Ouvrez votre boutique, publiez vos articles et recevez des commandes.' },
+  { icon: 'bag-handle', title: 'Achetez près de chez vous', text: 'Téléphones, mode, maison, beauté et bien plus.', points: [['cash-outline', 'Paiement à la livraison'], ['shield-checkmark-outline', 'Vendeurs vérifiés'], ['chatbubbles-outline', 'Discutez avec le vendeur']] },
+  { icon: 'storefront', title: 'Vendez et proposez vos services', text: 'Ouvrez votre boutique en quelques minutes.', points: [['camera-outline', 'Publiez vos articles en photo'], ['sparkles-outline', 'L’IA rédige vos annonces'], ['construct-outline', 'Proposez vos services de pro']] },
+  { icon: 'bicycle', title: 'Livraison rapide et suivie', text: 'Des livreurs de votre ville, suivis en direct.', points: [['location-outline', 'Suivi de la commande'], ['receipt-outline', 'Reçu automatique avec QR code'], ['star-outline', 'Notez chaque livraison']] },
 ];
 
 /** Écrans de présentation avec les affiches. Écran fixe, sans défilement vertical. */
@@ -36,9 +38,7 @@ export default function Welcome() {
       <View style={[styles.row, { paddingHorizontal: 24, paddingTop: 8, height: 48 }]}>
         <Logo height={30} />
         <View style={{ flex: 1 }} />
-        <Pressable onPress={() => finish('/login')} hitSlop={10}>
-          <Text style={{ fontFamily: F.semibold, fontSize: 14, color: C.muted }}>Passer</Text>
-        </Pressable>
+        <Text style={{ fontFamily: F.semibold, fontSize: 13, color: C.muted }}>{page + 1} / {slides.length}</Text>
       </View>
       <View style={{ flex: 1 }} onLayout={(e) => setSlideH(e.nativeEvent.layout.height)}>
       <Animated.FlatList
@@ -61,7 +61,7 @@ export default function Welcome() {
                 <Text style={{ color: C.muted, fontFamily: F.body, fontSize: 15, marginTop: 8, lineHeight: 21 }}>{item.text}</Text>
               </FadeIn>
               <View style={{ flex: 1, marginTop: 16, marginBottom: 4 }}>
-                {item.poster ? <Poster name={item.poster} /> : <PeopleStage names={item.photos ?? []} />}
+                <Visual slide={item} />
               </View>
             </Animated.View>
           );
@@ -72,7 +72,7 @@ export default function Welcome() {
         {slides.map((_, i) => (
           <View
             key={i}
-            style={{ width: i === page ? 24 : 8, height: 8, borderRadius: 8, marginHorizontal: 4, backgroundColor: i === page ? C.accent : C.border }}
+            style={{ width: i === page ? 24 : 8, height: 8, borderRadius: 8, marginHorizontal: 4, backgroundColor: i === page ? C.primary : C.border }}
           />
         ))}
       </View>
@@ -82,20 +82,31 @@ export default function Welcome() {
           variant="accent"
           onPress={() => (last ? finish('/signup') : list.current?.scrollToIndex({ index: page + 1, animated: true }))}
         />
-        <Button label="J’ai déjà un compte" variant="outline" onPress={() => finish('/login')} />
+        {last ? <Button label="J’ai déjà un compte" variant="outline" onPress={() => finish('/login')} /> : null}
       </View>
     </SafeAreaView>
   );
 }
 
-/** Visuel affiché en entier (aucune coupe, fond d'origine intact), à la plus grande taille possible. */
-function Poster({ name }: { name: keyof typeof promo }) {
-  const { src, ratio } = promo[name];
-  const [box, setBox] = useState({ w: 0, h: 0 });
-  const w = Math.min(box.w, box.h * ratio);
+/** Illustration aux couleurs Bitiki (rouge), sans photo. */
+function Visual({ slide }: { slide: Slide }) {
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-      {w > 0 ? <Image source={src} style={{ width: w, height: w / ratio, borderRadius: 24 }} contentFit="contain" transition={300} /> : null}
+    <View style={{ flex: 1, justifyContent: 'center', gap: 18 }}>
+      <View style={{ alignSelf: 'center', width: 150, height: 150, borderRadius: 75, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 104, height: 104, borderRadius: 52, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name={slide.icon} size={54} color="#fff" />
+        </View>
+      </View>
+      <View style={{ gap: 10 }}>
+        {slide.points.map(([ic, label], i) => (
+          <FadeIn key={label} index={i + 1}>
+            <View style={[styles.row, { backgroundColor: '#F7F7F7', borderRadius: 14, paddingHorizontal: 14, height: 50 }]}>
+              <Ionicons name={ic} size={20} color={C.primary} />
+              <Text style={{ marginLeft: 12, fontFamily: F.semibold, fontSize: 14.5, color: C.text }}>{label}</Text>
+            </View>
+          </FadeIn>
+        ))}
+      </View>
     </View>
   );
 }
