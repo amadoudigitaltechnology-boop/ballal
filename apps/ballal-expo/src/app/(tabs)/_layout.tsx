@@ -1,4 +1,4 @@
-import { t, useLang } from '@/lib/i18n';
+import { useLang } from '@/lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, Tabs } from 'expo-router';
@@ -7,11 +7,12 @@ import { AccessibilityInfo, Animated, Easing, Pressable, View, type ColorValue }
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/T';
+import { unreadMessages } from '@/lib/api';
 import { cartCount, useCart } from '@/lib/shop';
 import { C, F, people } from '@/lib/theme';
 import { Image } from 'expo-image';
 
-type IconName = 'home' | 'storefront' | 'cart' | 'person';
+type IconName = 'home' | 'grid' | 'chatbox-ellipses' | 'cart' | 'person';
 
 function TabIcon({ name, color, focused }: { name: IconName; color: ColorValue; focused: boolean }) {
   const s = useState(() => new Animated.Value(1))[0];
@@ -22,20 +23,8 @@ function TabIcon({ name, color, focused }: { name: IconName; color: ColorValue; 
   }, [focused, s]);
   return (
     <Animated.View style={{ transform: [{ scale: s }] }}>
-      <Ionicons name={focused ? name : `${name}-outline`} size={24} color={color as string} />
+      <Ionicons name={focused ? name : `${name}-outline`} size={23} color={color as string} />
     </Animated.View>
-  );
-}
-
-/** Pastille verte centrale, comme « Local » sur AliExpress : ici l'espace des professionnels. */
-function CenterPill({ focused }: { focused: boolean }) {
-  return (
-    <View style={{ alignItems: 'center', marginTop: -14 }}>
-      <View style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#fff', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 4, transform: [{ scale: focused ? 1.05 : 1 }] }}>
-        <Ionicons name="construct" size={22} color="#fff" />
-      </View>
-      <Text style={{ fontFamily: F.bold, fontSize: 11, color: focused ? C.green : '#191919', marginTop: 1 }}>Pros</Text>
-    </View>
   );
 }
 
@@ -81,7 +70,7 @@ function AiButton() {
     );
   };
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', right: 14, bottom: insets.bottom + 70, alignItems: 'center', justifyContent: 'center', width: 48, height: 48 }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', right: 14, bottom: Math.max(insets.bottom, 8) + 74, alignItems: 'center', justifyContent: 'center', width: 48, height: 48 }}>
       {ring(0)}
       {ring(0.5)}
       <Animated.View style={{ transform: [{ scale: breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] }}>
@@ -104,48 +93,96 @@ function AiButton() {
   );
 }
 
-/** Barre du bas façon AliExpress : Accueil · Boutique · [Pros] · Panier · Compte. */
-export default function TabsLayout() {
-  useLang();
+const TABS: { name: string; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { name: 'index', label: 'Accueil', icon: 'home' },
+  { name: 'categories', label: 'Catégories', icon: 'grid' },
+  { name: 'inbox', label: 'Messagerie', icon: 'chatbox-ellipses' },
+  { name: 'cart', label: 'Panier', icon: 'cart' },
+  { name: 'account', label: 'Mon compte', icon: 'person' },
+];
+
+function Bubble({ focused }: { focused: boolean }) {
+  const v = useState(() => new Animated.Value(focused ? 1 : 0))[0];
+  useEffect(() => {
+    Animated.spring(v, { toValue: focused ? 1 : 0, friction: 6, tension: 140, useNativeDriver: true }).start();
+  }, [focused, v]);
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{ position: 'absolute', top: 2, bottom: 2, left: 2, right: 2, borderRadius: 26, backgroundColor: C.primarySoft, opacity: v, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }}
+    />
+  );
+}
+
+/** Barre du bas flottante façon Alibaba : pilule blanche, onglet actif dans une bulle rouge. */
+function FloatingBar({ state, navigation }: { state: { index: number; routes: { key: string; name: string }[] }; navigation: { navigate: (n: string) => void; emit: (e: { type: 'tabPress'; target: string; canPreventDefault: true }) => { defaultPrevented: boolean } } }) {
+  const insets = useSafeAreaInsets();
   const cart = useCart();
   const n = cartCount(cart);
-  const icon = (name: IconName) => function TabBarIcon(p: { color: ColorValue; focused: boolean }) {
-    return <TabIcon name={name} {...p} />;
-  };
+  const [msgs, setMsgs] = useState(0);
+  const current = state.routes[state.index]?.name;
+  useEffect(() => {
+    let alive = true;
+    const load = () => unreadMessages().then((x) => alive && setMsgs(x)).catch(() => undefined);
+    load();
+    const t = setInterval(load, 30000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [current]);
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: Math.max(insets.bottom, 8), paddingHorizontal: 10 }}>
+      <View style={{ flexDirection: 'row', backgroundColor: '#fff', borderRadius: 30, height: 60, paddingHorizontal: 4, alignItems: 'center', borderWidth: 0.5, borderColor: '#E5E5E5', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 10 }}>
+        {TABS.map((tab) => {
+          const route = state.routes.find((r) => r.name === tab.name);
+          if (!route) return null;
+          const focused = current === tab.name;
+          const badge = tab.name === 'cart' ? n : tab.name === 'inbox' ? msgs : 0;
+          return (
+            <Pressable
+              key={tab.name}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: focused }}
+              accessibilityLabel={tab.label}
+              onPress={() => {
+                Haptics.selectionAsync().catch(() => undefined);
+                const e = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+                if (!focused && !e.defaultPrevented) navigation.navigate(route.name);
+              }}
+              style={{ flex: 1, height: 56, alignItems: 'center', justifyContent: 'center' }}>
+              <Bubble focused={focused} />
+              <View>
+                <TabIcon name={tab.icon as IconName} color={focused ? C.primary : '#191919'} focused={focused} />
+                {badge ? (
+                  <View style={{ position: 'absolute', top: -4, right: -10, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1.5, borderColor: '#fff' }}>
+                    <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 9.5 }}>{badge > 99 ? '99+' : badge}</Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text numberOfLines={1} style={{ fontFamily: focused ? F.bold : F.medium, fontSize: 10.5, color: focused ? C.primary : '#191919', marginTop: 2 }}>{tab.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** Barre du bas : Accueil · Catégories · Messagerie · Panier · Mon compte. Les Pros restent accessibles depuis l'accueil. */
+export default function TabsLayout() {
+  useLang();
   return (
     <View style={{ flex: 1 }}>
       <Tabs
-        screenListeners={{ tabPress: () => Haptics.selectionAsync().catch(() => undefined) }}
-        screenOptions={{
-          headerShown: false,
-          tabBarActiveTintColor: C.primary,
-          tabBarInactiveTintColor: '#191919',
-          tabBarLabelStyle: { fontFamily: F.medium, fontSize: 11, fontWeight: '500' },
-          tabBarStyle: { backgroundColor: '#FFFFFF', borderTopWidth: 0.5, borderTopColor: '#E5E5E5', elevation: 0 },
-          sceneStyle: { backgroundColor: C.bg },
-        }}>
-        <Tabs.Screen name="index" options={{ title: t('home'), tabBarIcon: icon('home') }} />
-        <Tabs.Screen name="categories" options={{ title: 'Boutique', tabBarIcon: icon('storefront') }} />
-        <Tabs.Screen
-          name="pros"
-          options={{
-            title: '',
-            tabBarLabel: () => null,
-            tabBarIcon: function Pill({ focused }) {
-              return <CenterPill focused={focused} />;
-            },
-          }}
-        />
-        <Tabs.Screen
-          name="cart"
-          options={{
-            title: t('cart'),
-            tabBarIcon: icon('cart'),
-            tabBarBadge: n ? (n > 99 ? '99+' : n) : undefined,
-            tabBarBadgeStyle: { backgroundColor: C.primary, fontSize: 10, fontWeight: '800' },
-          }}
-        />
-        <Tabs.Screen name="account" options={{ title: t('account'), tabBarIcon: icon('person') }} />
+        tabBar={(props) => <FloatingBar {...(props as unknown as Parameters<typeof FloatingBar>[0])} />}
+        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: C.bg } }}>
+        <Tabs.Screen name="index" />
+        <Tabs.Screen name="categories" />
+        <Tabs.Screen name="inbox" />
+        <Tabs.Screen name="cart" />
+        <Tabs.Screen name="account" />
+        <Tabs.Screen name="pros" />
       </Tabs>
       <AiButton />
     </View>

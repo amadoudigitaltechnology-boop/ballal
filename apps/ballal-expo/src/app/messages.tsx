@@ -32,7 +32,7 @@ function previewText(p: string | null | undefined) {
 }
 
 /** Messagerie : recherche, contacts récents, conversations en temps réel. */
-export default function Messages() {
+export default function Messages({ inTab }: { inTab?: boolean } = {}) {
   useCurrency(); // re-rend quand la devise change
   const [items, setItems] = useState<Conversation[] | null>(null);
   const [q, setQ] = useState('');
@@ -63,6 +63,7 @@ export default function Messages() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <ScreenHeader
+        noBack={inTab}
         title="Messages"
         subtitle={unreadTotal ? `${unreadTotal} message${unreadTotal > 1 ? 's' : ''} non lu${unreadTotal > 1 ? 's' : ''}` : 'Vous êtes à jour'}
       />
@@ -101,7 +102,7 @@ export default function Messages() {
           data={list}
           keyExtractor={(c) => c.id}
           overScrollMode="never"
-          contentContainerStyle={{ paddingBottom: 40 }}
+          contentContainerStyle={{ paddingBottom: inTab ? 120 : 40 }}
           style={{ backgroundColor: '#fff' }}
           ListHeaderComponent={
             items.length > 1 && !q && filter === 'all' ? (

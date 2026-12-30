@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Animated, Easing, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -14,6 +15,7 @@ import { C, F } from '@/lib/theme';
 
 /** Panier : articles, quantités, récapitulatif, puis commande (paiement à la livraison). */
 export default function Cart() {
+  const insets = useSafeAreaInsets();
   useCurrency(); // re-rend quand la devise change
   const cart = useCart();
   const n = cartCount(cart);
@@ -69,7 +71,7 @@ export default function Cart() {
         </ScrollView>
       ) : (
         <>
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, gap: 10, paddingBottom: 200 }} showsVerticalScrollIndicator={false}>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, gap: 10, paddingBottom: 230 }} showsVerticalScrollIndicator={false}>
             {cart.map((i, idx) => {
               const url = marketPhoto(i.photo);
               return (
@@ -131,7 +133,7 @@ export default function Cart() {
           </ScrollView>
 
           {/* Barre de commande */}
-          <View style={[styles.row, { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 0.5, borderTopColor: '#E5E5E5' }]}>
+          <View style={[styles.row, { position: 'absolute', left: 10, right: 10, bottom: Math.max(insets.bottom, 8) + 66, backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, borderWidth: 0.5, borderColor: '#E5E5E5', shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 8, elevation: 4 }]}>
             <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="checkmark" size={14} color="#fff" />
             </View>

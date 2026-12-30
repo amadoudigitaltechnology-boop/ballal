@@ -254,14 +254,16 @@ export function Rise({ children, index = 0, style }: { children: ReactNode; inde
 }
 
 /** En-tête des écrans secondaires : retour, titre, sous-titre et action à droite. Fin et blanc. */
-export function ScreenHeader({ title, subtitle, right, onBack }: { title: string; subtitle?: string; right?: ReactNode; onBack?: () => void }) {
+export function ScreenHeader({ title, subtitle, right, onBack, noBack }: { title: string; subtitle?: string; right?: ReactNode; onBack?: () => void; noBack?: boolean }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={{ paddingTop: insets.top + 4, paddingHorizontal: 10, paddingBottom: 8, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: C.border }}>
       <View style={[styles.row, { minHeight: 44 }]}>
+        {noBack ? <View style={{ width: 8 }} /> : (
         <Pressy onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="chevron-back" size={24} color={C.text} />
         </Pressy>
+        )}
         <View style={{ flex: 1, marginLeft: 2 }}>
           <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 18, color: C.text, letterSpacing: -0.2 }}>{title}</Text>
           {subtitle ? <Text numberOfLines={1} style={{ fontFamily: F.medium, fontSize: 12.5, color: C.muted }}>{subtitle}</Text> : null}

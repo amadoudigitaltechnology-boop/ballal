@@ -205,6 +205,30 @@ export default function Home() {
           </Pressable>
         </FadeIn>
 
+        {/* Raccourcis façon Alibaba */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 8, gap: 6, paddingTop: 8 }}>
+          {SHORTCUTS.map((q, i) => (
+            <FadeIn key={q.label} index={i}>
+              <Press onPress={() => router.push(q.href as never)} style={[styles.row, { backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 10, height: 48, width: 150 }]}>
+                <View style={{ width: 30, height: 30, borderRadius: 8, backgroundColor: q.bg, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={q.icon} size={17} color={q.color} />
+                </View>
+                <Text numberOfLines={2} style={{ flex: 1, marginLeft: 8, fontFamily: F.bold, fontSize: 12.5, color: C.text, lineHeight: 15 }}>{q.label}</Text>
+              </Press>
+            </FadeIn>
+          ))}
+        </ScrollView>
+
+        {items && items.length > 3 ? (
+          <>
+            <Rail title="Nouveautés" items={[...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 12)} />
+            <Rail title="Petits prix" items={[...items].filter((l) => l.priceGnf > 0).sort((a, b) => a.priceGnf - b.priceGnf).slice(0, 12)} sub="À partir de" />
+            <Rail title="Les plus vus" items={[...items].sort((a, b) => b.views - a.views).slice(0, 12)} views />
+          </>
+        ) : null}
+
+        {items && items.length ? <Text style={{ fontFamily: F.heavy, fontSize: 17, color: C.text, marginHorizontal: 14, marginTop: 14 }}>Pour vous</Text> : null}
+
         {/* Pour vous : grille de produits */}
         {items === null ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 8, marginTop: 8 }}>
@@ -229,6 +253,44 @@ export default function Home() {
 }
 
 const DEAL = (W - 28 - 16 - 24) / 4.3;
+const RAIL = (W - 16 - 18) / 3.4;
+const SHORTCUTS: { label: string; href: string; icon: keyof typeof Ionicons.glyphMap; color: string; bg: string }[] = [
+  { label: 'Explorer par catégories', href: '/categories', icon: 'grid', color: '#FF7A00', bg: '#FFF1E5' },
+  { label: 'Trouver un pro', href: '/pros', icon: 'construct', color: C.green, bg: '#E6F7EE' },
+  { label: 'Vendre un article', href: '/market/new', icon: 'add-circle', color: C.primary, bg: C.primarySoft },
+  { label: 'Toutes les offres', href: '/market', icon: 'pricetags', color: '#0A84FF', bg: '#E8F2FF' },
+];
+
+/** Rangée défilante façon Alibaba : titre + flèche, petites photos, prix en dessous. */
+function Rail({ title, items, sub, views }: { title: string; items: Listing[]; sub?: string; views?: boolean }) {
+  return (
+    <View style={{ backgroundColor: '#fff', marginTop: 8, paddingVertical: 10 }}>
+      <Pressable onPress={() => router.push('/market')} style={[styles.row, { paddingHorizontal: 14, marginBottom: 8 }]}>
+        <Text style={{ flex: 1, fontFamily: F.heavy, fontSize: 16.5, color: C.text }}>{title}</Text>
+        <Ionicons name="arrow-forward" size={20} color={C.text} />
+      </Pressable>
+      <FlatList
+        horizontal
+        data={items}
+        keyExtractor={(l) => l.id}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 8, gap: 6 }}
+        renderItem={({ item, index }) => (
+          <FadeIn index={index % 6}>
+            <Press onPress={() => router.push(`/market/${item.id}`)} style={{ width: RAIL }}>
+              <View style={{ width: RAIL, height: RAIL, borderRadius: 8, overflow: 'hidden', backgroundColor: '#F5F5F5' }}>
+                {item.photos[0] ? <Image source={marketPhoto(item.photos[0])} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={200} /> : null}
+              </View>
+              {sub ? <Text style={{ fontFamily: F.body, fontSize: 11, color: C.muted, marginTop: 4 }}>{sub}</Text> : null}
+              <Text numberOfLines={1} style={{ fontFamily: F.heavy, fontSize: 13.5, color: C.text, marginTop: sub ? 0 : 4 }}>{gnfShort(item.priceGnf)}</Text>
+              <Text numberOfLines={1} style={{ fontFamily: F.body, fontSize: 11, color: C.muted }}>{views ? `${item.views} vues` : item.title}</Text>
+            </Press>
+          </FadeIn>
+        )}
+      />
+    </View>
+  );
+}
 const CAT_COLORS = ['#E8213B', '#191919', '#00A650', '#7B2FF7', '#0A84FF', '#FF7A00', '#C2185B', '#5D4037'];
 const HINTS = ['iPhone 13', 'robe en wax', 'climatiseur', 'chaussures homme', 'télévision', 'sac à main'];
 
