@@ -226,7 +226,6 @@ export default function Account() {
             [
               ['time-outline', 'Historique', '/orders'],
               ['heart-outline', 'Liste de favoris', '/favorites'],
-              ['chatbubble-ellipses-outline', 'Messages', '/messages'],
               ['play-circle-outline', 'Vidéos', '/discover'],
             ] as const
           ).map(([icon, label, href]) => (

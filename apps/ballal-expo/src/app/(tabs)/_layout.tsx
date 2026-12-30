@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, Tabs } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, View, type ColorValue } from 'react-native';
+import { AccessibilityInfo, Animated, Dimensions, Easing, Pressable, View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/T';
@@ -59,9 +59,9 @@ function AiButton() {
         pointerEvents="none"
         style={{
           position: 'absolute',
-          width: 46,
-          height: 46,
-          borderRadius: 23,
+          width: 38,
+          height: 38,
+          borderRadius: 19,
           backgroundColor: C.primary,
           opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0] }),
           transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.6] }) }],
@@ -70,7 +70,7 @@ function AiButton() {
     );
   };
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', right: 14, bottom: Math.max(insets.bottom, 8) + 74, alignItems: 'center', justifyContent: 'center', width: 48, height: 48 }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', right: 14, bottom: Math.round(Dimensions.get('window').height * 0.3), alignItems: 'center', justifyContent: 'center', width: 40, height: 40 }}>
       {ring(0)}
       {ring(0.5)}
       <Animated.View style={{ transform: [{ scale: breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] }}>
@@ -80,13 +80,13 @@ function AiButton() {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
             router.push('/assistant');
           }}
-          style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff', shadowColor: C.primary, shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 8 }}>
-          <Image source={people.aicha_ai} style={{ width: 44, height: 44, borderRadius: 22 }} contentFit="cover" />
-          <View style={{ position: 'absolute', bottom: -5, flexDirection: 'row', alignItems: 'center', backgroundColor: C.primary, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, borderWidth: 1.5, borderColor: '#fff' }}>
-            <Ionicons name="sparkles" size={9} color="#fff" />
-            <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 9, marginLeft: 2 }}>IA</Text>
+          style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff', shadowColor: C.primary, shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 8 }}>
+          <Image source={people.aicha_ai} style={{ width: 36, height: 36, borderRadius: 18 }} contentFit="cover" />
+          <View style={{ position: 'absolute', bottom: -5, flexDirection: 'row', alignItems: 'center', backgroundColor: C.primary, borderRadius: 8, paddingHorizontal: 4, paddingVertical: 0, borderWidth: 1, borderColor: '#fff' }}>
+            <Ionicons name="sparkles" size={7} color="#fff" />
+            <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 8, marginLeft: 1 }}>IA</Text>
           </View>
-          <View style={{ position: 'absolute', top: 2, right: 2, width: 10, height: 10, borderRadius: 5, backgroundColor: C.green, borderWidth: 2, borderColor: '#fff' }} />
+          <View style={{ position: 'absolute', top: 1, right: 1, width: 8, height: 8, borderRadius: 4, backgroundColor: C.green, borderWidth: 2, borderColor: '#fff' }} />
         </Pressable>
       </Animated.View>
     </View>
@@ -98,7 +98,7 @@ const TABS: { name: string; label: string; icon: keyof typeof Ionicons.glyphMap 
   { name: 'categories', label: 'Catégories', icon: 'grid' },
   { name: 'inbox', label: 'Messagerie', icon: 'chatbox-ellipses' },
   { name: 'cart', label: 'Panier', icon: 'cart' },
-  { name: 'account', label: 'Mon compte', icon: 'person' },
+  { name: 'account', label: 'Ma boutique', icon: 'person' },
 ];
 
 function Bubble({ focused }: { focused: boolean }) {
