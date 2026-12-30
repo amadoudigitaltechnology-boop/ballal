@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, type Href } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -137,7 +137,7 @@ export default function Assistant() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#F5F5F5' }} behavior="padding">
+    <View style={{ flex: 1, backgroundColor: '#F5F5F5' }}>
       <View style={{ paddingTop: insets.top + 4, paddingBottom: 10, paddingHorizontal: 8, backgroundColor: '#fff', borderBottomWidth: 0.5, borderBottomColor: '#E5E5E5' }}>
         <View style={styles.row}>
           <Pressable onPress={() => router.back()} hitSlop={10} style={{ padding: 6 }}>
@@ -220,7 +220,7 @@ export default function Assistant() {
           <Ionicons name="arrow-up" size={22} color="#fff" />
         </Pressy>
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

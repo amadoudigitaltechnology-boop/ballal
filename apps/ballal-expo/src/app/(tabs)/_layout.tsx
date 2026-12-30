@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, Tabs, usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Dimensions, Easing, Pressable, View, type ColorValue } from 'react-native';
+import { AccessibilityInfo, Animated, Dimensions, Easing, Keyboard, Pressable, View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/T';
@@ -135,6 +135,15 @@ function FloatingBar() {
   const n = cartCount(cart);
   const [msgs, setMsgs] = useState(0);
   const path = usePathname();
+  const [kb, setKb] = useState(false);
+  useEffect(() => {
+    const a = Keyboard.addListener('keyboardDidShow', () => setKb(true));
+    const b = Keyboard.addListener('keyboardDidHide', () => setKb(false));
+    return () => {
+      a.remove();
+      b.remove();
+    };
+  }, []);
   const current = TABS.find((x) => x.href !== '/' && path.startsWith(x.href))?.name ?? (path === '/' ? 'index' : '');
   useEffect(() => {
     let alive = true;
@@ -146,6 +155,7 @@ function FloatingBar() {
       clearInterval(t);
     };
   }, [current]);
+  if (kb) return null;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: Math.max(insets.bottom, 8), paddingHorizontal: 10 }}>
       <View style={{ flexDirection: 'row', backgroundColor: '#fff', borderRadius: 30, height: 60, paddingHorizontal: 4, alignItems: 'center', borderWidth: 0.5, borderColor: '#E5E5E5', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 10 }}>

@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Animated, Easing, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, Text as RNText, ScrollView, View } from 'react-native';
+import { Alert, Animated, Easing, FlatList, Modal, Platform, Pressable, Text as RNText, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from '@/components/Flat';
 import { Text } from '@/components/T';
@@ -429,7 +429,7 @@ export default function Signup() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+    <View style={{ flex: 1 }}>
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#fff' }} />
       {/* Vagues bleu et orange avec la silhouette de la ville, en bas de l'écran */}
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20 }}>
@@ -506,6 +506,6 @@ export default function Signup() {
           />
         </View>
       </Modal>
-    </KeyboardAvoidingView>
+    </View>
   );
 }

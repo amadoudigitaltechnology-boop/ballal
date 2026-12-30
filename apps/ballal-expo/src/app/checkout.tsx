@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -96,7 +96,7 @@ export default function Checkout() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior="padding">
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
       <View style={[styles.row, { paddingTop: insets.top + 6, paddingHorizontal: 12, paddingBottom: 10, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: C.border }]}>
         <Pressable onPress={() => router.back()} hitSlop={10} style={{ padding: 6 }}>
           <Ionicons name="chevron-back" size={26} color={C.text} />
@@ -179,6 +179,6 @@ export default function Checkout() {
         </FadeIn>
         <Button label="Confirmer la commande" icon="checkmark-circle" variant="accent" onPress={submit} loading={busy} />
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }

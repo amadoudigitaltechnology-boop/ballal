@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Alert, FlatList, KeyboardAvoidingView, Modal, Pressable, Text as RNText, ScrollView, View } from 'react-native';
+import { Alert, FlatList, Modal, Pressable, Text as RNText, ScrollView, View } from 'react-native';
 import { Text } from '@/components/T';
 import { Flag } from '@/components/brand';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -189,7 +189,7 @@ export default function Login() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#fff' }} behavior="padding">
+    <View style={{ flex: 1, backgroundColor: '#fff' }}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         bounces={false}
@@ -350,6 +350,6 @@ export default function Login() {
           />
         </View>
       </Modal>
-    </KeyboardAvoidingView>
+    </View>
   );
 }

@@ -5,7 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from '@/components/Flat';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Dimensions, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Dimensions, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BLUE, INK2, LINE, NAVY, PillButton, SOFT } from '@/components/brand';
@@ -305,7 +305,7 @@ export default function NewListing() {
   const quality = Math.round((qChecks.filter(Boolean).length / qChecks.length) * 100);
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+    <View style={{ flex: 1 }}>
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#F5F5F5' }} />
       {/* En-tête façon AliExpress : fermer, titre, progression */}
       <View style={{ paddingTop: insets.top, backgroundColor: '#fff' }}>
@@ -680,7 +680,7 @@ export default function NewListing() {
         {step ? <Text style={[styles.muted, { textAlign: 'center', marginBottom: 8 }]}>{step}</Text> : null}
         <PillButton label={amount ? `Publier · ${gnf(amount)}` : 'Publier l’article'} icon="rocket" onPress={publish} loading={busy} />
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

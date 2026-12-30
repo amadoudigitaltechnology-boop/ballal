@@ -7,7 +7,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { optimizePhoto } from '@/lib/images';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, Dimensions, FlatList, KeyboardAvoidingView, Modal, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Dimensions, FlatList, Modal, Pressable, View } from 'react-native';
 import { Text, TextInput } from '@/components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -263,7 +263,7 @@ export default function Chat() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#F2F4F8' }} behavior="padding">
+    <View style={{ flex: 1, backgroundColor: '#F2F4F8' }}>
       {/* En-tête blanc : contact, statut, article concerné */}
       <View style={{ paddingTop: insets.top + 4, paddingBottom: 10, paddingHorizontal: 6, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E4E4E7' }}>
         <View style={styles.row}>
@@ -401,7 +401,7 @@ export default function Chat() {
           </View>
         </Pressable>
       </Modal>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

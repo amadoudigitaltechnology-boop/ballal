@@ -3,7 +3,7 @@ import { Stack, useRootNavigationState, useRouter, useSegments } from 'expo-rout
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, KeyboardAvoidingView } from 'react-native';
 import { Text } from '@/components/T';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -95,7 +95,10 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SessionProvider>
         <StatusBar style="dark" />
-        <Guard />
+        {/* Clavier : tout l'écran remonte au-dessus du clavier, partout dans l'app. */}
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+          <Guard />
+        </KeyboardAvoidingView>
       </SessionProvider>
     </SafeAreaProvider>
   );
