@@ -30,7 +30,6 @@ function TabIcon({ name, color, focused }: { name: IconName; color: ColorValue; 
 
 /** Bouton de l'assistant IA, posé en bas à droite, qui « respire » et lance des ondes. */
 function AiButton() {
-  const insets = useSafeAreaInsets();
   const wave = useState(() => new Animated.Value(0))[0];
   const breathe = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
@@ -101,6 +100,21 @@ const TABS: { name: string; label: string; icon: keyof typeof Ionicons.glyphMap 
   { name: 'account', label: 'Ma boutique', icon: 'person' },
 ];
 
+const APP_ICON = require('../../../assets/icon.png');
+
+/** Onglet Accueil actif : le petit logo Bitiki rond, comme le logo Alibaba. */
+function HomeLogo() {
+  const s = useState(() => new Animated.Value(0.6))[0];
+  useEffect(() => {
+    Animated.spring(s, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start();
+  }, [s]);
+  return (
+    <Animated.View style={{ transform: [{ scale: s }], width: 26, height: 26, borderRadius: 13, overflow: 'hidden', backgroundColor: C.primary }}>
+      <Image source={APP_ICON} style={{ width: 26, height: 26 }} contentFit="cover" />
+    </Animated.View>
+  );
+}
+
 function Bubble({ focused }: { focused: boolean }) {
   const v = useState(() => new Animated.Value(focused ? 1 : 0))[0];
   useEffect(() => {
@@ -153,7 +167,11 @@ function FloatingBar({ state, navigation }: { state: { index: number; routes: { 
               style={{ flex: 1, height: 56, alignItems: 'center', justifyContent: 'center' }}>
               <Bubble focused={focused} />
               <View>
-                <TabIcon name={tab.icon as IconName} color={focused ? C.primary : '#191919'} focused={focused} />
+                {tab.name === 'index' && focused ? (
+                  <HomeLogo />
+                ) : (
+                  <TabIcon name={tab.icon as IconName} color={focused ? C.primary : '#191919'} focused={focused} />
+                )}
                 {badge ? (
                   <View style={{ position: 'absolute', top: -4, right: -10, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1.5, borderColor: '#fff' }}>
                     <Text style={{ color: '#fff', fontFamily: F.heavy, fontSize: 9.5 }}>{badge > 99 ? '99+' : badge}</Text>
