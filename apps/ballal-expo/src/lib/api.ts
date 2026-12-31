@@ -176,6 +176,8 @@ export type ChatMessage = {
   attachmentPath: string | null;
   durationMs: number | null;
   createdAt: string;
+  editedAt?: string | null;
+  deletedAt?: string | null;
   pending?: boolean;
   failed?: boolean;
 };
@@ -191,6 +193,8 @@ export function toMessage(m: Record<string, any>): ChatMessage {
     attachmentPath: m.attachment_path ?? null,
     durationMs: m.duration_ms ?? null,
     createdAt: m.created_at,
+    editedAt: m.edited_at ?? null,
+    deletedAt: m.deleted_at ?? null,
   };
 }
 
@@ -321,4 +325,16 @@ export async function startPayment(body: Record<string, unknown>): Promise<{ red
     listing_not_found: 'Cette annonce n’est plus en ligne : impossible de la booster.',
   };
   throw new Error(messages[code ?? ''] ?? 'Paiement indisponible pour le moment. Réessayez.');
+}
+
+/** Modifier un de ses messages texte. */
+export async function editMessage(id: string, body: string) {
+  const { error } = await supabase.rpc('edit_message', { p_id: id, p_body: body });
+  if (error) throw error;
+}
+
+/** Supprimer un de ses messages (« Message supprimé » pour tout le monde). */
+export async function deleteMessage(id: string) {
+  const { error } = await supabase.rpc('delete_message', { p_id: id });
+  if (error) throw error;
 }

@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ProPhoto } from '@/components/ProTile';
 import { Pressy, styles, tap } from '@/components/ui';
-import { clock, conversations, sendAudio, sendImage, dayLabel, loadMessages, markRead, sendText, signedAttachment, toMessage, type ChatMessage } from '@/lib/api';
+import { clock, conversations, deleteMessage, editMessage, sendAudio, sendImage, dayLabel, loadMessages, markRead, sendText, signedAttachment, toMessage, type ChatMessage } from '@/lib/api';
 import { gnf, marketPhoto } from '@/lib/market';
 import { useSession } from '@/lib/session';
 import { friendlyError, seenLabel, supabase } from '@/lib/supabase';
@@ -47,6 +47,7 @@ export default function Chat() {
   const [fresh, setFresh] = useState<Set<string>>(() => new Set());
   const [otherRead, setOtherRead] = useState<string | null>(null);
   const [text, setText] = useState('');
+  const [editing, setEditing] = useState<ChatMessage | null>(null);
   const [typing, setTyping] = useState(false);
   const [channel, setChannel] = useState<ReturnType<typeof supabase.channel> | null>(null);
   const [lastTypingSent, setLastTypingSent] = useState(0);
@@ -123,6 +124,9 @@ export default function Chat() {
           markRead(id).catch(() => undefined);
         }
       })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `conversation_id=eq.${id}` }, (payload) => {
+        upsert(toMessage(payload.new as Record<string, unknown>), false);
+      })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversation_members', filter: `conversation_id=eq.${id}` }, (payload) => {
         const row = payload.new as { user_id: string; last_read_at: string | null };
         if (row.user_id !== me) setOtherRead(row.last_read_at);
@@ -150,9 +154,36 @@ export default function Chat() {
     }
   };
 
+  const actions = (m: ChatMessage) => {
+    if (m.senderId !== me || m.deletedAt || m.pending || m.failed) return;
+    tap();
+    Alert.alert('Message', undefined, [
+      ...(m.type === 'text'
+        ? [{ text: 'Modifier', onPress: () => {
+            setEditing(m);
+            setText(m.body ?? '');
+          } }]
+        : []),
+      { text: 'Supprimer pour tout le monde', style: 'destructive' as const, onPress: () => {
+          setMsgs((prev) => (prev ?? []).map((x) => (x.id === m.id ? { ...x, body: null, deletedAt: new Date().toISOString() } : x)));
+          deleteMessage(m.id).catch((e) => Alert.alert('Bitiki', friendlyError(e)));
+        } },
+      { text: 'Annuler', style: 'cancel' as const },
+    ]);
+  };
+
   const send = async (raw?: string, retry?: ChatMessage) => {
     const body = (raw ?? text).trim();
     if (!body || !me) return;
+    if (editing && !raw && !retry) {
+      const m = editing;
+      setEditing(null);
+      setText('');
+      if (body === (m.body ?? '').trim()) return;
+      setMsgs((prev) => (prev ?? []).map((x) => (x.id === m.id ? { ...x, body, editedAt: new Date().toISOString() } : x)));
+      editMessage(m.id, body).catch((e) => Alert.alert('Bitiki', friendlyError(e)));
+      return;
+    }
     tap();
     const clientId = retry?.clientId ?? Crypto.randomUUID();
     const temp: ChatMessage = retry
@@ -337,7 +368,7 @@ export default function Chat() {
                     <Text style={{ fontFamily: F.semibold, fontSize: 11.5, color: C.muted, textTransform: 'capitalize' }}>{dayLabel(item.createdAt)}</Text>
                   </View>
                 ) : null}
-                <Bubble m={item} mine={mine} tail={tail} read={read} animate={fresh.has(item.clientId ?? item.id)} onOpen={setViewer} onRetry={() => (item.type === 'image' && item.body ? (setMsgs((prev) => (prev ?? []).filter((x) => x.clientId !== item.clientId)), sendPhoto(item.body)) : send(item.body ?? '', item))} />
+                <Bubble onLong={() => actions(item)} m={item} mine={mine} tail={tail} read={read} animate={fresh.has(item.clientId ?? item.id)} onOpen={setViewer} onRetry={() => (item.type === 'image' && item.body ? (setMsgs((prev) => (prev ?? []).filter((x) => x.clientId !== item.clientId)), sendPhoto(item.body)) : send(item.body ?? '', item))} />
               </View>
             );
           }}
@@ -355,6 +386,18 @@ export default function Chat() {
         </View>
       ) : null}
 
+      {editing ? (
+        <View style={[styles.row, { backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#E4E4E7' }]}>
+          <Ionicons name="create-outline" size={18} color={C.primary} />
+          <View style={{ flex: 1, marginLeft: 8 }}>
+            <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.primary }}>Modifier le message</Text>
+            <Text numberOfLines={1} style={{ fontFamily: F.body, fontSize: 12.5, color: C.muted }}>{editing.body}</Text>
+          </View>
+          <Pressable onPress={() => { setEditing(null); setText(''); }} hitSlop={10}>
+            <Ionicons name="close" size={20} color={C.muted} />
+          </Pressable>
+        </View>
+      ) : null}
       {/* Barre de saisie : photo, texte, vocal ou envoi */}
       <View style={[styles.row, { alignItems: 'flex-end', paddingHorizontal: 8, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 8), backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#E4E4E7' }]}>
         <Pressable onPress={attach} hitSlop={6} style={{ width: 42, height: 44, alignItems: 'center', justifyContent: 'center' }}>
@@ -423,13 +466,14 @@ function SendButton({ active, onPress }: { active: boolean; onPress: () => void 
   );
 }
 
-function Bubble({ m, mine, tail, read, animate, onRetry, onOpen }: { m: ChatMessage; mine: boolean; tail: boolean; read: boolean; animate: boolean; onRetry: () => void; onOpen: (url: string) => void }) {
+function Bubble({ m, mine, tail, read, animate, onRetry, onOpen, onLong }: { m: ChatMessage; mine: boolean; tail: boolean; read: boolean; animate: boolean; onRetry: () => void; onOpen: (url: string) => void; onLong: () => void }) {
   const v = useState(() => new Animated.Value(animate ? 0 : 1))[0];
   useEffect(() => {
     if (animate) Animated.spring(v, { toValue: 1, useNativeDriver: true, speed: 16, bounciness: 9 }).start();
   }, [animate, v]);
   const r = 18;
-  const photo = m.type === 'image';
+  const gone = !!m.deletedAt;
+  const photo = m.type === 'image' && !gone;
   const shape = {
     borderTopLeftRadius: r,
     borderTopRightRadius: r,
@@ -438,6 +482,7 @@ function Bubble({ m, mine, tail, read, animate, onRetry, onOpen }: { m: ChatMess
   };
   const meta = (
     <View style={[styles.row, { alignSelf: 'flex-end', marginTop: 3, gap: 3 }]}>
+      {m.editedAt && !gone ? <Text style={{ fontFamily: F.medium, fontSize: 10.5, color: mine ? 'rgba(255,255,255,0.85)' : C.muted }}>modifié ·</Text> : null}
       <Text style={{ fontFamily: F.medium, fontSize: 10.5, color: mine || photo ? 'rgba(255,255,255,0.85)' : C.muted }}>{clock(m.createdAt)}</Text>
       {mine ? (
         m.failed ? (
@@ -450,10 +495,15 @@ function Bubble({ m, mine, tail, read, animate, onRetry, onOpen }: { m: ChatMess
       ) : null}
     </View>
   );
-  const content =
+  const content = gone ? (
+    <View style={[styles.row, { gap: 5 }]}>
+      <Ionicons name="ban-outline" size={14} color={mine ? 'rgba(255,255,255,0.85)' : C.muted} />
+      <Text style={{ fontFamily: F.body, fontStyle: 'italic', fontSize: 14, color: mine ? 'rgba(255,255,255,0.9)' : C.muted }}>{mine ? 'Vous avez supprimé ce message' : 'Message supprimé'}</Text>
+    </View>
+  ) :
     photo ? (
       <AttachmentImage path={m.attachmentPath} localUri={m.pending || m.failed ? m.body : null} onOpen={onOpen} />
-    ) : m.type === 'audio' ? (
+    ) : m.type === 'audio' && !gone ? (
       <AudioBubble path={m.attachmentPath} localUri={m.pending ? m.body : null} durationMs={m.durationMs} mine={mine} />
     ) : (
       <Text style={{ fontFamily: F.body, fontSize: 15, lineHeight: 21, color: mine ? '#fff' : C.text }}>{m.body}</Text>
@@ -471,7 +521,7 @@ function Bubble({ m, mine, tail, read, animate, onRetry, onOpen }: { m: ChatMess
           { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) },
         ],
       }}>
-      <Pressable onPress={m.failed ? onRetry : undefined}>
+      <Pressable onPress={m.failed ? onRetry : undefined} onLongPress={onLong} delayLongPress={350}>
         <View style={[shape, mine ? { backgroundColor: C.primary } : { backgroundColor: '#fff', borderWidth: 1, borderColor: '#E6E9F0' }, photo ? { padding: 4 } : { paddingHorizontal: 13, paddingVertical: 8 }]}>
           {content}
           <View style={photo ? { position: 'absolute', right: 10, bottom: 8, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 8, paddingHorizontal: 6, paddingBottom: 2 } : undefined}>{meta}</View>
