@@ -17,6 +17,7 @@ import { CURRENCIES, setCurrency, usd, useCurrency } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
+import { BIO_KEY, bioAvailable, bioCheck, bioName } from '@/components/BioLock';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -132,6 +133,7 @@ export default function Settings() {
             <NotifPrefs />
           </View>
         ) : null}
+        <BioRow />
         <Row label="Alertes WhatsApp et e-mail" onPress={() => router.push('/alerts')} />
         <Row label="Qualité de l’image" value={dataSaver() ? 'Économie de données' : 'Standard'} open={open === 'img'} onPress={() => toggle('img')} />
         {open === 'img' ? (
@@ -280,4 +282,34 @@ function Row({ label, value, flag, onPress, open, danger }: { label: string; val
 }
 function Gap() {
   return <View style={{ height: 8, backgroundColor: '#F5F5F5' }} />;
+}
+
+/** Déverrouillage par Face ID / empreinte (facultatif). */
+function BioRow() {
+  const [ok, setOk] = useState(false);
+  const [on, setOn] = useState(false);
+  const [name, setName] = useState('Face ID / empreinte');
+  useEffect(() => {
+    bioAvailable().then(async (a) => {
+      setOk(a);
+      if (a) setName(await bioName());
+      setOn((await AsyncStorage.getItem(BIO_KEY).catch(() => null)) === '1');
+    });
+  }, []);
+  if (!ok) return null;
+  const change = async (v: boolean) => {
+    // On vérifie l'identité avant d'activer comme de désactiver.
+    if (!(await bioCheck(v ? `Activer ${name}` : `Désactiver ${name}`))) return;
+    await AsyncStorage.setItem(BIO_KEY, v ? '1' : '0').catch(() => undefined);
+    setOn(v);
+  };
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: '#EEE' }}>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontFamily: F.medium, fontSize: 15, color: C.text }}>Déverrouiller avec {name}</Text>
+        <Text style={{ fontFamily: F.body, fontSize: 12, color: C.muted, marginTop: 2 }}>Demandé à chaque ouverture de Bitiki</Text>
+      </View>
+      <Switch value={on} onValueChange={change} trackColor={{ true: C.primary }} />
+    </View>
+  );
 }

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, View, KeyboardAvoidingView } from 'react-native';
 import { Text } from '@/components/T';
 import { WelcomeHost } from '@/components/WelcomeDone';
+import { BioLock } from '@/components/BioLock';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { loadRates } from '@/lib/money';
@@ -114,6 +115,7 @@ export default function RootLayout() {
           <Guard />
         </KeyboardAvoidingView>
         <WelcomeHost />
+        <BioLock />
       </SessionProvider>
     </SafeAreaProvider>
   );

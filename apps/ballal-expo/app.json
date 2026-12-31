@@ -19,7 +19,8 @@
         "NSPhotoLibraryAddUsageDescription": "Bitiki enregistre les reçus et les photos que vous choisissez de garder.",
         "NSMicrophoneUsageDescription": "Bitiki utilise le micro pour les messages vocaux et la recherche vocale.",
         "NSLocationWhenInUseUsageDescription": "Bitiki utilise votre position pour suivre les livraisons et vous montrer les articles proches.",
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSFaceIDUsageDescription": "Bitiki utilise Face ID pour déverrouiller votre compte en toute sécurité."
       }
     },
     "android": {
@@ -83,7 +84,13 @@
           "locationWhenInUsePermission": "Bitiki utilise votre position pour remplir votre adresse de livraison et vous montrer les vendeurs et pros proches."
         }
       ],
-      "expo-video"
+      "expo-video",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Bitiki utilise Face ID pour déverrouiller votre compte en toute sécurité."
+        }
+      ]
     ],
     "scheme": [
       "ballal",
