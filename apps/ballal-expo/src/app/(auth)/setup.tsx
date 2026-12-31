@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Alert, Animated, Modal, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/T';
+import { WelcomeDone } from '@/components/WelcomeDone';
 import { Flag } from '@/components/brand';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -57,11 +58,19 @@ export default function Setup() {
       .then(({ data }) => setCountries((data as Country[]) ?? []));
   }, []);
   const current = countries.find((c) => c.code === country);
-  const scale = useState(() => new Animated.Value(0))[0];
 
   const step1Ok = name.trim().length >= 2 && !!country && city.trim().length >= 2 && district.trim().length >= 2;
   const step2Ok = !!role;
   const valid = step1Ok && step2Ok && accepted && !!source;
+
+  const finish = async () => {
+    setDone(false);
+    await refresh();
+    // Pro : on lui propose tout de suite de sponsoriser son profil (bouton « Plus tard » disponible).
+    if (role === 'professional') setTimeout(() => router.replace({ pathname: '/boost', params: { welcome: '1' } }), 300);
+    // Livreur : directement dans son espace.
+    if (role === 'courier') setTimeout(() => router.replace('/courses'), 300);
+  };
 
   const submit = async () => {
     if (!valid || !session) return;
@@ -88,17 +97,9 @@ export default function Setup() {
         const r = await supabase.rpc('apply_referral_code', { p_code: refCode.trim() });
         if (r.error) Alert.alert('Code de parrainage', 'Ce code n’est pas valide. Vous pourrez le saisir plus tard dans Compte > Inviter des amis.');
       }
+      // Rôle gardé dans le compte : l'app ouvre ensuite l'espace livreur ou vendeur.
+      await supabase.auth.updateUser({ data: { role: role === 'courier' ? 'courier' : role === 'professional' ? 'seller' : 'client' } }).catch(() => undefined);
       setDone(true);
-      Animated.spring(scale, { toValue: 1, useNativeDriver: true, bounciness: 12 }).start();
-      // On ferme la fenêtre de succès AVANT de changer d'écran (sinon plantage Android).
-      setTimeout(() => setDone(false), 2000);
-      setTimeout(async () => {
-        await refresh();
-        // Pro : on lui propose tout de suite de sponsoriser son profil (bouton « Plus tard » disponible).
-        if (role === 'professional') setTimeout(() => router.replace({ pathname: '/boost', params: { welcome: '1' } }), 400);
-        // Livreur : on l'emmène directement à son inscription de livreur.
-        if (role === 'courier') setTimeout(() => router.replace('/courier'), 400);
-      }, 2400);
     } catch (e) {
       Alert.alert('BITIKI', friendlyError(e));
     } finally {
@@ -240,17 +241,7 @@ export default function Setup() {
         </View>
       </Modal>
 
-      <Modal visible={done} transparent animationType="fade">
-        <View style={{ flex: 1, backgroundColor: 'rgba(11,42,111,0.55)', alignItems: 'center', justifyContent: 'center', padding: 32 }}>
-          <Animated.View style={{ backgroundColor: '#fff', borderRadius: 32, padding: 28, alignItems: 'center', width: '100%', transform: [{ scale }] }}>
-            <View style={{ width: 110, height: 110, borderRadius: 55, backgroundColor: '#DCFCE7', alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="checkmark-circle" size={96} color={C.success} />
-            </View>
-            <Text style={[styles.h2, { textAlign: 'center', marginTop: 16 }]}>Votre compte a été créé avec succès</Text>
-            <Text style={[styles.muted, { textAlign: 'center', marginTop: 8 }]}>Bienvenue sur Bitiki, {name.split(' ')[0]} ! Tout est prêt.</Text>
-          </Animated.View>
-        </View>
-      </Modal>
+      <WelcomeDone visible={done} name={name} role={role === 'courier' ? 'courier' : role === 'professional' ? 'seller' : 'client'} onDone={finish} />
     </SafeAreaView>
   );
 }

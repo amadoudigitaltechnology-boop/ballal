@@ -9,6 +9,7 @@ import { Alert, Animated, Easing, FlatList, Modal, Platform, Pressable, Text as 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from '@/components/Flat';
 import { Text } from '@/components/T';
+import { celebrate } from '@/components/WelcomeDone';
 import { Field, Flag, LINE, NAVY } from '@/components/brand';
 
 import { Input, styles } from '@/components/ui';
@@ -246,8 +247,9 @@ export default function Signup() {
       } catch {
         Alert.alert('Photos', 'Votre compte est créé, mais une photo n’a pas pu être envoyée. Vous pourrez l’ajouter depuis votre profil.');
       }
+      celebrate(f.name, role);
       await refresh();
-      router.replace(role === 'seller' ? '/seller' : role === 'courier' ? '/courier' : '/');
+      router.replace(role === 'seller' ? '/dashboard' : role === 'courier' ? '/courses' : '/');
     } catch (e) {
       Alert.alert('Bitiki', friendlyError(e));
     } finally {

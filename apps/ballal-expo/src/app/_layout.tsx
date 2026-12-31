@@ -2,9 +2,10 @@ import { useFonts } from 'expo-font';
 import { Stack, useRootNavigationState, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, View, KeyboardAvoidingView } from 'react-native';
 import { Text } from '@/components/T';
+import { WelcomeHost } from '@/components/WelcomeDone';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { loadRates } from '@/lib/money';
@@ -24,6 +25,7 @@ function Guard() {
   const router = useRouter();
   const nav = useRootNavigationState();
   const navReady = !!nav?.key;
+  const homed = useRef(false);
   // Notifications push : seulement une fois connecté et l'inscription terminée.
   usePush(ready && navReady && session && !needsSetup ? session.user.id : undefined);
 
@@ -50,7 +52,19 @@ function Guard() {
       if (segments[1] !== 'new-password') router.replace('/new-password');
       return;
     }
-    if (inAuth && segments[1] !== 'new-password') router.replace('/');
+    // Livreur ou vendeur : son espace s'ouvre directement après la connexion et à l'ouverture de l'app.
+    const role = (session.user.user_metadata as { role?: string } | undefined)?.role;
+    const home = role === 'courier' ? '/courses' : role === 'seller' ? '/dashboard' : '/';
+    if (inAuth && segments[1] !== 'new-password') {
+      homed.current = true;
+      router.replace(home);
+      return;
+    }
+    if (!homed.current) {
+      homed.current = true;
+      const atHome = group === '(tabs)' && (!segments[1] || segments[1] === 'index');
+      if (atHome && home !== '/') router.replace(home);
+    }
   }, [ready, navReady, session, needsSetup, onboardingSeen, profile, segments, router]);
 
   return (
@@ -99,6 +113,7 @@ export default function RootLayout() {
         <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
           <Guard />
         </KeyboardAvoidingView>
+        <WelcomeHost />
       </SessionProvider>
     </SafeAreaProvider>
   );

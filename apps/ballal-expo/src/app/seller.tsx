@@ -17,7 +17,7 @@ import { F } from '@/lib/theme';
 import { useCurrency } from '@/lib/money';
 
 /** Espace vendeur : ma boutique, statistiques, ajout de produits, commandes reçues. */
-export default function Seller() {
+export default function Seller({ inTab }: { inTab?: boolean } = {}) {
   useCurrency(); // re-rend quand la devise change
   const { session, profile } = useSession();
   const [stats, setStats] = useState({ products: 0, orders: 0, pending: 0, views: 0, revenue: 0 });
@@ -51,7 +51,7 @@ export default function Seller() {
   ];
 
   return (
-    <BrandScreen logo onBack={() => (router.canGoBack() ? router.back() : router.replace('/account'))} right={<Pressable onPress={() => router.push(`/shop/${session?.user.id ?? ''}` as Href)} hitSlop={8}><Pastille icon="eye-outline" size={44} bg="#fff" /></Pressable>}>
+    <BrandScreen logo noBack={inTab} onBack={() => (router.canGoBack() ? router.back() : router.replace('/account'))} right={<Pressable onPress={() => router.push(`/shop/${session?.user.id ?? ''}` as Href)} hitSlop={8}><Pastille icon="eye-outline" size={44} bg="#fff" /></Pressable>}>
       {/* Carte identité boutique */}
       <Tilt3D index={0}>
         <LinearGradient colors={['#E8213B']} style={{ borderRadius: 20, padding: 18, overflow: 'hidden' }}>

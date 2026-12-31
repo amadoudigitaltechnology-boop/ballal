@@ -8,11 +8,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/T';
 import { unreadMessages } from '@/lib/api';
+import { useSession } from '@/lib/session';
 import { cartCount, useCart } from '@/lib/shop';
 import { C, F, people } from '@/lib/theme';
 import { Image } from 'expo-image';
 
-type IconName = 'home' | 'grid' | 'chatbox-ellipses' | 'cart' | 'person';
+type IconName = 'home' | 'grid' | 'chatbox-ellipses' | 'cart' | 'person' | 'bicycle' | 'stats-chart';
 
 function TabIcon({ name, color, focused }: { name: IconName; color: ColorValue; focused: boolean }) {
   const s = useState(() => new Animated.Value(1))[0];
@@ -92,7 +93,20 @@ function AiButton() {
   );
 }
 
-const TABS: { name: string; href: string; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+type Tab = { name: string; href: string; label: string; icon: keyof typeof Ionicons.glyphMap };
+/** Livreur : seulement ses courses, sa messagerie et son compte. */
+const COURIER_TABS: Tab[] = [
+  { name: 'courses', href: '/courses', label: 'Courses', icon: 'bicycle' },
+  { name: 'inbox', href: '/inbox', label: 'Messagerie', icon: 'chatbox-ellipses' },
+  { name: 'account', href: '/account', label: 'Mon compte', icon: 'person' },
+];
+/** Vendeur / professionnel : son tableau de bord, sa messagerie et son compte. */
+const SELLER_TABS: Tab[] = [
+  { name: 'dashboard', href: '/dashboard', label: 'Tableau de bord', icon: 'stats-chart' },
+  { name: 'inbox', href: '/inbox', label: 'Messagerie', icon: 'chatbox-ellipses' },
+  { name: 'account', href: '/account', label: 'Ma boutique', icon: 'person' },
+];
+const TABS: Tab[] = [
   { name: 'index', href: '/', label: 'Accueil', icon: 'home' },
   { name: 'categories', href: '/categories', label: 'Catégories', icon: 'grid' },
   { name: 'inbox', href: '/inbox', label: 'Messagerie', icon: 'chatbox-ellipses' },
@@ -144,7 +158,10 @@ function FloatingBar() {
       b.remove();
     };
   }, []);
-  const current = TABS.find((x) => x.href !== '/' && path.startsWith(x.href))?.name ?? (path === '/' ? 'index' : '');
+  const { session } = useSession();
+  const role = (session?.user.user_metadata as { role?: string } | undefined)?.role;
+  const tabs = role === 'courier' ? COURIER_TABS : role === 'seller' ? SELLER_TABS : TABS;
+  const current = tabs.find((x) => x.href !== '/' && path.startsWith(x.href))?.name ?? (path === '/' ? 'index' : '');
   useEffect(() => {
     let alive = true;
     const load = () => unreadMessages().then((x) => alive && setMsgs(x)).catch(() => undefined);
@@ -159,7 +176,7 @@ function FloatingBar() {
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: Math.max(insets.bottom, 8), paddingHorizontal: 10 }}>
       <View style={{ flexDirection: 'row', backgroundColor: '#fff', borderRadius: 30, height: 60, paddingHorizontal: 4, alignItems: 'center', borderWidth: 0.5, borderColor: '#E5E5E5', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 10 }}>
-        {TABS.map((tab) => {
+        {tabs.map((tab) => {
           const focused = current === tab.name;
           const badge = tab.name === 'cart' ? n : tab.name === 'inbox' ? msgs : 0;
           return (
@@ -209,6 +226,8 @@ export default function TabsLayout() {
         <Tabs.Screen name="cart" />
         <Tabs.Screen name="account" />
         <Tabs.Screen name="pros" />
+        <Tabs.Screen name="courses" />
+        <Tabs.Screen name="dashboard" />
       </Tabs>
       <AiButton />
     </View>

@@ -34,7 +34,7 @@ const DOCS = ['Carte d’identité', 'Carte d’étudiant', 'Passeport'];
 
 /** Tableau de bord du livreur : inscription, vérification (badge payant), disponibilité, offres de course,
  *  course en cours (carte, appel, messagerie, « Livré »), historique et gains. */
-export default function CourierHome() {
+export default function CourierHome({ inTab }: { inTab?: boolean } = {}) {
   const money = useMoney();
   const { session, profile } = useSession();
   const uid = session?.user.id;
@@ -238,8 +238,8 @@ export default function CourierHome() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScreenHeader title="Espace livreur" subtitle={me?.verified ? 'Livreur vérifié' : me ? 'Mois gratuit' : 'Livrez les commandes Bitiki'} />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+      <ScreenHeader noBack={inTab} title="Espace livreur" subtitle={me?.verified ? 'Livreur vérifié' : me ? 'Mois gratuit' : 'Livrez les commandes Bitiki'} />
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: inTab ? 120 : 40 }}>
         {me === null ? (
           <FadeIn index={0}>
             <Card style={{ gap: 10 }}>

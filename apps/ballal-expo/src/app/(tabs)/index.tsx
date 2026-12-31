@@ -8,7 +8,6 @@ import { Text } from '@/components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 
-import { ListingCard } from '@/components/ListingCard';
 import { FadeIn, styles } from '@/components/ui';
 import { unreadMessages } from '@/lib/api';
 import { prefetch } from '@/lib/images';
@@ -22,7 +21,7 @@ import { C, F, logo } from '@/lib/theme';
 import { useCurrency } from '@/lib/money';
 
 const W = Dimensions.get('window').width;
-const COL = (W - 8 * 2 - 8) / 2;
+const COL = (W - 8 * 2 - 12) / 3;
 const FEED_CACHE = 'bitiki_feed_v1';
 
 /** Accueil Bitiki : les produits. Les professionnels ont leur propre espace (bouton « Professionnels » et onglet « Pros »). */
@@ -195,10 +194,10 @@ export default function Home() {
             ))}
           </View>
         ) : items.length ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 8, marginTop: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 8, paddingVertical: 8, marginTop: 6, backgroundColor: '#fff' }}>
             {items.slice(0, 30).map((l, i) => (
               <FadeIn key={l.id} index={i % 6}>
-                <ListingCard item={l} width={COL} photoHeight={Math.round(COL * 0.86)} />
+                <MiniCard item={l} />
               </FadeIn>
             ))}
           </View>
@@ -217,6 +216,24 @@ const SHORTCUTS: { label: string; href: string; icon: keyof typeof Ionicons.glyp
   { label: 'Vendre un article', href: '/market/new', icon: 'add-circle', color: C.primary, bg: C.primarySoft },
   { label: 'Toutes les offres', href: '/market', icon: 'pricetags', color: '#0A84FF', bg: '#E8F2FF' },
 ];
+
+/** Petite carte de la grille « Pour vous » (3 par ligne, même taille que les rangées). */
+function MiniCard({ item }: { item: Listing }) {
+  return (
+    <Press onPress={() => router.push(`/market/${item.id}`)} style={{ width: COL }}>
+      <View style={{ width: COL, height: COL, borderRadius: 8, overflow: 'hidden', backgroundColor: '#F5F5F5' }}>
+        {item.photos[0] ? <Image source={marketPhoto(item.photos[0])} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={200} /> : null}
+        {item.oldPriceGnf && item.oldPriceGnf > item.priceGnf ? (
+          <View style={{ position: 'absolute', left: 0, top: 0, backgroundColor: C.primary, borderBottomRightRadius: 6, paddingHorizontal: 4, paddingVertical: 1 }}>
+            <Text style={{ fontFamily: F.bold, fontSize: 9.5, color: '#fff' }}>-{Math.round((1 - item.priceGnf / item.oldPriceGnf) * 100)}%</Text>
+          </View>
+        ) : null}
+      </View>
+      <Text numberOfLines={1} style={{ fontFamily: F.heavy, fontSize: 12.5, color: C.text, marginTop: 3 }}>{gnfShort(item.priceGnf)}</Text>
+      <Text numberOfLines={1} style={{ fontFamily: F.body, fontSize: 10.5, color: C.muted }}>{item.title}</Text>
+    </Press>
+  );
+}
 
 /** Rangée défilante façon Alibaba : titre + flèche, petites photos, prix en dessous. */
 function Rail({ title, items, sub, views, badge }: { title: string; items: Listing[]; sub?: string; views?: boolean; badge?: boolean }) {

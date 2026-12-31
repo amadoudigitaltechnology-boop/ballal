@@ -30,7 +30,7 @@ export function Flag({ code, size = 24 }: { code: string; size?: number }) {
 }
 
 /** Écran Bitiki : fond dégradé bleuté, en-tête avec retour rond, logo ou titre, et zone à droite. */
-export function BrandScreen({ title, subtitle, right, children, footer, logo, onBack, scroll = true }: { title?: string; subtitle?: string; right?: ReactNode; children: ReactNode; footer?: ReactNode; logo?: boolean; onBack?: () => void; scroll?: boolean }) {
+export function BrandScreen({ title, subtitle, right, children, footer, logo, onBack, noBack, scroll = true }: { title?: string; subtitle?: string; right?: ReactNode; children: ReactNode; footer?: ReactNode; logo?: boolean; onBack?: () => void; noBack?: boolean; scroll?: boolean }) {
   const insets = useSafeAreaInsets();
   const back = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')));
   return (
@@ -38,9 +38,11 @@ export function BrandScreen({ title, subtitle, right, children, footer, logo, on
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#F5F5F5' }} />
       <View style={{ paddingTop: insets.top, paddingHorizontal: 6, paddingBottom: subtitle ? 8 : 0, backgroundColor: '#fff', borderBottomWidth: 0.5, borderBottomColor: '#E5E5E5' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', height: 52 }}>
+          {noBack ? <View style={{ width: 44 }} /> : (
           <Pressable onPress={back} hitSlop={10} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="arrow-back" size={24} color={NAVY} />
           </Pressable>
+          )}
           <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 4 }}>
             {title ? (
               <Text numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 17, color: NAVY }}>{title}</Text>
@@ -53,7 +55,7 @@ export function BrandScreen({ title, subtitle, right, children, footer, logo, on
         {subtitle ? <Text numberOfLines={1} style={{ fontFamily: F.body, fontSize: 13, color: INK2, textAlign: 'center', marginTop: -6 }}>{subtitle}</Text> : null}
       </View>
       {scroll ? (
-        <ScrollView contentContainerStyle={{ padding: 10, paddingTop: 10, gap: 10, paddingBottom: insets.bottom + (footer ? 120 : 40) }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 10, paddingTop: 10, gap: 10, paddingBottom: insets.bottom + (footer ? 120 : noBack ? 110 : 40) }} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
       ) : (
