@@ -21,7 +21,61 @@ import { C, F } from '@/lib/theme';
 type Row = { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; sub?: string; href: Href };
 
 /** Mon compte : commandes, Espace vendeur, profil, paramètres et aide. */
-export default function Account() {
+export default function AccountTab() {
+  const { session } = useSession();
+  const role = (session?.user.user_metadata as { role?: string } | undefined)?.role;
+  return role === 'courier' ? <CourierAccount /> : <Account />;
+}
+
+/** Compte livreur : seulement ce qui sert au livreur (courses, profil, réglages, devenir vendeur). */
+function CourierAccount() {
+  useLang();
+  const { profile, signOut } = useSession();
+  const rows: [keyof typeof Ionicons.glyphMap, string, string, string?][] = [
+    ['bicycle-outline', 'Mes courses', '/courses', 'Courses disponibles et en cours'],
+    ['person-outline', 'Mon profil', '/profile', 'Nom, photo, téléphone'],
+    ['shield-checkmark-outline', 'Vérification du compte', '/verification', 'Pièce d’identité, badge vérifié'],
+    ['storefront-outline', 'Devenir vendeur', '/verification', 'Envoyez vos documents pour vendre sur Bitiki'],
+    ['settings-outline', 'Paramètres', '/settings', 'Devise, langue, notifications'],
+    ['document-text-outline', 'Conditions d’utilisation', '/legal', ''],
+    ['headset-outline', 'Service client', '/support', ''],
+  ];
+  return (
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: '#F5F5F5' }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
+        <View style={{ backgroundColor: '#fff', padding: 16, flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="bicycle" size={28} color={C.primary} />
+          </View>
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={{ fontFamily: F.heavy, fontSize: 18, color: C.text }}>{profile?.fullName || 'Livreur'}</Text>
+            <Text style={{ fontFamily: F.medium, fontSize: 13, color: C.muted }}>Compte livreur Bitiki</Text>
+          </View>
+          <Logo height={22} />
+        </View>
+        <View style={{ backgroundColor: '#fff', marginTop: 8 }}>
+          {rows.map(([ic, label, href, sub], i) => (
+            <Pressable key={label} onPress={() => router.push(href as Href)} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 13, borderTopWidth: i ? 0.5 : 0, borderTopColor: '#EEE' }}>
+              <Ionicons name={ic} size={21} color={C.text} />
+              <View style={{ flex: 1, marginLeft: 12 }}>
+                <Text style={{ fontFamily: F.semibold, fontSize: 15, color: C.text }}>{label}</Text>
+                {sub ? <Text style={{ fontFamily: F.body, fontSize: 12, color: C.muted, marginTop: 1 }}>{sub}</Text> : null}
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#BBB" />
+            </Pressable>
+          ))}
+        </View>
+        <Pressable
+          onPress={() => Alert.alert('Se déconnecter', 'Voulez-vous vous déconnecter ?', [{ text: 'Annuler', style: 'cancel' }, { text: 'Se déconnecter', style: 'destructive', onPress: signOut }])}
+          style={{ marginHorizontal: 14, marginTop: 16, height: 46, borderRadius: 4, backgroundColor: '#FF4747', alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: F.bold, fontSize: 15, color: '#fff' }}>Déconnexion</Text>
+        </Pressable>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function Account() {
   useLang();
   const { session, profile, signOut } = useSession();
   const isPro = !!profile?.roles.includes('professional');
@@ -289,7 +343,6 @@ export default function Account() {
               [
                 ['headset-outline', 'Service client', '/support'],
                 ['cash-outline', 'Paiement', '/checkout'],
-                ['sparkles-outline', 'Assistant IA', '/assistant'],
                 ['receipt-outline', 'Mes reçus', '/receipts'],
                 ['qr-code-outline', 'Vérifier un reçu', '/scan'],
                 ['logo-whatsapp', 'Alertes WhatsApp', '/alerts'],
