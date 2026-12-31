@@ -12,6 +12,9 @@ const envFind = (exact: string, re: RegExp) =>
 const GP_KEY = envFind("GENIUSPAY_API_KEY", /^GENIUS_?PAY_?API_?KEY$/i);
 const GP_SECRET = envFind("GENIUSPAY_API_SECRET", /^GENIUS_?PAY_?API_?SECRETS?$/i);
 const GP_BASE = "https://geniuspay.ci/api/v1/merchant";
+// GnakryPay (Guinée, GNF) : prioritaire pour les comptes guinéens dès que la clé est posée. Secret : GNAKRYPAY_SECRET_KEY.
+const GK_KEY = envFind("GNAKRYPAY_SECRET_KEY", /^GNAKRY_?PAY_?(SECRET_?|API_?)?KEYS?$/i);
+const GK_BASE = "https://api.gnakrypay.com/v1";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -27,9 +30,12 @@ Deno.serve(async (req) => {
   // Pays servis par GeniusPay (réglage serveur, modifiable).
   const { data: prof } = await supa.from("profiles").select("country_code").eq("id", user.id).maybeSingle();
   const country = (prof?.country_code as string | null) ?? "GN";
+  const useGnakry = country === "GN" && !!GK_KEY;
+  if (!useGnakry) {
   const { data: gc } = await supa.from("app_settings").select("value").eq("key", "geniuspay_countries").maybeSingle();
   if (!(Array.isArray(gc?.value) && gc!.value.includes(country))) return json(403, { error: "country_not_supported" });
-  if (!GP_KEY || !GP_SECRET) {
+  }
+  if (!useGnakry && (!GP_KEY || !GP_SECRET)) {
     console.warn("GENIUSPAY secrets introuvables. Noms vus :", Object.entries(ENV).filter(([k]) => /GENIUS/i.test(k)).map(([k, v]) => `[${k}]=${v.trim() ? "rempli" : "VIDE"}`).join(", ") || "aucun");
     return json(503, { error: "payment_not_configured" });
   }
@@ -106,6 +112,8 @@ Deno.serve(async (req) => {
     row = { user_id: user.id, purpose: "verification", verification_id: verificationId, amount_gnf: amount };
   }
 
+  if (useGnakry) return await gnakryCheckout(user, row, amount, description);
+
   // Prix fixés en GNF, facturés en XOF : arrondi à la centaine supérieure, minimum 200.
   const { data: r } = await supa.from("app_settings").select("value").eq("key", "gnf_per_xof").maybeSingle();
   const rate = Number(r?.value) > 0 ? Number(r!.value) : 15;
@@ -154,3 +162,47 @@ Deno.serve(async (req) => {
     return json(502, { error: "gateway_error" });
   }
 });
+
+// Paiement GnakryPay : checkout hébergé en GNF. La commande n'est validée que par le webhook signé (gnakrypay-webhook).
+async function gnakryCheckout(user: { id: string }, base: Record<string, unknown>, amount: number, description: string) {
+  const charged = Math.max(1000, Math.ceil(amount));
+  const row = { ...base, provider: "gnakrypay", currency: "GNF", amount_charged: charged };
+  const { data: pay, error: insErr } = await supa.from("payments").insert(row).select("id").single();
+  if (insErr || !pay) {
+    console.error("payment insert", insErr?.message);
+    return json(500, { error: "payment_create_failed" });
+  }
+  try {
+    const back = `${SUPABASE_URL}/functions/v1/gnakrypay-webhook?ref=${pay.id}`;
+    const res = await fetch(`${GK_BASE}/payments/checkout`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: `Bearer ${GK_KEY}` },
+      body: JSON.stringify({
+        amount: charged,
+        currency: "GNF",
+        reference: pay.id,
+        return_url: back,
+        cancel_url: `${back}&cancel=1`,
+        description: description.slice(0, 500),
+        metadata: { payment_id: pay.id, user_id: user.id },
+        expires_in_minutes: 30,
+      }),
+    });
+    const body = await res.json().catch(() => ({}));
+    const d = body?.data ?? body;
+    const redirectUrl: string | undefined = d?.checkout_url;
+    if (!res.ok || !redirectUrl || !/^https:\/\//.test(redirectUrl)) {
+      console.error("gnakrypay checkout", res.status, JSON.stringify(body).slice(0, 300));
+      await supa.from("payments").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", pay.id);
+      return json(502, { error: "gateway_error" });
+    }
+    await supa.from("payments").update({ redirect_url: redirectUrl, updated_at: new Date().toISOString() }).eq("id", pay.id);
+    const environment = String(d?.environment ?? "inconnu");
+    if (environment !== "LIVE") console.warn("BALLAL_PAYMENT_NOT_LIVE gnakrypay environment =", environment);
+    return json(200, { payment_id: pay.id, redirect_url: redirectUrl, amount: charged, currency: "GNF", environment, days: (row as { boost_days?: number }).boost_days ?? null });
+  } catch (e) {
+    console.error("gnakrypay", String(e));
+    await supa.from("payments").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", pay.id);
+    return json(502, { error: "gateway_error" });
+  }
+}
