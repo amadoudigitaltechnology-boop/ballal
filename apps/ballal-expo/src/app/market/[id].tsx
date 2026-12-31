@@ -181,7 +181,7 @@ export default function ListingScreen() {
               <Text style={{ fontFamily: F.bold, fontSize: 11.5, color: C.primary }}>{item.condition === 'new' ? 'Neuf' : 'Occasion'}</Text>
             </View>
             <View style={{ backgroundColor: C.field, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4 }}>
-              <Text style={{ fontFamily: F.bold, fontSize: 11.5, color: '#334155' }}>{categoryLabel(item.category)}</Text>
+              <Text style={{ fontFamily: F.bold, fontSize: 11.5, color: '#334155' }}>{item.category === 'other' && item.customCategory ? item.customCategory : categoryLabel(item.category)}</Text>
             </View>
             {item.featured ? (
               <View style={{ backgroundColor: C.field, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4 }}>

@@ -27,6 +27,7 @@ export type Listing = {
   description: string | null;
   priceGnf: number;
   category: string;
+  customCategory?: string | null;
   condition: 'new' | 'used';
   locationName: string | null;
   photos: string[];
@@ -47,6 +48,7 @@ function toListing(m: Record<string, any>): Listing {
     description: m.description ?? null,
     priceGnf: Number(m.price_gnf ?? 0),
     category: m.category,
+    customCategory: m.custom_category ?? null,
     condition: m.condition === 'new' ? 'new' : 'used',
     locationName: m.location_name ?? null,
     photos: m.photos ?? [],
@@ -117,6 +119,7 @@ export async function createListing(input: {
   priceGnf: number;
   oldPriceGnf?: number | null;
   category: string;
+  customCategory?: string | null;
   condition: 'new' | 'used';
   locationName: string;
   photos: string[];
@@ -130,6 +133,7 @@ export async function createListing(input: {
       price_gnf: input.priceGnf,
       old_price_gnf: input.oldPriceGnf ?? null,
       category: input.category,
+      custom_category: input.category === 'other' ? input.customCategory?.trim() || null : null,
       condition: input.condition,
       location_name: input.locationName.trim() || null,
       photos: input.photos,

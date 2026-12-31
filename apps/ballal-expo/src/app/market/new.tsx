@@ -49,6 +49,7 @@ export default function NewListing() {
   const [price, setPrice] = useState('');
   const [oldPrice, setOldPrice] = useState('');
   const [category, setCategory] = useState<string | null>(null);
+  const [customCat, setCustomCat] = useState('');
   const [condition, setCondition] = useState<'new' | 'used'>('new');
   const [place, setPlace] = useState('');
   const [description, setDescription] = useState('');
@@ -135,7 +136,7 @@ export default function NewListing() {
   useEffect(() => {
     if (!loaded.current) return;
     const t = setTimeout(() => {
-      AsyncStorage.setItem(DRAFT, JSON.stringify({ title, price, oldPrice, category, condition, place, description, photos, sizes, colors, stock })).catch(() => undefined);
+      AsyncStorage.setItem(DRAFT, JSON.stringify({ title, price, oldPrice, category, customCategory: customCat, condition, place, description, photos, sizes, colors, stock })).catch(() => undefined);
     }, 600);
     return () => clearTimeout(t);
   }, [title, price, oldPrice, category, condition, place, description, photos, sizes, colors, stock]);
@@ -247,6 +248,7 @@ export default function NewListing() {
     if (title.trim().length < 3) return Alert.alert('Titre', 'Donnez un titre à votre article (3 caractères minimum).');
     if (!amount) return Alert.alert('Prix', 'Indiquez le prix.');
     if (!category) return Alert.alert('Catégorie', 'Choisissez une catégorie.');
+    if (category === 'other' && customCat.trim().length < 3) return Alert.alert('Catégorie', 'Écrivez le type d’article (ex. Pièces de moto).');
     setBusy(true);
     try {
       const paths: string[] = [];
@@ -481,6 +483,12 @@ export default function NewListing() {
                 );
               })}
             </View>
+            {category === 'other' ? (
+              <View style={{ marginTop: 10 }}>
+                <FieldLabel text="Quel type d’article ?" count={`${customCat.length}/40`} />
+                <Field icon="pricetag-outline" value={customCat} onChangeText={setCustomCat} placeholder="Ex. Pièces de moto, instruments de musique" maxLength={40} />
+              </View>
+            ) : null}
           </Section>
         </FadeIn>
 
