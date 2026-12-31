@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Animated, Dimensions, FlatList, View } from 'react-native';
@@ -7,14 +8,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, FadeIn, Logo, styles } from '@/components/ui';
 import { useSession } from '@/lib/session';
-import { C, F } from '@/lib/theme';
+import { C, F, people } from '@/lib/theme';
 
 const W = Dimensions.get('window').width;
 
 type Icon = keyof typeof Ionicons.glyphMap;
-type Slide = { title: string; text: string; icon: Icon; points: [Icon, string][] };
+type Slide = { title: string; text: string; icon: Icon; photo?: keyof typeof people; points: [Icon, string][] };
 const slides: Slide[] = [
-  { icon: 'bag-handle', title: 'Achetez près de chez vous', text: 'Téléphones, mode, maison, beauté et bien plus.', points: [['cash-outline', 'Paiement à la livraison'], ['shield-checkmark-outline', 'Vendeurs vérifiés'], ['chatbubbles-outline', 'Discutez avec le vendeur']] },
+  { icon: 'bag-handle', photo: 'woman_phone', title: 'Achetez près de chez vous', text: 'Téléphones, mode, maison, beauté et bien plus.', points: [['cash-outline', 'Paiement à la livraison'], ['shield-checkmark-outline', 'Vendeurs vérifiés'], ['chatbubbles-outline', 'Discutez avec le vendeur']] },
   { icon: 'storefront', title: 'Vendez et proposez vos services', text: 'Ouvrez votre boutique en quelques minutes.', points: [['camera-outline', 'Publiez vos articles en photo'], ['sparkles-outline', 'L’IA rédige vos annonces'], ['construct-outline', 'Proposez vos services de pro']] },
   { icon: 'bicycle', title: 'Livraison rapide et suivie', text: 'Des livreurs de votre ville, suivis en direct.', points: [['location-outline', 'Suivi de la commande'], ['receipt-outline', 'Reçu automatique avec QR code'], ['star-outline', 'Notez chaque livraison']] },
 ];
@@ -38,7 +39,6 @@ export default function Welcome() {
       <View style={[styles.row, { paddingHorizontal: 24, paddingTop: 8, height: 48 }]}>
         <Logo height={30} />
         <View style={{ flex: 1 }} />
-        <Text style={{ fontFamily: F.semibold, fontSize: 13, color: C.muted }}>{page + 1} / {slides.length}</Text>
       </View>
       <View style={{ flex: 1 }} onLayout={(e) => setSlideH(e.nativeEvent.layout.height)}>
       <Animated.FlatList
@@ -92,11 +92,21 @@ export default function Welcome() {
 function Visual({ slide }: { slide: Slide }) {
   return (
     <View style={{ flex: 1, justifyContent: 'center', gap: 18 }}>
-      <View style={{ alignSelf: 'center', width: 150, height: 150, borderRadius: 75, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: 104, height: 104, borderRadius: 52, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name={slide.icon} size={54} color="#fff" />
+      {slide.photo ? (
+      <View style={{ alignSelf: 'center', width: 230, height: 230, alignItems: 'center', justifyContent: 'flex-end' }}>
+        <View style={{ position: 'absolute', bottom: 0, width: 210, height: 210, borderRadius: 105, backgroundColor: C.primary }} />
+        <Image source={people[slide.photo]} style={{ width: 210, height: 230 }} contentFit="contain" />
+        <View style={{ position: 'absolute', right: 6, bottom: 10, width: 48, height: 48, borderRadius: 24, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: C.primary }}>
+          <Ionicons name={slide.icon} size={24} color={C.primary} />
         </View>
       </View>
+      ) : (
+        <View style={{ alignSelf: 'center', width: 150, height: 150, borderRadius: 75, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 104, height: 104, borderRadius: 52, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={slide.icon} size={54} color="#fff" />
+          </View>
+        </View>
+      )}
       <View style={{ gap: 10 }}>
         {slide.points.map(([ic, label], i) => (
           <FadeIn key={label} index={i + 1}>
