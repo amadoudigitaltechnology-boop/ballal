@@ -31,11 +31,13 @@ export function FadeIn({ children, style, index = 0 }: { children: ReactNode; in
 export function Pressy({
   children,
   onPress,
+  onLongPress,
   style,
   disabled,
 }: {
   children: ReactNode;
   onPress?: () => void;
+  onLongPress?: () => void;
   style?: StyleProp<ViewStyle>;
   disabled?: boolean;
 }) {
@@ -54,6 +56,14 @@ export function Pressy({
     <Pressable
       style={outer as ViewStyle}
       disabled={disabled}
+      onLongPress={
+        onLongPress
+          ? () => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
+              onLongPress();
+            }
+          : undefined
+      }
       onPress={() => {
         Haptics.selectionAsync().catch(() => undefined);
         onPress?.();

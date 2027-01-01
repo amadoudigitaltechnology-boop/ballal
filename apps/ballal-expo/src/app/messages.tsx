@@ -2,12 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, TextInput } from '@/components/T';
 
 import { ProPhoto } from '@/components/ProTile';
 import { Empty, FadeIn, Pressy, ScreenHeader, styles } from '@/components/ui';
-import { conversations, timeAgo, type Conversation } from '@/lib/api';
+import { clearConversations, conversations, timeAgo, type Conversation } from '@/lib/api';
 import { gnf, marketPhoto } from '@/lib/market';
 import { supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
@@ -34,9 +35,33 @@ function previewText(p: string | null | undefined) {
 /** Messagerie : recherche, contacts récents, conversations en temps réel. */
 export default function Messages({ inTab }: { inTab?: boolean } = {}) {
   useCurrency(); // re-rend quand la devise change
+  const insets = useSafeAreaInsets();
   const [items, setItems] = useState<Conversation[] | null>(null);
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<'all' | 'unread' | 'shop' | 'pro'>('all');
+  // Sélection multiple : appui long sur une discussion, puis « Supprimer ».
+  const [sel, setSel] = useState<string[]>([]);
+  const selecting = sel.length > 0;
+  const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const removeSelected = () =>
+    Alert.alert(`Supprimer ${sel.length} discussion${sel.length > 1 ? 's' : ''} ?`, 'Elles disparaissent de votre liste. Elles reviendront seulement si la personne vous écrit à nouveau.', [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Supprimer',
+        style: 'destructive',
+        onPress: async () => {
+          const ids = sel;
+          setItems((v) => (v ?? []).filter((c) => !ids.includes(c.id)));
+          setSel([]);
+          try {
+            await clearConversations(ids);
+          } catch {
+            reload();
+            Alert.alert('Bitiki', 'La suppression n’a pas pu être enregistrée. Réessayez.');
+          }
+        },
+      },
+    ]);
 
   const reload = useCallback(() => {
     conversations().then(setItems).catch(() => setItems((v) => v ?? []));
@@ -62,11 +87,26 @@ export default function Messages({ inTab }: { inTab?: boolean } = {}) {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScreenHeader
-        noBack={inTab}
-        title="Messages"
-        subtitle={unreadTotal ? `${unreadTotal} message${unreadTotal > 1 ? 's' : ''} non lu${unreadTotal > 1 ? 's' : ''}` : 'Vous êtes à jour'}
-      />
+      {selecting ? (
+        <View style={[styles.row, { paddingTop: insets.top + 8, paddingBottom: 10, paddingHorizontal: 12, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: C.border, gap: 10 }]}>
+          <Pressable onPress={() => setSel([])} hitSlop={10} accessibilityLabel="Annuler la sélection">
+            <Ionicons name="close" size={24} color={C.text} />
+          </Pressable>
+          <Text style={{ flex: 1, fontFamily: F.heavy, fontSize: 17, color: C.text }}>{sel.length} sélectionnée{sel.length > 1 ? 's' : ''}</Text>
+          <Pressable onPress={() => setSel(sel.length === list.length ? [] : list.map((c) => c.id))} hitSlop={8}>
+            <Text style={{ fontFamily: F.bold, fontSize: 13.5, color: C.primary }}>{sel.length === list.length ? 'Aucune' : 'Tout'}</Text>
+          </Pressable>
+          <Pressable onPress={removeSelected} hitSlop={8} accessibilityLabel="Supprimer" style={{ marginLeft: 8 }}>
+            <Ionicons name="trash" size={22} color={C.danger} />
+          </Pressable>
+        </View>
+      ) : (
+        <ScreenHeader
+          noBack={inTab}
+          title="Messages"
+          subtitle={unreadTotal ? `${unreadTotal} message${unreadTotal > 1 ? 's' : ''} non lu${unreadTotal > 1 ? 's' : ''}` : 'Vous êtes à jour'}
+        />
+      )}
       <View style={{ backgroundColor: '#fff', paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: C.border }}>
         <View style={[styles.row, { marginHorizontal: 16, backgroundColor: C.field, borderRadius: 20, height: 40, paddingHorizontal: 14 }]}>
           <Ionicons name="search" size={17} color={C.muted} />
@@ -129,7 +169,15 @@ export default function Messages({ inTab }: { inTab?: boolean } = {}) {
           }
           renderItem={({ item, index }) => (
             <FadeIn index={index}>
-              <Pressy onPress={() => openChat(item)} style={[styles.row, { paddingHorizontal: 16, paddingVertical: 11, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#F0F1F4' }]}>
+              <Pressy
+                onPress={() => (selecting ? toggle(item.id) : openChat(item))}
+                onLongPress={() => toggle(item.id)}
+                style={[styles.row, { paddingHorizontal: 16, paddingVertical: 11, backgroundColor: sel.includes(item.id) ? C.primarySoft : '#fff', borderBottomWidth: 1, borderBottomColor: '#F0F1F4' }]}>
+                {selecting ? (
+                  <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: sel.includes(item.id) ? C.primary : '#CBD5E1', backgroundColor: sel.includes(item.id) ? C.primary : '#fff', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
+                    {sel.includes(item.id) ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}
+                  </View>
+                ) : null}
                 <RingAvatar c={item} size={50} />
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <View style={styles.row}>

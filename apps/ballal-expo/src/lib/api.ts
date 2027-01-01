@@ -200,12 +200,15 @@ export function toMessage(m: Record<string, any>): ChatMessage {
 
 /** Les 100 derniers messages, du plus récent au plus ancien. */
 export async function loadMessages(conversationId: string): Promise<ChatMessage[]> {
-  const { data, error } = await supabase
-    .from('messages')
-    .select('*')
-    .eq('conversation_id', conversationId)
-    .order('created_at', { ascending: false })
-    .limit(100);
+  // Si j'ai supprimé la discussion, je ne revois que les messages arrivés après.
+  const { data: auth } = await supabase.auth.getUser();
+  const { data: mine } = auth.user
+    ? await supabase.from('conversation_members').select('cleared_at').eq('conversation_id', conversationId).eq('user_id', auth.user.id).maybeSingle()
+    : { data: null };
+  let query = supabase.from('messages').select('*').eq('conversation_id', conversationId);
+  const cleared = (mine as { cleared_at?: string | null } | null)?.cleared_at;
+  if (cleared) query = query.gt('created_at', cleared);
+  const { data, error } = await query.order('created_at', { ascending: false }).limit(100);
   if (error) throw error;
   return (data ?? []).map(toMessage);
 }
@@ -334,6 +337,12 @@ export async function editMessage(id: string, body: string) {
 }
 
 /** Supprimer un de ses messages (« Message supprimé » pour tout le monde). */
+/** Supprime plusieurs discussions de ma liste (elles reviennent si un nouveau message arrive). */
+export async function clearConversations(ids: string[]) {
+  const { error } = await supabase.rpc('clear_conversations', { p_ids: ids });
+  if (error) throw error;
+}
+
 export async function deleteMessage(id: string) {
   const { error } = await supabase.rpc('delete_message', { p_id: id });
   if (error) throw error;
