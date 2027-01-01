@@ -361,6 +361,7 @@ function CourierTrack({ orderId, address, buyerId, sellerId, live, isSeller }: {
   const [c, setC] = useState<{ user_id: string; full_name: string; phone: string; vehicle: string; verified: boolean; lat: number | null; lng: number | null; location_at: string | null } | null>(null);
   const [delivered, setDelivered] = useState(false);
   const [times, setTimes] = useState(0);
+  const [stage, setStage] = useState<string | null>(null);
   const { session } = useSession();
   useEffect(() => {
     const tick = () => {
@@ -369,7 +370,15 @@ function CourierTrack({ orderId, address, buyerId, sellerId, live, isSeller }: {
         setC(row);
         // Position considérée en direct si reçue il y a moins de 10 minutes.
       });
-      supabase.from('orders').select('courier_delivered_at').eq('id', orderId).maybeSingle().then(({ data }) => setDelivered(!!data?.courier_delivered_at));
+      supabase
+        .from('orders')
+        .select('courier_delivered_at, courier_stage')
+        .eq('id', orderId)
+        .maybeSingle()
+        .then(({ data }) => {
+          setDelivered(!!data?.courier_delivered_at);
+          setStage((data?.courier_stage as string | null) ?? null);
+        });
     };
     tick();
     if (!live) return;
@@ -403,7 +412,26 @@ function CourierTrack({ orderId, address, buyerId, sellerId, live, isSeller }: {
           </Text>
         </View>
       ) : null}
-      {live ? <Text style={[styles.muted, { fontSize: 12.5 }]}>Le livreur vous appelle en arrivant. Vous pouvez aussi l’appeler directement.</Text> : null}
+      {live ? (
+        <View style={{ gap: 8 }}>
+          {(
+            [
+              ['cube', 'Commande confirmée, livreur trouvé', true],
+              ['bicycle', 'Le livreur est en route', !!stage || delivered],
+              ['location', 'Le livreur est arrivé', stage === 'arrived' || delivered],
+              ['checkmark-circle', 'Commande remise', delivered],
+            ] as const
+          ).map(([icon, label, on]) => (
+            <View key={label} style={styles.row}>
+              <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: on ? C.success : C.field, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={icon} size={14} color={on ? '#fff' : C.muted} />
+              </View>
+              <Text style={{ marginLeft: 10, fontFamily: on ? F.bold : F.medium, fontSize: 13, color: on ? C.text : C.muted }}>{label}</Text>
+            </View>
+          ))}
+          <Text style={[styles.muted, { fontSize: 12 }]}>Le livreur vous appelle en arrivant. Vous pouvez aussi l’appeler ou lui écrire.</Text>
+        </View>
+      ) : null}
       <View style={[styles.row, { gap: 8 }]}>
         <Button label="Appeler" icon="call" variant="outline" size="sm" onPress={() => Linking.openURL(`tel:${c.phone}`)} style={{ flex: 1 }} />
         <Button label="Message" icon="chatbubble-ellipses" size="sm" onPress={() => openOrderChat(orderId, c.user_id)} style={{ flex: 1 }} />

@@ -21,7 +21,7 @@ import { openOrderChat } from './order/[id]';
 const RETURN_URL = 'com.amadoutechnology.ballal://payment-return';
 type Courier = { full_name: string; phone: string; city: string; vehicle: string; active: boolean; verified: boolean };
 type Offer = { id: string; order_id: string; fee_gnf: number; counter_fee_gnf: number | null; status: string; created_at: string; address: string | null; pickup: string | null; eta_minutes: number | null; habitual: number };
-type Job = { id: string; buyer_id: string; seller_id: string; delivery_address: string; delivery_phone: string; delivery_fee_gnf: number; status: string; courier_delivered_at: string | null; updated_at: string };
+type Job = { id: string; buyer_id: string; seller_id: string; delivery_address: string; delivery_phone: string; delivery_fee_gnf: number; status: string; courier_delivered_at: string | null; courier_stage: string | null; updated_at: string };
 const VEHICLES = [
   { k: 'moto', l: 'Moto' },
   { k: 'tricycle', l: 'Tricycle' },
@@ -73,7 +73,7 @@ export default function CourierHome({ inTab }: { inTab?: boolean } = {}) {
       supabase.rpc('my_delivery_offers'),
       supabase
         .from('orders')
-        .select('id, buyer_id, seller_id, delivery_address, delivery_phone, delivery_fee_gnf, status, courier_delivered_at, updated_at')
+        .select('id, buyer_id, seller_id, delivery_address, delivery_phone, delivery_fee_gnf, status, courier_delivered_at, courier_stage, updated_at')
         .eq('courier_id', uid)
         .order('updated_at', { ascending: false })
         .limit(50),
@@ -226,6 +226,14 @@ export default function CourierHome({ inTab }: { inTab?: boolean } = {}) {
     load();
   };
 
+  // Étapes de la course : le client et le vendeur sont prévenus à chaque étape.
+  const stage = async (order: string, st: 'en_route' | 'arrived') => {
+    const { error } = await supabase.rpc('courier_set_stage', { p_order: order, p_stage: st });
+    if (error) return Alert.alert('Bitiki', friendlyError(error));
+    Alert.alert('Client prévenu', st === 'en_route' ? 'Le client sait que vous êtes en route.' : 'Le client sait que vous êtes arrivé.');
+    load();
+  };
+
   const delivered = async (order: string) => {
     const { error } = await supabase.rpc('courier_delivered', { p_order: order });
     if (error) return Alert.alert('Bitiki', friendlyError(error));
@@ -353,7 +361,7 @@ export default function CourierHome({ inTab }: { inTab?: boolean } = {}) {
                   <View style={[styles.row, { alignItems: 'flex-start' }]}>
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: C.muted }}>Course en cours</Text>
-                      <Text style={{ fontFamily: F.heavy, fontSize: 20, color: C.text, marginTop: 2 }}>{j.courier_delivered_at ? 'Livraison signalée' : 'Vers le client'}</Text>
+                      <Text style={{ fontFamily: F.heavy, fontSize: 20, color: C.text, marginTop: 2 }}>{j.courier_delivered_at ? 'Livraison signalée' : j.courier_stage === 'arrived' ? 'Arrivé chez le client' : j.courier_stage === 'en_route' ? 'En route vers le client' : 'Récupérer la commande'}</Text>
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
                       <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: C.muted }}>Gain</Text>
@@ -389,6 +397,16 @@ export default function CourierHome({ inTab }: { inTab?: boolean } = {}) {
                     <View style={{ backgroundColor: '#DCFCE7', borderRadius: 14, padding: 12 }}>
                       <Text style={{ fontFamily: F.bold, color: C.success, fontSize: 13 }}>En attente de la confirmation du vendeur.</Text>
                     </View>
+                  ) : !j.courier_stage ? (
+                    <Pressable onPress={() => stage(j.id, 'en_route')} style={[styles.row, { height: 54, borderRadius: 16, backgroundColor: C.primary, justifyContent: 'center', gap: 8 }]}>
+                      <Ionicons name="bicycle" size={20} color="#fff" />
+                      <Text style={{ fontFamily: F.bold, fontSize: 16, color: '#fff' }}>J’ai la commande, je suis en route</Text>
+                    </Pressable>
+                  ) : j.courier_stage === 'en_route' ? (
+                    <Pressable onPress={() => stage(j.id, 'arrived')} style={[styles.row, { height: 54, borderRadius: 16, backgroundColor: C.primary, justifyContent: 'center', gap: 8 }]}>
+                      <Ionicons name="location" size={20} color="#fff" />
+                      <Text style={{ fontFamily: F.bold, fontSize: 16, color: '#fff' }}>Je suis arrivé</Text>
+                    </Pressable>
                   ) : (
                     <Pressable onPress={() => delivered(j.id)} style={[styles.row, { height: 54, borderRadius: 16, backgroundColor: C.primary, justifyContent: 'center', gap: 8 }]}>
                       <Ionicons name="checkmark" size={20} color="#fff" />
