@@ -30,7 +30,8 @@ export default function Boost() {
     return isWelcome || !router.canGoBack() ? router.replace('/') : router.back();
   };
   const [item, setItem] = useState<{ title: string; photo: string | null } | null>(null);
-  const { session } = useSession();
+  const { session, profile } = useSession();
+  const gn = profile?.countryCode === 'GN' || !profile?.countryCode;
   const uid = session?.user.id ?? '';
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [until, setUntil] = useState<string | null>(null);
@@ -216,7 +217,7 @@ export default function Boost() {
           })}
           <View style={[styles.row, { gap: 8, justifyContent: 'center' }]}>
             <Ionicons name="lock-closed" size={13} color="#12A150" />
-            <Text style={{ fontFamily: F.medium, fontSize: 12, color: INK2, textAlign: 'center', flexShrink: 1 }}>Carte, Wave, Orange Money ou MTN. Paiement sécurisé par GeniusPay.</Text>
+            <Text style={{ fontFamily: F.medium, fontSize: 12, color: INK2, textAlign: 'center', flexShrink: 1 }}>{gn ? 'Orange Money, MTN MoMo ou carte. Paiement sécurisé par GnakryPay.' : 'Carte, Wave, Orange Money ou MTN. Paiement sécurisé par GeniusPay.'}</Text>
           </View>
         </>
       )}

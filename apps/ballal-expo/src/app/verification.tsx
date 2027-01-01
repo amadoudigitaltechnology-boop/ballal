@@ -351,7 +351,7 @@ export default function Verification() {
           <SoftCard style={{ gap: 12 }}>
             {stepHead(editing ? 3 : 2, 'Paiement sécurisé', 'Carte bancaire ou mobile money')}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {['Carte', 'Wave', 'Orange Money', 'MTN'].map((m) => (
+              {(profile?.countryCode === 'GN' || !profile?.countryCode ? ['Orange Money', 'MTN MoMo', 'Carte'] : ['Carte', 'Wave', 'Orange Money', 'MTN']).map((m) => (
                 <View key={m} style={{ backgroundColor: '#F7F7F7', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: LINE }}>
                   <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: NAVY }}>{m}</Text>
                 </View>
@@ -359,7 +359,7 @@ export default function Verification() {
             </View>
             <View style={[styles.row, { gap: 8 }]}>
               <Ionicons name="lock-closed" size={14} color="#12A150" />
-              <Text style={{ flex: 1, fontFamily: F.medium, fontSize: 12, color: INK2 }}>Paiement sécurisé par GeniusPay. Bitiki ne voit jamais vos codes.</Text>
+              <Text style={{ flex: 1, fontFamily: F.medium, fontSize: 12, color: INK2 }}>Paiement sécurisé par {profile?.countryCode === 'GN' || !profile?.countryCode ? 'GnakryPay' : 'GeniusPay'}. Bitiki ne voit jamais vos codes.</Text>
             </View>
           </SoftCard>
         </>

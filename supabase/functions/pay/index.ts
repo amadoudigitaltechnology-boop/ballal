@@ -7,8 +7,10 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const supa = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 // Lecture tolérante des secrets (accepte une petite faute de nom ou un espace en trop).
 const ENV = Deno.env.toObject();
+// Le nom exact passe avant les variantes (si une ancienne clé traîne sous un autre nom).
 const envFind = (exact: string, re: RegExp) =>
-  (Object.entries(ENV).find(([k, v]) => (k.trim() === exact || re.test(k.trim())) && v.trim())?.[1] ?? "").trim();
+  ((ENV[exact] ?? "").trim() ||
+    (Object.entries(ENV).find(([k, v]) => re.test(k.trim()) && v.trim())?.[1] ?? "")).trim().replace(/^["']|["']$/g, "");
 const GP_KEY = envFind("GENIUSPAY_API_KEY", /^GENIUS_?PAY_?API_?KEY$/i);
 const GP_SECRET = envFind("GENIUSPAY_API_SECRET", /^GENIUS_?PAY_?API_?SECRETS?$/i);
 const GP_BASE = "https://geniuspay.ci/api/v1/merchant";
@@ -198,6 +200,11 @@ async function gnakryCheckout(user: { id: string }, base: Record<string, unknown
       }),
     });
     const body = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+      // Diagnostic sans exposer la clé : quels noms de secrets existent, et la forme de la clé utilisée.
+      const names = Object.keys(ENV).filter((k) => /GNAKRY/i.test(k));
+      console.warn("gnakrypay key check", JSON.stringify({ names, len: GK_KEY.length, live: GK_KEY.startsWith("sk_live_"), test: GK_KEY.startsWith("sk_test_"), spaces: /\s/.test(GK_KEY) }));
+    }
     const d = body?.data ?? body;
     const redirectUrl: string | undefined = d?.checkout_url;
     if (!res.ok || !redirectUrl || !/^https:\/\//.test(redirectUrl)) {
