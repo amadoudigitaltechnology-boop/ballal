@@ -17,108 +17,6 @@ const SIDE = 108;
 const CELL = (W - SIDE - 12 * 2 - 8 * 2) / 3;
 const PROS = '__pros';
 
-type Sub = { label: string; icon: keyof typeof Ionicons.glyphMap; q?: string };
-/** Sous-catégories façon Alibaba : on touche, on voit les articles correspondants. */
-const SUBS: Record<string, Sub[]> = {
-  phones: [
-    { label: 'Smartphones', icon: 'phone-portrait-outline', q: 'smartphone' },
-    { label: 'iPhone', icon: 'phone-portrait', q: 'iphone' },
-    { label: 'Samsung', icon: 'phone-portrait', q: 'samsung' },
-    { label: 'Tecno', icon: 'phone-portrait-outline', q: 'tecno' },
-    { label: 'Infinix', icon: 'phone-portrait-outline', q: 'infinix' },
-    { label: 'Itel', icon: 'phone-portrait-outline', q: 'itel' },
-    { label: 'Tablettes', icon: 'tablet-portrait-outline', q: 'tablette' },
-    { label: 'Montres connectées', icon: 'watch-outline', q: 'montre' },
-    { label: 'Écouteurs', icon: 'headset-outline', q: 'écouteur' },
-    { label: 'Chargeurs', icon: 'battery-charging-outline', q: 'chargeur' },
-    { label: 'Power bank', icon: 'battery-full-outline', q: 'power bank' },
-    { label: 'Coques', icon: 'shield-outline', q: 'coque' },
-  ],
-  electronics: [
-    { label: 'Télévisions', icon: 'tv-outline', q: 'télé' },
-    { label: 'Ordinateurs', icon: 'laptop-outline', q: 'ordinateur' },
-    { label: 'Enceintes', icon: 'volume-high-outline', q: 'enceinte' },
-    { label: 'Casques', icon: 'headset-outline', q: 'casque' },
-    { label: 'Appareils photo', icon: 'camera-outline', q: 'appareil photo' },
-    { label: 'Consoles', icon: 'game-controller-outline', q: 'console' },
-    { label: 'Climatiseurs', icon: 'snow-outline', q: 'climatiseur' },
-    { label: 'Ventilateurs', icon: 'aperture-outline', q: 'ventilateur' },
-    { label: 'Panneaux solaires', icon: 'sunny-outline', q: 'solaire' },
-    { label: 'Groupes électrogènes', icon: 'flash-outline', q: 'groupe' },
-    { label: 'Imprimantes', icon: 'print-outline', q: 'imprimante' },
-    { label: 'Câbles & accessoires', icon: 'git-network-outline', q: 'câble' },
-  ],
-  fashion: [
-    { label: 'Homme', icon: 'man-outline', q: 'homme' },
-    { label: 'Femme', icon: 'woman-outline', q: 'femme' },
-    { label: 'Enfant', icon: 'happy-outline', q: 'enfant' },
-    { label: 'Bazin', icon: 'color-palette-outline', q: 'bazin' },
-    { label: 'Pagnes & wax', icon: 'layers-outline', q: 'pagne' },
-    { label: 'Robes', icon: 'shirt-outline', q: 'robe' },
-    { label: 'T-shirts', icon: 'shirt-outline', q: 't-shirt' },
-    { label: 'Chaussures', icon: 'footsteps-outline', q: 'chaussure' },
-    { label: 'Sacs', icon: 'bag-handle-outline', q: 'sac' },
-    { label: 'Montres', icon: 'watch-outline', q: 'montre' },
-    { label: 'Bijoux', icon: 'diamond-outline', q: 'bijou' },
-    { label: 'Lunettes', icon: 'glasses-outline', q: 'lunette' },
-  ],
-  home: [
-    { label: 'Meubles', icon: 'bed-outline', q: 'meuble' },
-    { label: 'Salon', icon: 'home-outline', q: 'salon' },
-    { label: 'Cuisine', icon: 'restaurant-outline', q: 'cuisine' },
-    { label: 'Électroménager', icon: 'cube-outline', q: 'frigo' },
-    { label: 'Décoration', icon: 'flower-outline', q: 'déco' },
-    { label: 'Literie', icon: 'moon-outline', q: 'matelas' },
-    { label: 'Éclairage', icon: 'bulb-outline', q: 'lampe' },
-    { label: 'Bricolage', icon: 'hammer-outline', q: 'outil' },
-    { label: 'Matériaux', icon: 'construct-outline', q: 'ciment' },
-  ],
-  vehicles: [
-    { label: 'Voitures', icon: 'car-sport-outline', q: 'voiture' },
-    { label: 'Motos', icon: 'bicycle-outline', q: 'moto' },
-    { label: 'Tricycles', icon: 'bicycle', q: 'tricycle' },
-    { label: 'Camions', icon: 'bus-outline', q: 'camion' },
-    { label: 'Pièces auto', icon: 'cog-outline', q: 'pièce' },
-    { label: 'Pneus', icon: 'ellipse-outline', q: 'pneu' },
-    { label: 'Huiles', icon: 'water-outline', q: 'huile' },
-    { label: 'Accessoires', icon: 'build-outline', q: 'accessoire' },
-    { label: 'Location', icon: 'key-outline', q: 'location' },
-  ],
-  beauty: [
-    { label: 'Parfums', icon: 'flask-outline', q: 'parfum' },
-    { label: 'Maquillage', icon: 'brush-outline', q: 'maquillage' },
-    { label: 'Soins visage', icon: 'happy-outline', q: 'crème' },
-    { label: 'Soins corps', icon: 'body-outline', q: 'lait' },
-    { label: 'Cheveux', icon: 'cut-outline', q: 'cheveux' },
-    { label: 'Mèches & perruques', icon: 'sparkles-outline', q: 'mèche' },
-    { label: 'Ongles', icon: 'hand-left-outline', q: 'ongle' },
-    { label: 'Savons', icon: 'water-outline', q: 'savon' },
-    { label: 'Homme', icon: 'man-outline', q: 'barbe' },
-  ],
-  food: [
-    { label: 'Riz', icon: 'nutrition-outline', q: 'riz' },
-    { label: 'Huile', icon: 'water-outline', q: 'huile' },
-    { label: 'Fruits', icon: 'nutrition-outline', q: 'fruit' },
-    { label: 'Légumes', icon: 'leaf-outline', q: 'légume' },
-    { label: 'Viande & poisson', icon: 'fish-outline', q: 'poisson' },
-    { label: 'Boissons', icon: 'wine-outline', q: 'boisson' },
-    { label: 'Eau', icon: 'water-outline', q: 'eau' },
-    { label: 'Épices', icon: 'flame-outline', q: 'épice' },
-    { label: 'Plats préparés', icon: 'fast-food-outline', q: 'plat' },
-  ],
-  other: [
-    { label: 'Bébé', icon: 'happy-outline', q: 'bébé' },
-    { label: 'Jouets', icon: 'game-controller-outline', q: 'jouet' },
-    { label: 'Sport', icon: 'football-outline', q: 'sport' },
-    { label: 'Livres', icon: 'book-outline', q: 'livre' },
-    { label: 'Fournitures', icon: 'pencil-outline', q: 'cahier' },
-    { label: 'Animaux', icon: 'paw-outline', q: 'animal' },
-    { label: 'Musique', icon: 'musical-notes-outline', q: 'guitare' },
-    { label: 'Santé', icon: 'medkit-outline', q: 'santé' },
-    { label: 'Divers', icon: 'cube-outline' },
-  ],
-};
-
 /** Boutique façon AliExpress : catégories à gauche, articles en images à droite. */
 export default function Categories() {
   const [jobs, setJobs] = useState<Category[]>([]);
@@ -196,18 +94,6 @@ export default function Categories() {
                 <Text style={{ fontFamily: F.heavy, fontSize: 16, color: C.primary }}>{cat?.label} <Text style={{ color: C.primary }}>+</Text></Text>
                 <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: C.text, marginTop: 2 }}>Tous les articles de la catégorie</Text>
               </Pressable>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-                {(SUBS[sel] ?? []).map((s, i) => (
-                  <FadeIn key={s.label} index={i}>
-                    <Pressable onPress={() => router.push({ pathname: '/market', params: s.q ? { cat: sel, q: s.q } : { cat: sel } })} style={{ width: CELL, alignItems: 'center' }}>
-                      <View style={{ width: CELL * 0.78, height: CELL * 0.78, borderRadius: CELL, backgroundColor: '#F5F5F5', alignItems: 'center', justifyContent: 'center' }}>
-                        <Ionicons name={s.icon} size={Math.round(CELL * 0.36)} color={C.primary} />
-                      </View>
-                      <Text numberOfLines={2} style={{ fontFamily: F.body, fontSize: 11.5, color: C.text, textAlign: 'center', marginTop: 4 }}>{s.label}</Text>
-                    </Pressable>
-                  </FadeIn>
-                ))}
-              </View>
               <View style={[styles.row, { gap: 8, marginTop: 12, marginBottom: 12 }]}>
                 {['Pour vous', 'Tendances', 'Promos'].map((l, i) => (
                   <Pressable key={l} onPress={() => setTab(i)} style={{ paddingHorizontal: 12, height: 32, justifyContent: 'center', borderRadius: 6, borderWidth: 1, borderColor: tab === i ? C.primary : '#F2F2F2', backgroundColor: tab === i ? '#fff' : '#F2F2F2' }}>
