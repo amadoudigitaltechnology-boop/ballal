@@ -126,6 +126,9 @@ export default function Admin() {
             <Stat n={d.payments_ok} l="Paiements réussis" />
           </Group>
 
+          <OrdersByMonth />
+          <Activity />
+
           <Group title="Boosts, badges et recommandations">
             <Stat n={d.listings_boosted} l="Articles boostés" />
             <Stat n={d.pros_sponsored} l="Pros sponsorisés" />
@@ -269,6 +272,100 @@ function Chip({ text, color }: { text: string; color: string }) {
   return (
     <View style={{ backgroundColor: `${color}18`, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
       <Text style={{ fontFamily: F.heavy, fontSize: 11, color }}>{text}</Text>
+    </View>
+  );
+}
+
+const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
+/** Nombre de commandes sur 1, 2 et 3 mois, puis mois par mois. */
+function OrdersByMonth() {
+  const [s, setS] = useState<{ m1: number; m2: number; m3: number; months: { month: string; orders: number; delivered: number }[] } | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      supabase.rpc('admin_orders_stats').then(({ data }) => setS((data as never) ?? null));
+    }, []),
+  );
+  const max = Math.max(1, ...(s?.months ?? []).map((m) => m.orders));
+  return (
+    <View style={box}>
+      <Text style={title}>Commandes par période</Text>
+      {!s ? (
+        <ActivityIndicator color={C.primary} style={{ marginTop: 10 }} />
+      ) : (
+        <>
+          <View style={{ flexDirection: 'row', marginTop: 6 }}>
+            <Stat n={s.m1} l="1 mois" />
+            <Stat n={s.m2} l="2 mois" />
+            <Stat n={s.m3} l="3 mois" />
+          </View>
+          {s.months.map((m) => {
+            const [y, mo] = m.month.split('-');
+            return (
+              <View key={m.month} style={[styles.row, { marginTop: 8, gap: 8 }]}>
+                <Text style={{ width: 74, fontFamily: F.semibold, fontSize: 12, color: C.text }}>
+                  {MONTHS[Number(mo) - 1]} {y}
+                </Text>
+                <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: C.field, overflow: 'hidden' }}>
+                  <View style={{ width: `${(m.orders / max) * 100}%`, height: 10, borderRadius: 5, backgroundColor: C.primary }} />
+                </View>
+                <Text style={{ width: 70, textAlign: 'right', fontFamily: F.bold, fontSize: 12, color: C.text }}>
+                  {m.orders} · {m.delivered} livr.
+                </Text>
+              </View>
+            );
+          })}
+        </>
+      )}
+    </View>
+  );
+}
+
+const ACT: Record<string, { icon: keyof typeof Ionicons.glyphMap; color: string }> = {
+  signup: { icon: 'person-add', color: '#0A84FF' },
+  order: { icon: 'receipt', color: C.primary },
+  payment: { icon: 'card', color: C.success },
+  listing: { icon: 'pricetag', color: '#7C3AED' },
+  verification: { icon: 'id-card', color: '#D97706' },
+};
+
+/** Tout ce que font les utilisateurs, du plus récent au plus ancien. */
+function Activity() {
+  const [list, setList] = useState<{ at: string; kind: string; who: string; what: string; ref: string }[] | null>(null);
+  const [all, setAll] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      supabase.rpc('admin_activity', { p_limit: 100 }).then(({ data }) => setList((data as never) ?? []));
+    }, []),
+  );
+  const shown = (list ?? []).slice(0, all ? 100 : 12);
+  return (
+    <View style={box}>
+      <Text style={title}>Activité des utilisateurs</Text>
+      {!list ? (
+        <ActivityIndicator color={C.primary} style={{ marginTop: 10 }} />
+      ) : (
+        shown.map((a, i) => {
+          const k = ACT[a.kind] ?? ACT.signup;
+          return (
+            <View key={`${a.kind}-${a.ref}-${i}`} style={[styles.row, { paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.border, marginTop: i ? 0 : 6 }]}>
+              <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: `${k.color}18`, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={k.icon} size={15} color={k.color} />
+              </View>
+              <View style={{ flex: 1, marginLeft: 10 }}>
+                <Text numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 13, color: C.text }}>{a.who}</Text>
+                <Text numberOfLines={1} style={[styles.muted, { fontSize: 11.5 }]}>{a.what}</Text>
+              </View>
+              <Text style={[styles.muted, { fontSize: 11 }]}>{dayLabel(a.at)}</Text>
+            </View>
+          );
+        })
+      )}
+      {list && list.length > 12 ? (
+        <Pressable onPress={() => setAll((v) => !v)} style={{ alignSelf: 'center', marginTop: 6 }}>
+          <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.primary }}>{all ? 'Voir moins' : 'Voir toute l’activité'}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
