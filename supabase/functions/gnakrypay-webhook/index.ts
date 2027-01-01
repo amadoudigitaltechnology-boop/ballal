@@ -9,7 +9,9 @@ const supa = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_
 const ENV = Deno.env.toObject();
 const envFind = (exact: string, re: RegExp) =>
   (Object.entries(ENV).find(([k, v]) => (k.trim() === exact || re.test(k.trim())) && v.trim())?.[1] ?? "").trim();
-const GK_KEY = envFind("GNAKRYPAY_SECRET_KEY", /^GNAKRY_?PAY_?(SECRET_?|API_?)?KEYS?$/i);
+const GK_RAW = envFind("GNAKRYPAY_SECRET_KEY", /^GNAKRY_?PAY_?(SECRET_?|API_?)?KEYS?$/i);
+// Si la valeur collée contient « Bearer » ou des guillemets, on garde seulement la clé sk_live_… / sk_test_….
+const GK_KEY = (GK_RAW.match(/sk_(live|test)_[A-Za-z0-9]+/) ?? [GK_RAW])[0];
 const WH_SECRET = envFind("GNAKRYPAY_WEBHOOK_SECRET", /^GNAKRY_?PAY_?WEBHOOK_?SECRETS?$/i);
 const GK_BASE = "https://api.gnakrypay.com/v1";
 const LIVE = GK_KEY.startsWith("sk_live_");

@@ -15,7 +15,9 @@ const GP_KEY = envFind("GENIUSPAY_API_KEY", /^GENIUS_?PAY_?API_?KEY$/i);
 const GP_SECRET = envFind("GENIUSPAY_API_SECRET", /^GENIUS_?PAY_?API_?SECRETS?$/i);
 const GP_BASE = "https://geniuspay.ci/api/v1/merchant";
 // GnakryPay (Guinée, GNF) : prioritaire pour les comptes guinéens dès que la clé est posée. Secret : GNAKRYPAY_SECRET_KEY.
-const GK_KEY = envFind("GNAKRYPAY_SECRET_KEY", /^GNAKRY_?PAY_?(SECRET_?|API_?)?KEYS?$/i);
+// Si la valeur collée contient « Bearer » ou des guillemets, on garde seulement la clé sk_live_… / sk_test_….
+const GK_RAW = envFind("GNAKRYPAY_SECRET_KEY", /^GNAKRY_?PAY_?(SECRET_?|API_?)?KEYS?$/i);
+const GK_KEY = (GK_RAW.match(/sk_(live|test)_[A-Za-z0-9]+/) ?? [GK_RAW])[0];
 const GK_BASE = "https://api.gnakrypay.com/v1";
 
 const json = (status: number, body: unknown) =>
