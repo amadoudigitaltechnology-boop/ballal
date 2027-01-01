@@ -22,7 +22,7 @@ import { openOrderChat } from './order/[id]';
 
 const RETURN_URL = 'com.amadoutechnology.ballal://payment-return';
 type Courier = { full_name: string; phone: string; city: string; vehicle: string; active: boolean; verified: boolean };
-type Offer = { id: string; order_id: string; fee_gnf: number; status: string; created_at: string };
+type Offer = { id: string; order_id: string; fee_gnf: number; counter_fee_gnf: number | null; status: string; created_at: string; address: string | null; pickup: string | null; eta_minutes: number | null; habitual: number };
 type Job = { id: string; buyer_id: string; seller_id: string; delivery_address: string; delivery_phone: string; delivery_fee_gnf: number; status: string; courier_delivered_at: string | null; updated_at: string };
 const VEHICLES = [
   { k: 'moto', l: 'Moto' },
@@ -39,7 +39,9 @@ export default function CourierHome({ inTab }: { inTab?: boolean } = {}) {
   const { session, profile } = useSession();
   const uid = session?.user.id;
   const [me, setMe] = useState<Courier | null | undefined>(undefined);
-  const [offers, setOffers] = useState<(Offer & { address?: string })[]>([]);
+  const [offers, setOffers] = useState<Offer[]>([]);
+  const [counter, setCounter] = useState<Record<string, string>>({});
+  const open = offers.filter((x) => x.status === 'pending' || x.status === 'countered');
   const [jobs, setJobs] = useState<Job[]>([]);
   const [form, setForm] = useState({ full_name: '', phone: '', city: '', vehicle: 'moto' });
   const [docType, setDocType] = useState(DOCS[0]);
@@ -70,7 +72,7 @@ export default function CourierHome({ inTab }: { inTab?: boolean } = {}) {
     setEligible(!!(c.data as Courier | null)?.verified || trial > Date.now());
     setPendingDoc(d.data && d.data.status === 'pending' && !d.data.payment_reference ? (d.data.id as string) : null);
     const [o, j] = await Promise.all([
-      supabase.from('delivery_offers').select('id, order_id, fee_gnf, status, created_at').eq('courier_id', uid).eq('status', 'pending').order('created_at', { ascending: false }),
+      supabase.rpc('my_delivery_offers'),
       supabase
         .from('orders')
         .select('id, buyer_id, seller_id, delivery_address, delivery_phone, delivery_fee_gnf, status, courier_delivered_at, updated_at')
@@ -78,11 +80,7 @@ export default function CourierHome({ inTab }: { inTab?: boolean } = {}) {
         .order('updated_at', { ascending: false })
         .limit(50),
     ]);
-    const list = (o.data as Offer[]) ?? [];
-    const ids = list.map((x) => x.order_id);
-    const addr = ids.length ? await supabase.from('orders').select('id, delivery_address').in('id', ids) : { data: [] };
-    const map = new Map(((addr.data as { id: string; delivery_address: string }[]) ?? []).map((r) => [r.id, r.delivery_address]));
-    setOffers(list.map((x) => ({ ...x, address: map.get(x.order_id) })));
+    setOffers((o.data as Offer[]) ?? []);
     setJobs((j.data as Job[]) ?? []);
   }, [uid, session, profile]);
   useFocusEffect(
@@ -229,6 +227,21 @@ export default function CourierHome({ inTab }: { inTab?: boolean } = {}) {
     if (error) return Alert.alert('Bitiki', friendlyError(error));
     if (data === 'taken') Alert.alert('Course déjà prise', 'Un autre livreur a accepté cette course avant vous.');
     else if (data === 'accepted') Alert.alert('Course acceptée', 'Allez récupérer la commande chez le vendeur. Votre position est partagée pendant la course.');
+    load();
+  };
+
+  const sendCounter = async (offer: string) => {
+    const v = Math.round(Number((counter[offer] ?? '').replace(/\s/g, '')) || 0);
+    if (v < 1000) return Alert.alert('Votre prix', 'Indiquez votre prix en GNF (1 000 GNF minimum).');
+    const { data, error } = await supabase.rpc('counter_offer', { p_offer: offer, p_fee: v });
+    if (error) return Alert.alert('Bitiki', friendlyError(error));
+    if (data === 'taken') Alert.alert('Course déjà prise', 'Un autre livreur a pris cette course avant vous.');
+    else Alert.alert('Prix envoyé', 'Le vendeur a reçu votre prix. Vous serez prévenu s’il accepte.');
+    setCounter((c) => {
+      const n = { ...c };
+      delete n[offer];
+      return n;
+    });
     load();
   };
 
@@ -422,37 +435,103 @@ export default function CourierHome({ inTab }: { inTab?: boolean } = {}) {
             ))}
 
             <View style={styles.row}>
-              <Text style={{ flex: 1, fontFamily: F.display, fontSize: 16, color: C.text }}>Offres reçues</Text>
-              {offers.length ? <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.accent }}>{offers.length} en attente</Text> : null}
+              <Text style={{ flex: 1, fontFamily: F.display, fontSize: 16, color: C.text }}>Courses près de vous</Text>
+              {open.length ? <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: C.accent }}>{open.length} disponible{open.length > 1 ? 's' : ''}</Text> : null}
             </View>
             {offers.length ? (
-              offers.map((f) => (
-                <View key={f.id}>
-                  <Card style={{ gap: 10 }}>
-                    <View style={styles.row}>
-                      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                        <Ionicons name="cube" size={20} color={C.accent} />
+              offers.map((f) => {
+                const live = f.status === 'pending' || f.status === 'countered';
+                const editing = f.id in counter;
+                return (
+                  <View key={f.id}>
+                    <Card style={{ gap: 10, opacity: live ? 1 : 0.55 }}>
+                      {f.habitual > 0 && live ? (
+                        <View style={[styles.row, { alignSelf: 'flex-start', backgroundColor: '#FEF3C7', borderRadius: 12, paddingHorizontal: 9, height: 24 }]}>
+                          <Ionicons name="star" size={12} color="#B45309" />
+                          <Text style={{ marginLeft: 4, fontFamily: F.bold, fontSize: 11.5, color: '#B45309' }}>Client habituel · déjà livré {f.habitual} fois</Text>
+                        </View>
+                      ) : null}
+                      <View style={[styles.row, { alignItems: 'flex-start' }]}>
+                        <View style={{ alignItems: 'center', marginTop: 3 }}>
+                          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: C.success }} />
+                          <View style={{ width: 2, height: 24, backgroundColor: C.border, marginVertical: 2 }} />
+                          <Ionicons name="location" size={14} color={C.accent} />
+                        </View>
+                        <View style={{ flex: 1, marginLeft: 10, gap: 10 }}>
+                          <View>
+                            <Text style={[styles.muted, { fontSize: 11 }]}>Départ (vendeur)</Text>
+                            <Text style={{ fontFamily: F.bold, color: C.text }} numberOfLines={1}>{f.pickup ?? 'Boutique du vendeur'}</Text>
+                          </View>
+                          <View>
+                            <Text style={[styles.muted, { fontSize: 11 }]}>Arrivée (client)</Text>
+                            <Text style={{ fontFamily: F.bold, color: C.text }} numberOfLines={2}>{live ? f.address ?? 'Adresse du client' : 'Course déjà prise par un autre livreur'}</Text>
+                          </View>
+                        </View>
                       </View>
-                      <View style={{ flex: 1, marginLeft: 10 }}>
-                        <Text style={{ fontFamily: F.bold, color: C.text }} numberOfLines={2}>{f.address ?? 'Adresse de livraison'}</Text>
-                        <Text style={[styles.muted, { fontSize: 12 }]}>Le premier livreur qui accepte prend la course</Text>
+                      <View style={styles.row}>
+                        <Text style={{ flex: 1, fontFamily: F.displayHeavy, fontSize: 22, color: live ? C.accent : C.muted }}>{gnf(f.fee_gnf)}</Text>
+                        {f.eta_minutes ? (
+                          <View style={[styles.row, { backgroundColor: C.field, borderRadius: 12, paddingHorizontal: 10, height: 28 }]}>
+                            <Ionicons name="time-outline" size={14} color={C.text} />
+                            <Text style={{ marginLeft: 4, fontFamily: F.bold, fontSize: 12.5, color: C.text }}>≈ {f.eta_minutes} min</Text>
+                          </View>
+                        ) : null}
                       </View>
-                    </View>
-                    <View style={styles.row}>
-                      <Text style={{ flex: 1, fontFamily: F.displayHeavy, fontSize: 22, color: C.accent }}>{gnf(f.fee_gnf)}</Text>
-                    </View>
-                    <View style={[styles.row, { gap: 8 }]}>
-                      <Button label="Refuser" icon="close" variant="outline" size="sm" onPress={() => respond(f.id, false)} style={{ flex: 1 }} />
-                      <Button label="Accepter" icon="checkmark" variant="accent" size="sm" onPress={() => respond(f.id, true)} style={{ flex: 1.4 }} />
-                    </View>
-                  </Card>
-                </View>
-              ))
+                      {!live ? (
+                        <View style={[styles.row, { backgroundColor: C.field, borderRadius: 10, padding: 8 }]}>
+                          <Ionicons name="lock-closed" size={14} color={C.muted} />
+                          <Text style={[styles.muted, { marginLeft: 6, fontSize: 12.5 }]}>Déjà prise</Text>
+                        </View>
+                      ) : f.status === 'countered' ? (
+                        <View style={[styles.row, { backgroundColor: C.primarySoft, borderRadius: 10, padding: 8 }]}>
+                          <Ionicons name="hourglass-outline" size={14} color={C.primary} />
+                          <Text style={{ marginLeft: 6, flex: 1, fontFamily: F.semibold, fontSize: 12.5, color: C.primary }}>
+                            Votre prix {gnf(f.counter_fee_gnf ?? 0)} est envoyé au vendeur. Vous pouvez aussi accepter son prix.
+                          </Text>
+                        </View>
+                      ) : null}
+                      {live && editing ? (
+                        <View style={[styles.row, { gap: 8 }]}>
+                          <View style={{ flex: 1 }}>
+                            <Input
+                              placeholder="Votre prix (GNF)"
+                              keyboardType="number-pad"
+                              value={counter[f.id]}
+                              onChangeText={(t) => setCounter((c) => ({ ...c, [f.id]: t.replace(/[^0-9]/g, '') }))}
+                            />
+                          </View>
+                          <Button label="Envoyer" icon="send" variant="accent" size="sm" onPress={() => sendCounter(f.id)} />
+                        </View>
+                      ) : null}
+                      {live ? (
+                        <View style={[styles.row, { gap: 8 }]}>
+                          <Button
+                            label={editing ? 'Annuler' : 'Mon prix'}
+                            icon={editing ? 'close' : 'pricetag-outline'}
+                            variant="outline"
+                            size="sm"
+                            onPress={() =>
+                              setCounter((c) => {
+                                const n = { ...c };
+                                if (f.id in n) delete n[f.id];
+                                else n[f.id] = '';
+                                return n;
+                              })
+                            }
+                            style={{ flex: 1 }}
+                          />
+                          <Button label="Accepter" icon="checkmark" variant="accent" size="sm" onPress={() => respond(f.id, true)} style={{ flex: 1.4 }} />
+                        </View>
+                      ) : null}
+                    </Card>
+                  </View>
+                );
+              })
             ) : (
               <View style={{ alignItems: 'center', backgroundColor: '#fff', borderRadius: 18, padding: 18, borderWidth: 1, borderColor: C.border }}>
                 <Ionicons name="notifications-outline" size={26} color={C.muted} />
                 <Text style={[styles.muted, { fontSize: 12.5, textAlign: 'center', marginTop: 6 }]}>
-                  {me.active ? 'Aucune offre pour le moment. Vous serez notifié dès qu’un vendeur vous propose une course.' : 'Vous êtes en pause : touchez « Reprendre » pour recevoir des courses.'}
+                  {me.active ? 'Aucune course pour le moment. Vous serez notifié dès qu’un vendeur de votre zone publie une course.' : 'Vous êtes en pause : touchez « Reprendre » pour recevoir des courses.'}
                 </Text>
               </View>
             )}

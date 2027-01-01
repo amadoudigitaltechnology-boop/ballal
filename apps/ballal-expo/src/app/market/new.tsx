@@ -14,6 +14,7 @@ import { Button, FadeIn, Pressy, styles, tap } from '@/components/ui';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { File, Paths } from 'expo-file-system';
 import * as ImageManipulator from 'expo-image-manipulator';
+import { localCutout } from '@/lib/cutout';
 import { MARKET_CATEGORIES, categoryLabel, createListing, gnf, marketFeed, uploadMarketPhoto } from '@/lib/market';
 import { currencyInfo, usdToGnf, useCurrency } from '@/lib/money';
 import { useSession } from '@/lib/session';
@@ -217,6 +218,18 @@ export default function NewListing() {
     if (!main) return;
     setCutting(true);
     try {
+      // 1) Sur le téléphone, gratuit et sans internet (Android, Google ML Kit).
+      try {
+        const mid = await ImageManipulator.manipulateAsync(main.uri, [{ resize: { width: 1400 } }], { compress: 0.92, format: ImageManipulator.SaveFormat.JPEG });
+        const out = await localCutout(mid.uri);
+        if (out) {
+          setPhotos((prev) => [{ uri: out, mime: 'image/jpeg', size: 0 }, ...prev.slice(1)]);
+          return;
+        }
+      } catch {
+        /* on essaie le serveur */
+      }
+      // 2) Sinon, l'IA du serveur.
       const small = await ImageManipulator.manipulateAsync(main.uri, [{ resize: { width: 1024 } }], { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true });
       const { data, error } = await supabase.functions.invoke('assistant', { body: { mode: 'cutout', image: small.base64 } });
       if (error || typeof data?.image !== 'string') throw new Error('ai');
@@ -225,7 +238,7 @@ export default function NewListing() {
       await f.write(data.image, { encoding: 'base64' });
       setPhotos((prev) => [{ uri: f.uri, mime: 'image/png', size: Math.round((data.image.length * 3) / 4) }, ...prev.slice(1)]);
     } catch {
-      Alert.alert('Fond blanc', 'Le détourage n’a pas fonctionné. Réessayez avec une photo bien éclairée.');
+      Alert.alert('Fond blanc', 'Le détourage n’a pas fonctionné. Prenez l’article en entier, bien visible sur la photo, puis réessayez.');
     } finally {
       setCutting(false);
     }
