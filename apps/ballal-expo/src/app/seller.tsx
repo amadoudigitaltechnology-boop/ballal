@@ -71,9 +71,7 @@ export default function Seller({ inTab }: { inTab?: boolean } = {}) {
     { icon: 'shield-checkmark-outline', label: verified ? 'Boutique vérifiée' : 'Faire vérifier ma boutique', sub: verified ? 'Badge actif' : 'Badge vérifié sur votre boutique', href: '/verification' },
     { icon: 'rocket-outline', label: 'Sponsoriser ma boutique', sub: 'Apparaître en premier', href: '/boost' },
     { icon: 'pricetag-outline', label: 'Codes promo', sub: 'Ex. TABASKI10 : -10 %', href: '/promos' },
-    { icon: 'chatbubbles-outline', label: 'Messages clients', sub: 'Répondre aux acheteurs', href: '/inbox' },
     { icon: 'receipt-outline', label: 'Ventes et reçus', sub: 'Carnet des ventes livrées', href: '/receipts' },
-    { icon: 'star-outline', label: 'Avis clients', sub: 'Ce que disent vos acheteurs', href: `/shop/${session?.user.id ?? ''}` as Href },
     { icon: 'storefront-outline', label: 'Voir ma boutique', sub: 'Comme la voient les clients', href: `/shop/${session?.user.id ?? ''}` as Href },
   ];
 
