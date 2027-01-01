@@ -52,13 +52,16 @@ async function settle(paymentId: string, gkPaymentId: string): Promise<string> {
     console.warn("BALLAL_SECURITY gnakrypay_reference_mismatch", p.id, gkPaymentId);
     return "pending";
   }
-  const env = String(d?.environment ?? "").toUpperCase();
-  if (LIVE && env !== "LIVE") {
+  // GnakryPay ne renvoie pas toujours « environment » : on refuse seulement un paiement explicitement de test.
+  const env = String(d?.environment ?? d?.mode ?? "").toUpperCase();
+  await supa.from("payments").update({ provider_reference: gkPaymentId }).eq("id", p.id);
+  if (LIVE && (env === "TEST" || env === "SANDBOX")) {
     console.warn("BALLAL_SECURITY gnakrypay_not_live", p.id, env);
     return "pending";
   }
   if (String(d?.currency ?? "GNF").toUpperCase() !== "GNF") return "pending";
   const status = String(d?.payment_status ?? d?.status ?? "").toUpperCase();
+  console.log("gnakrypay settle", p.id, status, env || "-");
   if (status === "SUCCESS" || status === "SUCCEEDED" || status === "COMPLETED") {
     const paid = Number(d?.amount);
     await supa.rpc("payment_mark_success", {
