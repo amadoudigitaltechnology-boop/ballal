@@ -94,6 +94,15 @@ Deno.serve(async (req) => {
     amount = Number(plan.price_gnf);
     description = `Sponsorisation Bitiki ${plan.days} jours`;
     row = { user_id: user.id, purpose: "boost", boost_days: plan.days, amount_gnf: amount };
+  } else if (input.purpose === "badge_renewal") {
+    // Renouvellement mensuel du badge : l'identité doit déjà avoir été vérifiée une fois.
+    const { data: ok } = await supa.from("verification_documents").select("id").eq("user_id", user.id).eq("status", "approved").limit(1).maybeSingle();
+    if (!ok) return json(404, { error: "verification_not_found" });
+    const { data: fee } = await supa.from("app_settings").select("value").eq("key", "verification_fee_gnf").maybeSingle();
+    amount = Number(fee?.value);
+    if (!Number.isFinite(amount) || amount <= 0) return json(503, { error: "fee_not_configured" });
+    description = "Badge vérifié Bitiki (1 mois)";
+    row = { user_id: user.id, purpose: "badge_renewal", amount_gnf: amount };
   } else {
     const verificationId = input.verification_id;
     if (!verificationId || !/^[0-9a-f-]{36}$/i.test(verificationId)) return json(400, { error: "bad_request" });

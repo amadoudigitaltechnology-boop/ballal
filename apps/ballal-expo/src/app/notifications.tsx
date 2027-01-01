@@ -12,14 +12,38 @@ import { C, F } from '@/lib/theme';
 
 type N = { id: string; type: string; title: string; body: string | null; entity_type: string | null; entity_id: string | null; read_at: string | null; created_at: string };
 
-const ICON: Record<string, { icon: keyof typeof Ionicons.glyphMap; color: string }> = {
-  order: { icon: 'receipt', color: C.accent },
-  listing: { icon: 'pricetag', color: '#DB2777' },
-  promo: { icon: 'flame', color: '#DB2777' },
-  conversation: { icon: 'chatbubble-ellipses', color: '#0E9F6E' },
-  referral: { icon: 'gift', color: C.accent },
-  boost: { icon: 'rocket', color: '#7C3AED' },
-};
+type Kind = { label: string; icon: keyof typeof Ionicons.glyphMap; color: string; soft: string };
+const K = {
+  order: { label: 'Commande', icon: 'receipt', color: '#E8213B', soft: '#FFEDEF' },
+  course: { label: 'Course', icon: 'bicycle', color: '#0A84FF', soft: '#E8F2FF' },
+  message: { label: 'Message', icon: 'chatbubble-ellipses', color: '#00A650', soft: '#E6F7EE' },
+  boost: { label: 'Sponsorisé', icon: 'rocket', color: '#7C3AED', soft: '#F1EAFE' },
+  badge: { label: 'Badge vérifié', icon: 'shield-checkmark', color: '#0E9F6E', soft: '#E3F8F0' },
+  warn: { label: 'Rappel', icon: 'alarm', color: '#D97706', soft: '#FEF3C7' },
+  promo: { label: 'Promo', icon: 'flame', color: '#DB2777', soft: '#FCE7F3' },
+  gift: { label: 'Parrainage', icon: 'gift', color: '#E8213B', soft: '#FFEDEF' },
+  review: { label: 'Avis', icon: 'star', color: '#F5B700', soft: '#FFF6D6' },
+  contact: { label: 'Contact', icon: 'mail', color: '#0A84FF', soft: '#E8F2FF' },
+  security: { label: 'Sécurité', icon: 'lock-closed', color: '#191919', soft: '#EFEFEF' },
+  info: { label: 'Bitiki', icon: 'notifications', color: '#E8213B', soft: '#FFEDEF' },
+} satisfies Record<string, Kind>;
+
+/** Chaque notification a sa couleur et son icône selon ce qu'elle annonce. */
+function kindOf(n: Pick<N, 'type' | 'title' | 'entity_type'>): Kind {
+  const t = (n.title ?? '').toLowerCase();
+  if (t.includes('expire') || t.includes('expiré')) return K.warn;
+  if (t.includes('badge') || t.includes('vérifi') || n.entity_type === 'verification' || n.entity_type === 'verification_document') return K.badge;
+  if (t.includes('sponsoris') || t.includes('boost') || n.entity_type === 'boost' || n.entity_type === 'professional') return K.boost;
+  if (t.includes('course') || t.includes('livreur') || t.includes('livraison') || n.entity_type === 'courier') return K.course;
+  if (n.type === 'new_message' || n.entity_type === 'conversation') return K.message;
+  if (n.type === 'new_review' || n.type === 'review_reply') return K.review;
+  if (n.entity_type === 'contact') return K.contact;
+  if (n.type === 'security') return K.security;
+  if (n.entity_type === 'promo') return K.promo;
+  if (n.entity_type === 'referral') return K.gift;
+  if (n.entity_type === 'order' || n.entity_type === 'listing') return K.order;
+  return K.info;
+}
 
 /** Écran ouvert depuis une notification. */
 export function routeOf(n: Pick<N, 'entity_type' | 'entity_id'>): string | null {
@@ -30,7 +54,9 @@ export function routeOf(n: Pick<N, 'entity_type' | 'entity_id'>): string | null 
   if (n.entity_type === 'referral') return '/invite';
   if (n.entity_type === 'boost') return '/boost';
   if (n.entity_type === 'courier') return '/courier';
-  if (n.entity_type === 'verification') return '/verification';
+  if (n.entity_type === 'verification' || n.entity_type === 'verification_document') return '/verification';
+  if (n.entity_type === 'professional') return '/boost';
+  if (n.entity_type === 'contact') return '/admin';
   return null;
 }
 
@@ -112,19 +138,22 @@ export default function Notifications() {
             </View>
           }
           renderItem={({ item, index }) => {
-            const ic = ICON[item.entity_type ?? ''] ?? { icon: 'notifications' as const, color: C.primary };
+            const ic = kindOf(item);
             return (
               <FadeIn index={index % 8}>
-                <Pressable onPress={() => open(item)} style={[styles.row, { alignItems: 'flex-start', backgroundColor: item.read_at ? '#fff' : '#F5F8FF', borderRadius: 16, padding: 12, borderWidth: 1, borderColor: item.read_at ? C.border : '#C7D7FE' }]}>
-                  <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name={ic.icon} size={19} color={ic.color} />
+                <Pressable onPress={() => open(item)} style={[styles.row, { alignItems: 'flex-start', backgroundColor: '#fff', borderRadius: 16, padding: 12, borderWidth: 1, borderColor: item.read_at ? C.border : ic.color, borderLeftWidth: item.read_at ? 1 : 4 }]}>
+                  <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: ic.soft, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name={ic.icon} size={20} color={ic.color} />
                   </View>
                   <View style={{ flex: 1, marginLeft: 10 }}>
                     <View style={styles.row}>
                       <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.bold, fontSize: 14, color: C.text }}>{item.title}</Text>
                       <Text style={[styles.muted, { fontSize: 11 }]}>{dayLabel(item.created_at)}</Text>
                     </View>
-                    {item.body ? <Text style={{ fontFamily: F.medium, fontSize: 13, color: '#475569', marginTop: 2 }}>{item.body}</Text> : null}
+                    <View style={{ alignSelf: 'flex-start', backgroundColor: ic.soft, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 1, marginTop: 3 }}>
+                      <Text style={{ fontFamily: F.bold, fontSize: 10.5, color: ic.color }}>{ic.label}</Text>
+                    </View>
+                    {item.body ? <Text style={{ fontFamily: F.medium, fontSize: 13, color: '#475569', marginTop: 4 }}>{item.body}</Text> : null}
                   </View>
                   {!item.read_at ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.accent, marginLeft: 6, marginTop: 6 }} /> : null}
                 </Pressable>

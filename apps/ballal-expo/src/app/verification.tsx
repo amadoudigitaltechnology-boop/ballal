@@ -38,12 +38,18 @@ export default function Verification() {
   const [quartier, setQuartier] = useState('');
   const [years, setYears] = useState('');
   const [rccm, setRccm] = useState('');
+  const [until, setUntil] = useState<string | null>(null);
+  const [daysLeft, setDaysLeft] = useState(0);
 
   const load = useCallback(async () => {
-    const [{ data: d }, { data: s }] = await Promise.all([
+    const [{ data: d }, { data: s }, { data: me }] = await Promise.all([
       supabase.from('verification_documents').select('id, status, payment_reference, rejection_reason, doc_type').eq('user_id', uid).order('created_at', { ascending: false }).limit(1).maybeSingle(),
       supabase.from('app_settings').select('value').eq('key', 'verification_fee_gnf').maybeSingle(),
+      supabase.from('profiles').select('badge_until').eq('id', uid).maybeSingle(),
     ]);
+    const u = ((me as { badge_until?: string | null } | null)?.badge_until as string | null) ?? null;
+    setUntil(u);
+    setDaysLeft(u ? Math.max(0, Math.ceil((new Date(u).getTime() - Date.now()) / 86400000)) : 0);
     setDoc((d as Doc) ?? null);
     setFee(Number(s?.value) || null);
   }, [uid]);
@@ -129,6 +135,34 @@ export default function Verification() {
 
   const paid = !!doc?.payment_reference;
 
+  /** Renouvellement du badge pour un mois (identité déjà vérifiée). */
+  const renew = async () => {
+    try {
+      setBusy('Ouverture du paiement…');
+      const data = await startPayment({ purpose: 'badge_renewal' });
+      setBusy('Paiement en cours…');
+      await WebBrowser.openAuthSessionAsync(data.redirect_url as string, RETURN_URL);
+      setBusy('Vérification du paiement…');
+      for (let i = 0; i < 6; i++) {
+        const { data: p } = await supabase.from('payments').select('status').eq('id', data.payment_id).maybeSingle();
+        if (p?.status === 'success') {
+          await load();
+          return Alert.alert('Badge renouvelé', 'Merci ! Votre badge vérifié est actif pour un mois de plus.');
+        }
+        if (p?.status === 'failed' || p?.status === 'cancelled') break;
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+      await load();
+      Alert.alert('Bitiki', 'Paiement non confirmé pour le moment. Si vous avez payé, la confirmation arrivera dans quelques minutes.');
+    } catch (e) {
+      Alert.alert('Bitiki', e instanceof Error && !('code' in e) ? e.message : friendlyError(e));
+    } finally {
+      setBusy('');
+    }
+  };
+  const untilMs = until ? new Date(until).getTime() : 0;
+  const active = daysLeft > 0;
+
   const stepHead = (n: number, title: string, sub: string, done?: boolean) => (
     <View style={[styles.row, { marginBottom: 14 }]}>
       {done ? (
@@ -154,15 +188,24 @@ export default function Verification() {
       subtitle="Badge vérifié sur votre profil"
       right={<Pastille icon="shield-checkmark" size={46} solid />}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/account'))}
-      footer={doc && doc.status !== 'rejected' && (doc.status === 'approved' || paid) ? undefined : <PillButton label={busy || `Payer ${fee ? gnf(fee) : ''}`} icon="lock-closed" onPress={submitAndPay} loading={!!busy} />}>
+      footer={
+        doc?.status === 'approved' ? (
+          <PillButton label={busy || `${active ? 'Renouveler' : 'Réactiver'} · ${fee ? gnf(fee) : ''} / mois`} icon="refresh" onPress={renew} loading={!!busy} />
+        ) : doc && doc.status !== 'rejected' && paid ? undefined : <PillButton label={busy || `Payer ${fee ? gnf(fee) : ''}`} icon="lock-closed" onPress={submitAndPay} loading={!!busy} />
+      }>
       {doc === undefined ? (
         <ActivityIndicator color={BLUE} style={{ marginTop: 40 }} />
       ) : doc?.status === 'approved' ? (
         <FadeIn>
           <SoftCard style={{ alignItems: 'center', padding: 28 }}>
             <Pastille icon="checkmark-circle" size={84} color="#12A150" bg="#E8F8EE" />
-            <Text style={{ fontFamily: F.displayHeavy, fontSize: 21, color: NAVY, marginTop: 14 }}>Votre compte est vérifié</Text>
-            <Text style={{ fontFamily: F.medium, color: INK2, textAlign: 'center', marginTop: 6 }}>Le badge vérifié apparaît sur votre profil et vos annonces.</Text>
+            <Text style={{ fontFamily: F.displayHeavy, fontSize: 21, color: NAVY, marginTop: 14 }}>{active || !until ? 'Votre compte est vérifié' : 'Votre badge a expiré'}</Text>
+            <Text style={{ fontFamily: F.medium, color: INK2, textAlign: 'center', marginTop: 6 }}>
+              {active
+                ? `Badge actif jusqu’au ${new Date(untilMs).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} (${daysLeft} jour${daysLeft > 1 ? 's' : ''}).`
+                : 'Votre identité est déjà vérifiée : renouvelez le badge pour le retrouver tout de suite.'}
+            </Text>
+            <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: INK2, textAlign: 'center', marginTop: 10 }}>Le badge se renouvelle chaque mois. Vous recevez un rappel 3 jours avant et le jour même.</Text>
           </SoftCard>
         </FadeIn>
       ) : doc?.status === 'pending' && paid ? (
@@ -191,7 +234,7 @@ export default function Verification() {
                 </View>
               ))}
               <View style={[styles.row, { marginTop: 4, paddingTop: 14, borderTopWidth: 1, borderTopColor: LINE, justifyContent: 'space-between' }]}>
-                <Text style={{ fontFamily: F.semibold, color: INK2 }}>Frais uniques</Text>
+                <Text style={{ fontFamily: F.semibold, color: INK2 }}>Par mois</Text>
                 <Text style={{ fontFamily: F.displayHeavy, fontSize: 22, color: '#E8213B' }}>{fee ? gnf(fee) : '…'}</Text>
               </View>
             </SoftCard>

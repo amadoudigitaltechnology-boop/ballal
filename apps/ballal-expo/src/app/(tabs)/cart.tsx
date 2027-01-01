@@ -11,6 +11,7 @@ import { FadeIn, Pressy, styles } from '@/components/ui';
 import { gnf, marketPhoto } from '@/lib/market';
 import { useCurrency } from '@/lib/money';
 import { cartCount, cartTotal, clearCart, setQty, useCart } from '@/lib/shop';
+import { supabase } from '@/lib/supabase';
 import { C, F } from '@/lib/theme';
 
 /** Panier : articles, quantités, récapitulatif, puis commande (paiement à la livraison). */
@@ -20,7 +21,19 @@ export default function Cart() {
   const cart = useCart();
   const n = cartCount(cart);
   const total = cartTotal(cart);
-  const sellers = new Set(cart.map((i) => i.sellerId)).size;
+  const sellerKey = [...new Set(cart.map((i) => i.sellerId))].sort().join(',');
+  const [shops, setShops] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const ids = sellerKey ? sellerKey.split(',') : [];
+    if (!ids.length) return;
+    supabase
+      .from('profiles')
+      .select('id, full_name')
+      .in('id', ids)
+      .then(({ data }) => setShops(Object.fromEntries(((data as { id: string; full_name: string | null }[]) ?? []).map((r) => [r.id, r.full_name || 'Boutique']))));
+  }, [sellerKey]);
+  // Articles regroupés par boutique, comme une vraie commande par vendeur.
+  const groups = sellerKey ? sellerKey.split(',').map((sid) => ({ sid, items: cart.filter((i) => i.sellerId === sid) })) : [];
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
@@ -72,39 +85,54 @@ export default function Cart() {
       ) : (
         <>
           <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, gap: 10, paddingBottom: 230 }} showsVerticalScrollIndicator={false}>
-            {cart.map((i, idx) => {
-              const url = marketPhoto(i.photo);
-              return (
-                <FadeIn key={i.id} index={idx}>
-                  <View style={{ backgroundColor: '#fff', borderRadius: 18, padding: 10, borderWidth: 1, borderColor: C.border, flexDirection: 'row' }}>
-                    <Pressable onPress={() => router.push(`/market/${i.id}`)} style={{ width: 88, height: 88, borderRadius: 14, backgroundColor: C.field, overflow: 'hidden' }}>
-                      {url ? <Image source={url} cachePolicy="memory-disk" style={{ flex: 1 }} contentFit="cover" transition={200} /> : <Ionicons name="image-outline" size={26} color={C.muted} style={{ margin: 31 }} />}
-                    </Pressable>
-                    <View style={{ flex: 1, marginLeft: 12, justifyContent: 'space-between' }}>
-                      <View style={[styles.row, { alignItems: 'flex-start' }]}>
-                        <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.bold, fontSize: 14, color: C.text, lineHeight: 19 }}>{i.title}{i.variant ? <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: C.muted }}>{`\n${i.variant}`}</Text> : null}</Text>
-                        <Pressable onPress={() => setQty(i.id, 0)} hitSlop={10} style={{ marginLeft: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: C.field, alignItems: 'center', justifyContent: 'center' }}>
-                          <Ionicons name="close" size={15} color={C.muted} />
-                        </Pressable>
-                      </View>
-                      <Text style={{ fontFamily: F.medium, fontSize: 12, color: C.muted }}>{gnf(i.priceGnf)} l’unité</Text>
-                      <View style={styles.row}>
-                        <View style={[styles.row, { borderWidth: 1.5, borderColor: C.border, borderRadius: 999, height: 32 }]}>
-                          <Pressable onPress={() => setQty(i.id, i.qty - 1)} hitSlop={6} style={{ width: 32, height: 30, alignItems: 'center', justifyContent: 'center' }}>
-                            <Ionicons name={i.qty > 1 ? 'remove' : 'trash-outline'} size={i.qty > 1 ? 17 : 15} color={i.qty > 1 ? C.text : C.danger} />
-                          </Pressable>
-                          <Text style={{ minWidth: 20, textAlign: 'center', fontFamily: F.heavy, fontSize: 14, color: C.text }}>{i.qty}</Text>
-                          <Pressable onPress={() => setQty(i.id, i.qty + 1)} hitSlop={6} style={{ width: 32, height: 30, alignItems: 'center', justifyContent: 'center' }}>
-                            <Ionicons name="add" size={17} color={C.primary} />
-                          </Pressable>
-                        </View>
-                        <Text style={{ flex: 1, textAlign: 'right', fontFamily: F.displayHeavy, fontSize: 16, color: C.text }}>{gnf(i.priceGnf * i.qty)}</Text>
-                      </View>
+            {groups.map((g, gi) => (
+              <FadeIn key={g.sid} index={gi}>
+                <View style={{ backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: C.border, overflow: 'hidden' }}>
+                  <Pressable onPress={() => router.push(`/shop/${g.sid}`)} style={[styles.row, { paddingHorizontal: 12, height: 44, borderBottomWidth: 1, borderBottomColor: C.border }]}>
+                    <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+                      <Ionicons name="storefront" size={14} color={C.primary} />
                     </View>
-                  </View>
-                </FadeIn>
-              );
-            })}
+                    <Text numberOfLines={1} style={{ flex: 1, marginLeft: 8, fontFamily: F.heavy, fontSize: 14.5, color: C.text }}>{shops[g.sid] ?? 'Boutique'}</Text>
+                    <Text style={{ fontFamily: F.semibold, fontSize: 12, color: C.muted, marginRight: 2 }}>Voir la boutique</Text>
+                    <Ionicons name="chevron-forward" size={15} color={C.muted} />
+                  </Pressable>
+                  {g.items.map((i, idx) => {
+                    const url = marketPhoto(i.photo);
+                    return (
+                      <View key={i.id} style={{ padding: 10, flexDirection: 'row', borderTopWidth: idx ? 1 : 0, borderTopColor: C.border }}>
+                        <Pressable onPress={() => router.push(`/market/${i.id}`)} style={{ width: 92, height: 92, borderRadius: 12, backgroundColor: C.field, overflow: 'hidden' }}>
+                          {url ? <Image source={url} cachePolicy="memory-disk" style={{ flex: 1 }} contentFit="cover" transition={200} /> : <Ionicons name="image-outline" size={26} color={C.muted} style={{ margin: 33 }} />}
+                        </Pressable>
+                        <View style={{ flex: 1, marginLeft: 12, justifyContent: 'space-between' }}>
+                          <View style={[styles.row, { alignItems: 'flex-start' }]}>
+                            <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.bold, fontSize: 14, color: C.text, lineHeight: 19 }}>
+                              {i.title}
+                              {i.variant ? <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: C.muted }}>{`\n${i.variant}`}</Text> : null}
+                            </Text>
+                            <Pressable onPress={() => setQty(i.id, 0)} hitSlop={10} accessibilityLabel="Retirer" style={{ marginLeft: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: C.field, alignItems: 'center', justifyContent: 'center' }}>
+                              <Ionicons name="trash-outline" size={14} color={C.muted} />
+                            </Pressable>
+                          </View>
+                          <Text style={{ fontFamily: F.displayHeavy, fontSize: 17, color: C.primary }}>{gnf(i.priceGnf)}</Text>
+                          <View style={styles.row}>
+                            <View style={[styles.row, { backgroundColor: C.field, borderRadius: 999, height: 32 }]}>
+                              <Pressable onPress={() => setQty(i.id, i.qty - 1)} hitSlop={6} style={{ width: 34, height: 32, alignItems: 'center', justifyContent: 'center' }}>
+                                <Ionicons name={i.qty > 1 ? 'remove' : 'trash-outline'} size={i.qty > 1 ? 17 : 15} color={i.qty > 1 ? C.text : C.danger} />
+                              </Pressable>
+                              <Text style={{ minWidth: 22, textAlign: 'center', fontFamily: F.heavy, fontSize: 14, color: C.text }}>{i.qty}</Text>
+                              <Pressable onPress={() => setQty(i.id, i.qty + 1)} hitSlop={6} style={{ width: 34, height: 32, alignItems: 'center', justifyContent: 'center' }}>
+                                <Ionicons name="add" size={17} color={C.primary} />
+                              </Pressable>
+                            </View>
+                            {i.qty > 1 ? <Text style={{ flex: 1, textAlign: 'right', fontFamily: F.semibold, fontSize: 12.5, color: C.muted }}>Total {gnf(i.priceGnf * i.qty)}</Text> : null}
+                          </View>
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+              </FadeIn>
+            ))}
 
             {/* Garanties */}
             <FadeIn index={cart.length} style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
@@ -125,7 +153,8 @@ export default function Cart() {
               <View style={{ backgroundColor: '#fff', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: C.border, gap: 8 }}>
                 <Text style={{ fontFamily: F.display, fontSize: 15, color: C.text }}>Récapitulatif</Text>
                 <Line label={`Sous-total (${n} article${n > 1 ? 's' : ''})`} value={gnf(total)} />
-                <Line label="Livraison" value="À convenir avec le vendeur" muted />
+                <Line label="Livraison" value="Prix donné par le vendeur" muted />
+                {groups.length > 1 ? <Text style={{ fontFamily: F.body, fontSize: 12, color: C.muted }}>{groups.length} boutiques : une commande sera envoyée à chaque vendeur.</Text> : null}
                 <View style={{ height: 1, backgroundColor: C.border, marginVertical: 2 }} />
                 <Line label="Total" value={gnf(total)} strong />
               </View>
@@ -140,7 +169,7 @@ export default function Cart() {
             <Text style={{ fontFamily: F.body, fontSize: 14, color: C.text, marginLeft: 6 }}>Tout</Text>
             <Text numberOfLines={1} style={{ flex: 1, textAlign: 'right', fontFamily: F.heavy, fontSize: 18, color: C.text, marginRight: 10 }}>{gnf(total)}</Text>
             <Pressy onPress={() => router.push('/checkout')} style={{ height: 44, paddingHorizontal: 22, borderRadius: 22, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 15 }}>Paiement ({n})</Text>
+              <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 15 }}>Commander ({n})</Text>
             </Pressy>
           </View>
         </>
