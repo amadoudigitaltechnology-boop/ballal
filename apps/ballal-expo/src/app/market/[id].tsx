@@ -76,7 +76,7 @@ export default function ListingScreen() {
 
   const share = () => {
     Share.share({
-      message: `${item.title} à ${gnf(item.priceGnf)} sur Bitiki.\n\nVoir l’article dans l’application Bitiki (code article : ${item.id.slice(0, 8).toUpperCase()}).\nTélécharger Bitiki : https://play.google.com/store/apps/details?id=com.amadoutechnology.ballal`,
+      message: `${item.title} à ${gnf(item.priceGnf)} sur Bitiki.\n\nVoir l’article dans l’application Bitiki (code article : ${item.id.slice(0, 8).toUpperCase()}).\nTélécharger Bitiki : https://play.google.com/store/apps/details?id=com.amadoutechnology.bitiki`,
     }).catch(() => undefined);
   };
 

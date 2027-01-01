@@ -101,7 +101,7 @@ export default function ShopPage() {
             </Pressable>
             <View style={{ flex: 1 }} />
             <Pressable
-              onPress={() => Share.share({ message: `Découvrez la boutique ${shop.name ?? ''} sur Bitiki : https://play.google.com/store/apps/details?id=com.amadoutechnology.ballal` }).catch(() => undefined)}
+              onPress={() => Share.share({ message: `Découvrez la boutique ${shop.name ?? ''} sur Bitiki : https://play.google.com/store/apps/details?id=com.amadoutechnology.bitiki` }).catch(() => undefined)}
               style={roundBtn}>
               <Ionicons name="share-social-outline" size={20} color="#fff" />
             </Pressable>

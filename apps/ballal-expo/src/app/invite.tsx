@@ -33,7 +33,7 @@ export default function Invite() {
   const { profile } = useSession();
   const isPro = !!profile?.roles.includes('professional');
   const [r, setR] = useState<Ref | null>(null);
-  const [link, setLink] = useState('https://play.google.com/store/apps/details?id=com.amadoutechnology.ballal');
+  const [link, setLink] = useState('https://play.google.com/store/apps/details?id=com.amadoutechnology.bitiki');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
 
