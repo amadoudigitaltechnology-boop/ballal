@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/T';
 import { unreadMessages } from '@/lib/api';
-import { useSession } from '@/lib/session';
+import { useRole } from '@/lib/role';
 import { cartCount, useCart } from '@/lib/shop';
 import { C, F, people } from '@/lib/theme';
 import { Image } from 'expo-image';
@@ -158,8 +158,7 @@ function FloatingBar() {
       b.remove();
     };
   }, []);
-  const { session } = useSession();
-  const role = (session?.user.user_metadata as { role?: string } | undefined)?.role;
+  const role = useRole();
   const tabs = role === 'courier' ? COURIER_TABS : role === 'seller' ? SELLER_TABS : TABS;
   const current = tabs.find((x) => x.href !== '/' && path.startsWith(x.href))?.name ?? (path === '/' ? 'index' : '');
   useEffect(() => {

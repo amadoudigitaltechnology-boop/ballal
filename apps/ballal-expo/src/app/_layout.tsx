@@ -12,6 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { loadRates } from '@/lib/money';
 import { usePush } from '@/lib/push';
 import { SessionProvider, useSession } from '@/lib/session';
+import { useRole } from '@/lib/role';
 import { needsPassword } from '@/lib/supabase';
 import { C, fontAssets } from '@/lib/theme';
 
@@ -27,6 +28,7 @@ function Guard() {
   const nav = useRootNavigationState();
   const navReady = !!nav?.key;
   const homed = useRef(false);
+  const role = useRole();
   // Notifications push : seulement une fois connecté et l'inscription terminée.
   usePush(ready && navReady && session && !needsSetup ? session.user.id : undefined);
 
@@ -54,7 +56,7 @@ function Guard() {
       return;
     }
     // Livreur ou vendeur : son espace s'ouvre directement après la connexion et à l'ouverture de l'app.
-    const role = (session.user.user_metadata as { role?: string } | undefined)?.role;
+    if (!role) return; // rôle en cours de chargement
     const home = role === 'courier' ? '/courses' : role === 'seller' ? '/dashboard' : '/';
     if (inAuth && segments[1] !== 'new-password') {
       homed.current = true;
@@ -66,7 +68,7 @@ function Guard() {
       const atHome = group === '(tabs)' && (!segments[1] || segments[1] === 'index');
       if (atHome && home !== '/') router.replace(home);
     }
-  }, [ready, navReady, session, needsSetup, onboardingSeen, profile, segments, router]);
+  }, [ready, navReady, session, needsSetup, onboardingSeen, profile, segments, router, role]);
 
   return (
     <Stack

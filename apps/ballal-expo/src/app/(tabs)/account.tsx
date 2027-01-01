@@ -13,6 +13,7 @@ import { Flag } from '@/components/brand';
 import { IMMUTABLE_CACHE, optimizePhoto } from '@/lib/images';
 import { t, useLang } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
+import { useRole } from '@/lib/role';
 import { gnf, marketPhoto } from '@/lib/market';
 import { myOrders, ORDER_STEPS, statusLabel, type Order } from '@/lib/shop';
 import { friendlyError, publicUrl, supabase } from '@/lib/supabase';
@@ -22,8 +23,7 @@ type Row = { icon: keyof typeof Ionicons.glyphMap; color: string; label: string;
 
 /** Mon compte : commandes, Espace vendeur, profil, paramètres et aide. */
 export default function AccountTab() {
-  const { session } = useSession();
-  const role = (session?.user.user_metadata as { role?: string } | undefined)?.role;
+  const role = useRole();
   return role === 'courier' ? <CourierAccount /> : <Account />;
 }
 
