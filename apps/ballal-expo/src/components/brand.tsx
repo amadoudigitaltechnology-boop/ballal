@@ -2,6 +2,7 @@
 // pastilles d'icônes bleues, boutons arrondis en dégradé, logo en tête. Partagé par les écrans principaux.
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { logo as brandLogo } from '@/lib/theme';
 import { router } from 'expo-router';
 import { type ComponentProps, type ReactNode, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, type StyleProp, View, type ViewStyle } from 'react-native';
@@ -47,7 +48,7 @@ export function BrandScreen({ title, subtitle, right, children, footer, logo, on
             {title ? (
               <Text numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 17, color: NAVY }}>{title}</Text>
             ) : logo ? (
-              <Text style={{ fontFamily: F.heavy, fontSize: 24, color: '#E8213B', letterSpacing: -1 }}>Bitiki</Text>
+              <Image source={brandLogo} tintColor="#E8213B" style={{ height: 30, width: 30 * 2.09 }} contentFit="contain" accessibilityLabel="Bitiki" />
             ) : null}
           </View>
           <View style={{ minWidth: 44, alignItems: 'flex-end', paddingRight: 6 }}>{right}</View>

@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import * as Crypto from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
@@ -15,7 +16,7 @@ import { gnf } from '@/lib/market';
 import { useMoney } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import { friendlyError, supabase } from '@/lib/supabase';
-import { C, F } from '@/lib/theme';
+import { C, F, logo } from '@/lib/theme';
 import { openOrderChat } from './order/[id]';
 
 const RETURN_URL = 'com.amadoutechnology.ballal://payment-return';
@@ -245,7 +246,7 @@ export default function CourierHome({ inTab }: { inTab?: boolean } = {}) {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScreenHeader noBack={inTab} title="Espace livreur" subtitle={me?.verified ? 'Livreur vérifié' : me ? 'Mois gratuit' : 'Livrez les commandes Bitiki'} />
+      <ScreenHeader noBack={inTab} right={<Image source={logo} tintColor={C.primary} style={{ height: 26, width: 26 * 2.09, marginRight: 6 }} contentFit="contain" accessibilityLabel="Bitiki" />} title="Espace livreur" subtitle={me?.verified ? 'Livreur vérifié' : me ? 'Mois gratuit' : 'Livrez les commandes Bitiki'} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: inTab ? 120 : 40 }}>
         {me === null ? (
           <FadeIn index={0}>
