@@ -1,7 +1,6 @@
-// Carte de la boutique (OpenStreetMap) avec un bouton vers Google Maps.
+// Adresse de la boutique, avec un bouton qui ouvre l'itinéraire dans Google Maps.
 import { Ionicons } from '@expo/vector-icons';
 import { Linking, Pressable, View } from 'react-native';
-import { LiveMap } from '@/components/LiveMap';
 import { Text } from '@/components/T';
 import { styles } from '@/components/ui';
 import { C, F } from '@/lib/theme';
@@ -11,7 +10,6 @@ export function ShopMap({ place, title = 'Localisation de la boutique', onEdit }
   if (!q) return null;
   return (
     <View style={{ borderRadius: 14, overflow: 'hidden', backgroundColor: '#fff', borderWidth: 1, borderColor: C.border }}>
-      <LiveMap dest={q} height={170} />
       <View style={[styles.row, { padding: 12 }]}>
         <Ionicons name="location" size={17} color={C.primary} />
         <View style={{ flex: 1, marginLeft: 6 }}>

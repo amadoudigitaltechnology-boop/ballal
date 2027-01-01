@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Crypto from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
-import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
@@ -9,7 +8,6 @@ import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/T';
 
 import { Button, Card, FadeIn, Input, ScreenHeader, styles } from '@/components/ui';
-import { LiveMap } from '@/components/LiveMap';
 
 import { startPayment } from '@/lib/api';
 import { optimizePhoto } from '@/lib/images';
@@ -103,25 +101,8 @@ export default function CourierHome({ inTab }: { inTab?: boolean } = {}) {
   const today = sumSince(startDay);
   const week = sumSince(startWeek);
 
-  // Position GPS : affichée sur la carte du livreur, et envoyée au serveur pendant une course
-  // (le client et le vendeur la voient alors en direct), toutes les 10 secondes environ.
-  const [pos, setPos] = useState<{ lat: number; lng: number } | null>(null);
   const [msgs, setMsgs] = useState<{ conversation_id: string; other_name: string; last_message_preview: string | null; unread_count: number; last_message_at: string }[]>([]);
-  const onJob = current.length > 0;
   const tracking = !!me && eligible;
-  useEffect(() => {
-    if (!tracking) return;
-    let sub: Location.LocationSubscription | null = null;
-    (async () => {
-      const perm = await Location.requestForegroundPermissionsAsync();
-      if (!perm.granted) return Alert.alert('Position', 'Activez la localisation pour voir votre position et être suivi pendant les courses.');
-      sub = await Location.watchPositionAsync({ accuracy: Location.Accuracy.Balanced, timeInterval: 10000, distanceInterval: 15 }, (p) => {
-        setPos({ lat: p.coords.latitude, lng: p.coords.longitude });
-        if (onJob) supabase.rpc('courier_location', { p_lat: p.coords.latitude, p_lng: p.coords.longitude }).then(() => undefined);
-      });
-    })();
-    return () => sub?.remove();
-  }, [tracking, onJob]);
   // Messages reçus (clients et vendeurs), directement dans l'espace livreur.
   useFocusEffect(
     useCallback(() => {
@@ -365,25 +346,9 @@ export default function CourierHome({ inTab }: { inTab?: boolean } = {}) {
               ))}
             </View>
 
-            {/* Carte : ma position, toujours visible hors course */}
-            {!onJob ? (
-              <View style={{ borderRadius: 16, overflow: 'hidden', backgroundColor: '#fff', borderWidth: 1, borderColor: C.border }}>
-                <LiveMap lat={pos?.lat} lng={pos?.lng} height={200} />
-                <View style={[styles.row, { padding: 12 }]}>
-                  <Ionicons name="navigate" size={16} color={C.primary} />
-                  <Text style={{ flex: 1, marginLeft: 6, fontFamily: F.semibold, fontSize: 13, color: C.text }}>{pos ? 'Ma position en direct' : 'Recherche de votre position…'}</Text>
-                  {pos ? (
-                    <Pressable onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${pos.lat},${pos.lng}`)} hitSlop={8}>
-                      <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.primary }}>Google Maps</Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-              </View>
-            ) : null}
             {/* Course en cours : grande carte du trajet, puis la feuille de la course */}
             {current.map((j) => (
               <View key={j.id} style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: '#fff', borderWidth: 1, borderColor: C.border }}>
-                <LiveMap lat={pos?.lat} lng={pos?.lng} dest={j.delivery_address} height={260} />
                 <View style={{ padding: 16, gap: 12 }}>
                   <View style={[styles.row, { alignItems: 'flex-start' }]}>
                     <View style={{ flex: 1 }}>
@@ -405,7 +370,7 @@ export default function CourierHome({ inTab }: { inTab?: boolean } = {}) {
                   <View style={[styles.row, { gap: 8 }]}>
                     {(
                       [
-                        ['call-outline', 'Appeler', () => Linking.openURL(`tel:${j.delivery_phone}`)],
+                        ['call', 'Appeler', () => Linking.openURL(`tel:${j.delivery_phone}`)],
                         ['chatbubble-outline', 'Client', () => openOrderChat(j.id, j.buyer_id)],
                         ['storefront-outline', 'Vendeur', () => openOrderChat(j.id, j.seller_id)],
                       ] as const

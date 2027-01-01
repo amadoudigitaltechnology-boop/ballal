@@ -7,7 +7,6 @@ import { Text, TextInput } from '@/components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Card, FadeIn, styles } from '@/components/ui';
-import { LiveMap } from '@/components/LiveMap';
 import { Stars } from '@/components/Stars';
 import { dayLabel } from '@/lib/api';
 import { estimateMinutes } from '@/lib/eta';
@@ -361,7 +360,6 @@ function CourierOffers({ orderId, address, onDone }: { orderId: string; address:
 function CourierTrack({ orderId, address, buyerId, sellerId, live, isSeller }: { orderId: string; address: string; buyerId: string; sellerId: string; live: boolean; isSeller: boolean }) {
   const [c, setC] = useState<{ user_id: string; full_name: string; phone: string; vehicle: string; verified: boolean; lat: number | null; lng: number | null; location_at: string | null } | null>(null);
   const [delivered, setDelivered] = useState(false);
-  const [fresh, setFresh] = useState(false);
   const [times, setTimes] = useState(0);
   const { session } = useSession();
   useEffect(() => {
@@ -370,7 +368,6 @@ function CourierTrack({ orderId, address, buyerId, sellerId, live, isSeller }: {
         const row = ((data as (typeof c)[]) ?? [])[0] ?? null;
         setC(row);
         // Position considérée en direct si reçue il y a moins de 10 minutes.
-        setFresh(!!row?.location_at && Date.now() - new Date(row.location_at).getTime() < 10 * 60 * 1000);
       });
       supabase.from('orders').select('courier_delivered_at').eq('id', orderId).maybeSingle().then(({ data }) => setDelivered(!!data?.courier_delivered_at));
     };
@@ -406,11 +403,7 @@ function CourierTrack({ orderId, address, buyerId, sellerId, live, isSeller }: {
           </Text>
         </View>
       ) : null}
-      {live && c.lat != null && c.lng != null && fresh ? (
-        <LiveMap lat={c.lat} lng={c.lng} dest={address} />
-      ) : live ? (
-        <Text style={[styles.muted, { fontSize: 12.5 }]}>La position du livreur apparaîtra ici dès qu’il sera en route.</Text>
-      ) : null}
+      {live ? <Text style={[styles.muted, { fontSize: 12.5 }]}>Le livreur vous appelle en arrivant. Vous pouvez aussi l’appeler directement.</Text> : null}
       <View style={[styles.row, { gap: 8 }]}>
         <Button label="Appeler" icon="call" variant="outline" size="sm" onPress={() => Linking.openURL(`tel:${c.phone}`)} style={{ flex: 1 }} />
         <Button label="Message" icon="chatbubble-ellipses" size="sm" onPress={() => openOrderChat(orderId, c.user_id)} style={{ flex: 1 }} />
