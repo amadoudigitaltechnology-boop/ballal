@@ -99,6 +99,11 @@ export default function CourierHome({ inTab }: { inTab?: boolean } = {}) {
   const current = jobs.filter((j) => j.status === 'shipping');
   const done = jobs.filter((j) => j.status === 'delivered');
   const earned = done.reduce((n, j) => n + (j.delivery_fee_gnf || 0), 0);
+  const startDay = new Date(new Date().toDateString()).getTime();
+  const startWeek = startDay - ((new Date().getDay() + 6) % 7) * 86400000;
+  const sumSince = (t: number) => done.filter((j) => new Date(j.updated_at).getTime() >= t).reduce((n, j) => n + (j.delivery_fee_gnf || 0), 0);
+  const today = sumSince(startDay);
+  const week = sumSince(startWeek);
 
   // Position GPS : affichée sur la carte du livreur, et envoyée au serveur pendant une course
   // (le client et le vendeur la voient alors en direct), toutes les 10 secondes environ.
@@ -336,6 +341,16 @@ export default function CourierHome({ inTab }: { inTab?: boolean } = {}) {
               </View>
               <Text style={{ fontFamily: F.semibold, fontSize: 13, color: C.accent }}>{me.active ? 'Mettre en pause' : 'Reprendre'}</Text>
             </Pressable>
+
+            {/* Mes gains */}
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {([['Aujourd’hui', today], ['Cette semaine', week], ['Total', earned]] as const).map(([l, v]) => (
+                <View key={l} style={{ flex: 1, backgroundColor: '#fff', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: C.border }}>
+                  <Text style={{ fontFamily: F.medium, fontSize: 11.5, color: C.muted }}>{l}</Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.heavy, fontSize: 15, color: C.primary, marginTop: 3 }}>{gnf(v)}</Text>
+                </View>
+              ))}
+            </View>
 
             {/* Carte : ma position, toujours visible hors course */}
             {!onJob ? (

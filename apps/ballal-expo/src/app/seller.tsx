@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from '@/components/Flat';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Modal, Pressable, TextInput, View } from 'react-native';
+import { Alert, Modal, Pressable, Share, TextInput, View } from 'react-native';
 import { Text } from '@/components/T';
 import { BLUE, BrandScreen, INK2, LINE, NAVY, Pastille, PillButton, SectionTitle, SoftCard } from '@/components/brand';
 
@@ -71,6 +71,9 @@ export default function Seller({ inTab }: { inTab?: boolean } = {}) {
     { icon: 'shield-checkmark-outline', label: verified ? 'Boutique vérifiée' : 'Faire vérifier ma boutique', sub: verified ? 'Badge actif' : 'Badge vérifié sur votre boutique', href: '/verification' },
     { icon: 'rocket-outline', label: 'Sponsoriser ma boutique', sub: 'Apparaître en premier', href: '/boost' },
     { icon: 'pricetag-outline', label: 'Codes promo', sub: 'Ex. TABASKI10 : -10 %', href: '/promos' },
+    { icon: 'chatbubbles-outline', label: 'Messages clients', sub: 'Répondre aux acheteurs', href: '/inbox' },
+    { icon: 'receipt-outline', label: 'Ventes et reçus', sub: 'Carnet des ventes livrées', href: '/receipts' },
+    { icon: 'star-outline', label: 'Avis clients', sub: 'Ce que disent vos acheteurs', href: `/shop/${session?.user.id ?? ''}` as Href },
     { icon: 'storefront-outline', label: 'Voir ma boutique', sub: 'Comme la voient les clients', href: `/shop/${session?.user.id ?? ''}` as Href },
   ];
 
@@ -148,6 +151,11 @@ export default function Seller({ inTab }: { inTab?: boolean } = {}) {
           </View>
         </View>
       </Modal>
+
+      <Pressy onPress={() => Share.share({ message: `Découvrez ma boutique ${profile?.fullName ?? ''} sur Bitiki : https://bitiki.app/shop/${session?.user.id ?? ''}` }).catch(() => undefined)} style={[styles.row, { justifyContent: 'center', gap: 8, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: '#E8213B', backgroundColor: '#fff' }]}>
+        <Ionicons name="share-social-outline" size={18} color="#E8213B" />
+        <Text style={{ fontFamily: F.bold, fontSize: 14, color: '#E8213B' }}>Partager ma boutique</Text>
+      </Pressy>
 
       <PillButton label="Ajouter un produit" icon="add-circle" tone="orange" onPress={() => router.push('/market/new')} />
 

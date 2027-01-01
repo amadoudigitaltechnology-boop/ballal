@@ -68,6 +68,10 @@ function CourierAccount() {
   const rows: [keyof typeof Ionicons.glyphMap, string, string, string?][] = [
     ['bicycle-outline', 'Mes courses', '/courses', 'Courses disponibles et en cours'],
     ['person-outline', 'Mon profil', '/profile', 'Nom, photo, téléphone'],
+    ['chatbubbles-outline', 'Messages', '/inbox', 'Clients et vendeurs'],
+    ['notifications-outline', 'Notifications', '/notifications', 'Nouvelles courses, confirmations'],
+    ['time-outline', 'Historique et gains', '/courses', 'Courses livrées, gains du jour et de la semaine'],
+    ['people-outline', 'Parrainer un livreur', '/invite', 'Invitez vos collègues'],
     ['shield-checkmark-outline', 'Vérification du compte', '/verification', 'Pièce d’identité, badge vérifié'],
     ['storefront-outline', 'Devenir vendeur', '/verification', 'Envoyez vos documents pour vendre sur Bitiki'],
     ['settings-outline', 'Paramètres', '/settings', 'Devise, langue, notifications'],
@@ -387,6 +391,8 @@ function Account() {
                 ['qr-code-outline', 'Vérifier un reçu', '/scan'],
                 ['logo-whatsapp', 'Alertes WhatsApp', '/alerts'],
                 ['people-outline', 'Parrainer', '/invite'],
+                ['gift-outline', 'Mes points', '/rewards'],
+                ['notifications-outline', 'Notifications', '/notifications'],
               ] as const
             ).map(([icon, label, href]) => (
               <Pressy key={label} onPress={go(href)} style={{ width: '25%', alignItems: 'center' }}>
