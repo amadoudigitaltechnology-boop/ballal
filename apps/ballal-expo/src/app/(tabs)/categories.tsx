@@ -116,9 +116,7 @@ export default function Categories() {
                   <View style={{ width: '100%', alignItems: 'center', paddingVertical: 24 }}>
                     <Ionicons name="bag-handle-outline" size={44} color="#C4C4C4" />
                     <Text style={{ fontFamily: F.semibold, fontSize: 14, color: C.text, marginTop: 8, textAlign: 'center' }}>Pas encore d’article dans cette catégorie</Text>
-                    <Pressable onPress={() => router.push('/market/new')} style={{ marginTop: 12, height: 38, paddingHorizontal: 18, borderRadius: 19, backgroundColor: C.primary, justifyContent: 'center' }}>
-                      <Text style={{ fontFamily: F.bold, fontSize: 13.5, color: '#fff' }}>Vendre le premier</Text>
-                    </Pressable>
+                    <Text style={{ fontFamily: F.body, fontSize: 12.5, color: C.muted, marginTop: 4, textAlign: 'center' }}>Revenez bientôt : les vendeurs ajoutent des articles chaque jour.</Text>
                   </View>
                 ) : null}
                 <Pressable onPress={() => router.push({ pathname: '/market', params: { cat: sel } })} style={{ width: CELL, alignItems: 'center' }}>

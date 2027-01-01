@@ -213,7 +213,7 @@ const RAIL = (W - 16 - 18) / 3.2;
 const SHORTCUTS: { label: string; href: string; icon: keyof typeof Ionicons.glyphMap; color: string; bg: string }[] = [
   { label: 'Explorer par catégories', href: '/categories', icon: 'grid', color: '#FF7A00', bg: '#FFF1E5' },
   { label: 'Trouver un pro', href: '/pros', icon: 'construct', color: C.green, bg: '#E6F7EE' },
-  { label: 'Vendre un article', href: '/market/new', icon: 'add-circle', color: C.primary, bg: C.primarySoft },
+  { label: 'Mes favoris', href: '/favorites', icon: 'heart', color: C.primary, bg: C.primarySoft },
   { label: 'Toutes les offres', href: '/market', icon: 'pricetags', color: '#0A84FF', bg: '#E8F2FF' },
 ];
 

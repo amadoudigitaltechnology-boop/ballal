@@ -120,7 +120,9 @@ function CourierAccount() {
 function Account() {
   useLang();
   const { session, profile, signOut } = useSession();
-  const isPro = !!profile?.roles.includes('professional');
+  // Le vendeur ne voit que ses outils de boutique ; le client ne voit que ses achats.
+  const seller = useRole() === 'seller';
+  const isPro = seller || !!profile?.roles.includes('professional');
   const name = profile?.fullName || 'Mon compte';
 
   const uid = session?.user.id;
@@ -208,7 +210,7 @@ function Account() {
 
   const isAdmin = !!profile?.roles.some((r) => r === 'admin' || r === 'super_admin');
   // Chaque profil voit d'abord ce qui le concerne : vendeur, livreur ou client.
-  const roleLabel = isPro ? 'Vendeur' : isCourier ? 'Livreur' : 'Client';
+  const roleLabel = seller || isPro ? 'Vendeur' : isCourier ? 'Livreur' : 'Client';
   const level = loyaltyLevel(points);
   const groups: { title: string; rows: Row[] }[] = [
     ...(isAdmin
@@ -221,7 +223,6 @@ function Account() {
             rows: [
               { icon: 'storefront-outline', color: C.accent, label: 'Espace vendeur', sub: 'Produits, commandes, chiffres', href: '/seller' },
               { icon: 'stats-chart-outline', color: C.accent, label: 'Mes publications', sub: 'Vues, personnes qui ont écrit, sponsorisation', href: '/my-listings' },
-              { icon: 'add-circle-outline', color: C.accent, label: 'Vendre un article', href: '/market/new' },
               { icon: 'briefcase-outline', color: '#52525B', label: 'Profil de la boutique', sub: 'Nom, photos, contacts', href: '/pro-edit' },
               { icon: 'shield-checkmark-outline', color: '#52525B', label: 'Badge vérifié', href: '/verification' },
               { icon: 'rocket-outline', color: '#52525B', label: 'Sponsoriser', href: '/boost' },
@@ -229,7 +230,7 @@ function Account() {
           },
         ]
       : []),
-    ...(isCourier
+    ...(isCourier && !seller
       ? [
           {
             title: 'Livraisons',
@@ -240,12 +241,12 @@ function Account() {
           },
         ]
       : []),
-    ...(!isPro || !isCourier
+    ...(!seller && (!isPro || !isCourier)
       ? [
           {
             title: 'Gagner de l’argent sur Bitiki',
             rows: [
-              ...(!isPro ? [{ icon: 'storefront-outline', color: '#52525B', label: 'Devenir vendeur', sub: 'Ouvrir une boutique', href: '/support' } as Row] : []),
+              ...(!isPro ? [{ icon: 'storefront-outline', color: '#52525B', label: 'Devenir vendeur', sub: 'Ouvrir une boutique', href: '/contact?sujet=vendeur' } as Row] : []),
               ...(!isCourier ? [{ icon: 'bicycle-outline', color: '#52525B', label: 'Devenir livreur', sub: 'Livrer des commandes', href: '/courier' } as Row] : []),
             ],
           },
@@ -289,6 +290,35 @@ function Account() {
       </View>
 
       <ScrollView contentContainerStyle={{ paddingBottom: 130 }} showsVerticalScrollIndicator={false}>
+        {seller ? (
+          <>
+        <FadeIn style={{ backgroundColor: '#fff', paddingVertical: 14 }}>
+          <Pressy onPress={go('/market/new')} style={[styles.row, { marginHorizontal: 14, height: 50, borderRadius: 25, backgroundColor: C.primary, justifyContent: 'center', gap: 8 }]}>
+            <Ionicons name="add-circle" size={22} color="#fff" />
+            <Text style={{ fontFamily: F.heavy, fontSize: 15.5, color: '#fff' }}>Vendre un article</Text>
+          </Pressy>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 16, rowGap: 14 }}>
+            {(
+              [
+                ['cube-outline', 'Commandes reçues', '/seller'],
+                ['receipt-outline', 'Ventes et reçus', '/receipts'],
+                ['qr-code-outline', 'Vérifier un reçu', '/scan'],
+                ['people-outline', 'Parrainer', '/invite'],
+                ['headset-outline', 'Service client', '/support'],
+                ['mail-outline', 'Contacter Bitiki', '/contact'],
+              ] as const
+            ).map(([icon, label, href]) => (
+              <Pressy key={label} onPress={go(href)} style={{ width: '25%', alignItems: 'center' }}>
+                <Ionicons name={icon} size={25} color={C.text} />
+                <Text numberOfLines={2} style={{ fontFamily: F.body, fontSize: 11.5, color: C.text, marginTop: 6, textAlign: 'center' }}>{label}</Text>
+              </Pressy>
+            ))}
+          </View>
+        </FadeIn>
+
+          </>
+        ) : (
+          <>
         {/* Mes commandes */}
         <FadeIn style={{ backgroundColor: '#fff', paddingBottom: 14 }}>
           <View style={[styles.row, { paddingHorizontal: 14, paddingTop: 12 }]}>
@@ -383,12 +413,10 @@ function Account() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 16, rowGap: 14 }}>
             {(
               [
-                ['headset-outline', 'Service client', '/support'],
-                ['cash-outline', 'Paiement', '/checkout'],
                 ['receipt-outline', 'Mes reçus', '/receipts'],
-                ['qr-code-outline', 'Vérifier un reçu', '/scan'],
                 ['logo-whatsapp', 'Alertes WhatsApp', '/alerts'],
-                ['people-outline', 'Parrainer', '/invite'],
+                ['headset-outline', 'Service client', '/support'],
+                ['mail-outline', 'Contacter Bitiki', '/contact'],
               ] as const
             ).map(([icon, label, href]) => (
               <Pressy key={label} onPress={go(href)} style={{ width: '25%', alignItems: 'center' }}>
@@ -399,8 +427,10 @@ function Account() {
           </View>
         </View>
 
+          </>
+        )}
         {/* Dernière commande */}
-        {lastOrder ? (
+        {lastOrder && !seller ? (
           <Pressable onPress={go(`/order/${lastOrder.id}`)} style={{ backgroundColor: '#fff', marginTop: 8, padding: 14 }}>
             <Text style={{ fontFamily: F.heavy, fontSize: 16, color: C.text, marginBottom: 10 }}>Dernière commande</Text>
             <View style={[styles.row, { gap: 12 }]}>

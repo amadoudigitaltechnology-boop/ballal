@@ -111,7 +111,7 @@ const TABS: Tab[] = [
   { name: 'categories', href: '/categories', label: 'Catégories', icon: 'grid' },
   { name: 'inbox', href: '/inbox', label: 'Messagerie', icon: 'chatbox-ellipses' },
   { name: 'cart', href: '/cart', label: 'Panier', icon: 'cart' },
-  { name: 'account', href: '/account', label: 'Ma boutique', icon: 'person' },
+  { name: 'account', href: '/account', label: 'Mon compte', icon: 'person' },
 ];
 
 const APP_ICON = require('../../../assets/icon.png');
