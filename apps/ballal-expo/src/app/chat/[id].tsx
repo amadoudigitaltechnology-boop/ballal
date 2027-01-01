@@ -115,7 +115,7 @@ export default function Chat() {
   useEffect(() => {
     let typingTimer: ReturnType<typeof setTimeout> | undefined;
     const ch = supabase
-      .channel(`chat-${id}`)
+      .channel(`chat-${id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${id}` }, (payload) => {
         const m = toMessage(payload.new as Record<string, unknown>);
         upsert(m, m.senderId !== me);
