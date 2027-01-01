@@ -209,7 +209,7 @@ export default function Home() {
   );
 }
 
-const RAIL = (W - 16 - 18) / 4.1;
+const RAIL = (W - 16 - 18) / 3.2;
 const SHORTCUTS: { label: string; href: string; icon: keyof typeof Ionicons.glyphMap; color: string; bg: string }[] = [
   { label: 'Explorer par catégories', href: '/categories', icon: 'grid', color: '#FF7A00', bg: '#FFF1E5' },
   { label: 'Trouver un pro', href: '/pros', icon: 'construct', color: C.green, bg: '#E6F7EE' },

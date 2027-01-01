@@ -51,7 +51,7 @@ export default function Discover() {
       ) : (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30 }}>
           <Ionicons name="videocam-outline" size={40} color="#fff" />
-          <Text style={{ color: '#fff', fontFamily: F.bold, marginTop: 10, textAlign: 'center' }}>Aucune vidéo pour l’instant. Ajoutez une vidéo à votre annonce pour apparaître ici.</Text>
+          <Text style={{ color: '#fff', fontFamily: F.bold, marginTop: 10, textAlign: 'center' }}>Aucune vidéo pour l’instant. Revenez bientôt pour découvrir les vidéos des vendeurs.</Text>
         </View>
       )}
       <Pressable onPress={() => router.back()} style={{ position: 'absolute', top: insets.top + 8, left: 14, backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: 20, padding: 8 }}>
