@@ -1,7 +1,7 @@
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Animated, Dimensions, FlatList, View } from 'react-native';
 import { Text } from '@/components/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,11 +13,11 @@ import { C, F, people } from '@/lib/theme';
 const W = Dimensions.get('window').width;
 
 type Icon = keyof typeof Ionicons.glyphMap;
-type Slide = { title: string; text: string; icon: Icon; photo?: keyof typeof people; fleet?: boolean; points: [Icon, string][] };
+type Slide = { title: string; text: string; icon: Icon; photo?: keyof typeof people; banner?: number; points: [Icon, string][] };
 const slides: Slide[] = [
   { icon: 'bag-handle', photo: 'woman_phone', title: 'Achetez près de chez vous', text: 'Téléphones, mode, maison, beauté et bien plus.', points: [['cash-outline', 'Paiement à la livraison'], ['shield-checkmark-outline', 'Vendeurs vérifiés'], ['chatbubbles-outline', 'Discutez avec le vendeur']] },
-  { icon: 'storefront', title: 'Vendez et proposez vos services', text: 'Ouvrez votre boutique en quelques minutes.', points: [['camera-outline', 'Publiez vos articles en photo'], ['sparkles-outline', 'L’IA rédige vos annonces'], ['construct-outline', 'Proposez vos services de pro']] },
-  { icon: 'bicycle', fleet: true, title: 'Livraison rapide et suivie', text: 'Des livreurs à moto, en voiture et à vélo, suivis en direct.', points: [['location-outline', 'Suivi de la commande'], ['receipt-outline', 'Reçu automatique avec QR code'], ['star-outline', 'Notez chaque livraison']] },
+  { icon: 'storefront', banner: require('../../../assets/onboarding/vendre.jpg'), title: 'Vendez et proposez vos services', text: 'Ouvrez votre boutique en quelques minutes.', points: [['camera-outline', 'Publiez vos articles en photo'], ['sparkles-outline', 'L’IA rédige vos annonces'], ['construct-outline', 'Proposez vos services de pro']] },
+  { icon: 'bicycle', banner: require('../../../assets/onboarding/livraison.jpg'), title: 'Livraison rapide et suivie', text: 'Des livreurs à moto, en voiture et à vélo, suivis en direct.', points: [['location-outline', 'Suivi de la commande'], ['receipt-outline', 'Reçu automatique avec QR code'], ['star-outline', 'Notez chaque livraison']] },
 ];
 
 /** Écrans de présentation avec les affiches. Écran fixe, sans défilement vertical. */
@@ -101,8 +101,8 @@ function Visual({ slide }: { slide: Slide }) {
           <Ionicons name={slide.icon} size={24} color={C.primary} />
         </View>
       </View>
-      ) : slide.fleet ? (
-        <Fleet />
+      ) : slide.banner ? (
+        <Image source={slide.banner} style={{ width: W, height: Math.round(W * 0.61), marginHorizontal: -24 }} contentFit="contain" transition={200} />
       ) : (
         <View style={{ alignSelf: 'center', width: 150, height: 150, borderRadius: 75, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ width: 104, height: 104, borderRadius: 52, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
@@ -124,36 +124,3 @@ function Visual({ slide }: { slide: Slide }) {
   );
 }
 
-/** Les trois livreurs Bitiki : moto au centre, voiture et vélo de chaque côté, qui roulent doucement. */
-function Fleet() {
-  const [t] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    const a = Animated.loop(Animated.sequence([
-      Animated.timing(t, { toValue: 1, duration: 900, useNativeDriver: true }),
-      Animated.timing(t, { toValue: 0, duration: 900, useNativeDriver: true }),
-    ]));
-    a.start();
-    return () => a.stop();
-  }, [t]);
-  const bob = (d: number) => ({ transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, d] }) }] });
-  const items: { icon: keyof typeof MaterialCommunityIcons.glyphMap; label: string; big?: boolean; d: number }[] = [
-    { icon: 'car-side', label: 'Voiture', d: -4 },
-    { icon: 'motorbike', label: 'Moto', big: true, d: -7 },
-    { icon: 'bicycle', label: 'Vélo', d: -4 },
-  ];
-  return (
-    <View style={{ alignSelf: 'center', alignItems: 'center' }}>
-      <View style={{ position: 'absolute', top: 8, width: 190, height: 190, borderRadius: 95, backgroundColor: C.primarySoft }} />
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 14, paddingTop: 26 }}>
-        {items.map((it) => (
-          <Animated.View key={it.label} style={[{ alignItems: 'center' }, bob(it.d)]}>
-            <View style={{ width: it.big ? 112 : 76, height: it.big ? 112 : 76, borderRadius: 60, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: '#fff', shadowColor: C.primary, shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 }}>
-              <MaterialCommunityIcons name={it.icon} size={it.big ? 60 : 38} color="#fff" />
-            </View>
-            <Text style={{ marginTop: 6, fontFamily: F.bold, fontSize: 13, color: C.text }}>{it.label}</Text>
-          </Animated.View>
-        ))}
-      </View>
-    </View>
-  );
-}
