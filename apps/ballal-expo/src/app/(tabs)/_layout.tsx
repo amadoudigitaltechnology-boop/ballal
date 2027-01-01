@@ -180,16 +180,14 @@ function FloatingBar() {
           const focused = current === tab.name;
           const badge = tab.name === 'cart' ? n : tab.name === 'inbox' ? msgs : 0;
           return (
-            <Pressable
+            <TabPress
               key={tab.name}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
-              accessibilityLabel={tab.label}
+              label={tab.label}
+              focused={focused}
               onPress={() => {
                 Haptics.selectionAsync().catch(() => undefined);
                 if (!focused) router.navigate(tab.href as never);
-              }}
-              style={{ flex: 1, height: 56, alignItems: 'center', justifyContent: 'center' }}>
+              }}>
               <Bubble focused={focused} />
               <View>
                 {tab.name === 'index' && focused ? (
@@ -204,11 +202,30 @@ function FloatingBar() {
                 ) : null}
               </View>
               <Text numberOfLines={1} style={{ fontFamily: focused ? F.bold : F.medium, fontSize: 10.5, color: focused ? C.primary : '#191919', marginTop: 2 }}>{tab.label}</Text>
-            </Pressable>
+            </TabPress>
           );
         })}
       </View>
     </View>
+  );
+}
+
+/** Bouton de la barre du bas : il s'enfonce au toucher, rebondit, et une onde rouge part du centre. */
+function TabPress({ label, focused, onPress, children }: { label: string; focused: boolean; onPress: () => void; children: React.ReactNode }) {
+  const [scale] = useState(() => new Animated.Value(1));
+  const [wave] = useState(() => new Animated.Value(0));
+  const pressIn = () => Animated.spring(scale, { toValue: 0.86, useNativeDriver: true, speed: 40, bounciness: 0 }).start();
+  const pressOut = () => Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 14 }).start();
+  const tap = () => {
+    wave.setValue(0);
+    Animated.timing(wave, { toValue: 1, duration: 420, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+    onPress();
+  };
+  return (
+    <Pressable accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={label} onPressIn={pressIn} onPressOut={pressOut} onPress={tap} style={{ flex: 1, height: 56, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', width: 52, height: 52, borderRadius: 26, backgroundColor: C.primary, opacity: wave.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.18, 0] }), transform: [{ scale: wave.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1.25] }) }] }} />
+      <Animated.View style={{ alignItems: 'center', justifyContent: 'center', transform: [{ scale }] }}>{children}</Animated.View>
+    </Pressable>
   );
 }
 

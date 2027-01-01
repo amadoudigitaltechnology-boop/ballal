@@ -337,7 +337,21 @@ export default function CourierHome({ inTab }: { inTab?: boolean } = {}) {
               <Text style={{ fontFamily: F.semibold, fontSize: 13, color: C.accent }}>{me.active ? 'Mettre en pause' : 'Reprendre'}</Text>
             </Pressable>
 
-            {/* Carte : ma position, et l'adresse du client pendant une course */}
+            {/* Carte : ma position, toujours visible hors course */}
+            {!onJob ? (
+              <View style={{ borderRadius: 16, overflow: 'hidden', backgroundColor: '#fff', borderWidth: 1, borderColor: C.border }}>
+                <LiveMap lat={pos?.lat} lng={pos?.lng} height={200} />
+                <View style={[styles.row, { padding: 12 }]}>
+                  <Ionicons name="navigate" size={16} color={C.primary} />
+                  <Text style={{ flex: 1, marginLeft: 6, fontFamily: F.semibold, fontSize: 13, color: C.text }}>{pos ? 'Ma position en direct' : 'Recherche de votre position…'}</Text>
+                  {pos ? (
+                    <Pressable onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${pos.lat},${pos.lng}`)} hitSlop={8}>
+                      <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.primary }}>Google Maps</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              </View>
+            ) : null}
             {/* Course en cours : grande carte du trajet, puis la feuille de la course */}
             {current.map((j) => (
               <View key={j.id} style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: '#fff', borderWidth: 1, borderColor: C.border }}>

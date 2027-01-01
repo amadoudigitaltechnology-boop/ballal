@@ -2,13 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from '@/components/Flat';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Modal, Pressable, TextInput, View } from 'react-native';
 import { Text } from '@/components/T';
 import { BLUE, BrandScreen, INK2, LINE, NAVY, Pastille, PillButton, SectionTitle, SoftCard } from '@/components/brand';
 
 import { Pressy, styles } from '@/components/ui';
 import { CountUp, StatCard, Tilt3D } from '@/components/Stats';
 import { VerifyBanner } from '@/components/VerifyBanner';
+import { ShopMap } from '@/components/ShopMap';
 import { gnf } from '@/lib/market';
 import { useSession } from '@/lib/session';
 import { sellerStats } from '@/lib/shop';
@@ -23,6 +24,19 @@ export default function Seller({ inTab }: { inTab?: boolean } = {}) {
   const [stats, setStats] = useState({ products: 0, orders: 0, pending: 0, views: 0, revenue: 0 });
   const [verified, setVerified] = useState(false);
   const [incomplete, setIncomplete] = useState(false);
+  const [place, setPlace] = useState('');
+  const [edit, setEdit] = useState<{ district: string; city: string } | null>(null);
+  const [country, setCountry] = useState<string | null>(null);
+  const saveAddress = async () => {
+    if (!session || !edit) return;
+    const district = edit.district.trim().slice(0, 80);
+    const city = edit.city.trim().slice(0, 80);
+    if (!city) return Alert.alert('Adresse', 'Indiquez au moins la ville.');
+    const { error } = await supabase.from('profiles').update({ district: district || null, city }).eq('id', session.user.id);
+    if (error) return Alert.alert('Bitiki', 'Enregistrement impossible. Réessayez.');
+    setPlace([district, city, country].filter(Boolean).join(', '));
+    setEdit(null);
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -36,6 +50,16 @@ export default function Seller({ inTab }: { inTab?: boolean } = {}) {
           .then(({ data }) => {
             setVerified(!!(data?.identity_verified || data?.company_verified));
             setIncomplete(!data?.logo_path);
+          });
+      if (session)
+        supabase
+          .from('profiles')
+          .select('district, city, country_code')
+          .eq('id', session.user.id)
+          .maybeSingle()
+          .then(({ data }) => {
+            setCountry((data?.country_code as string | null) ?? null);
+            setPlace([data?.district, data?.city, data?.country_code].filter(Boolean).join(', '));
           });
     }, [session]),
   );
@@ -97,6 +121,33 @@ export default function Seller({ inTab }: { inTab?: boolean } = {}) {
         <StatCard icon="receipt-outline" label="Commandes" value={stats.orders} tone="orange" index={2} />
         <StatCard icon="eye-outline" label="Vues" value={stats.views} tone="violet" index={3} />
       </View>
+
+      {place ? (
+        <ShopMap place={place} title="Ma boutique sur la carte" onEdit={() => { const parts = place.split(', ').filter((x) => x !== country); setEdit({ district: parts.length > 1 ? parts[0] : '', city: parts[parts.length - 1] ?? '' }); }} />
+      ) : (
+        <Pressy onPress={() => setEdit({ district: '', city: '' })} style={[styles.row, { backgroundColor: '#fff', borderRadius: 12, padding: 14, borderWidth: 1, borderColor: LINE }]}>
+          <Ionicons name="location-outline" size={20} color="#E8213B" />
+          <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.bold, fontSize: 14, color: NAVY }}>Ajouter l’adresse de ma boutique</Text>
+          <Ionicons name="chevron-forward" size={18} color="#9AA6C4" />
+        </Pressy>
+      )}
+      <Modal visible={!!edit} transparent animationType="fade" onRequestClose={() => setEdit(null)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 24 }}>
+          <View style={{ backgroundColor: '#fff', borderRadius: 16, padding: 18, gap: 10 }}>
+            <Text style={{ fontFamily: F.heavy, fontSize: 17, color: NAVY }}>Adresse de la boutique</Text>
+            <TextInput value={edit?.district ?? ''} onChangeText={(v) => setEdit((e) => (e ? { ...e, district: v } : e))} placeholder="Quartier (ex. Kipé)" maxLength={80} style={{ height: 46, borderRadius: 10, backgroundColor: '#F5F5F5', paddingHorizontal: 12, fontFamily: F.medium, fontSize: 15 }} />
+            <TextInput value={edit?.city ?? ''} onChangeText={(v) => setEdit((e) => (e ? { ...e, city: v } : e))} placeholder="Ville (ex. Conakry)" maxLength={80} style={{ height: 46, borderRadius: 10, backgroundColor: '#F5F5F5', paddingHorizontal: 12, fontFamily: F.medium, fontSize: 15 }} />
+            <View style={[styles.row, { gap: 10, marginTop: 4 }]}>
+              <Pressable onPress={() => setEdit(null)} style={{ flex: 1, height: 44, borderRadius: 22, backgroundColor: '#F2F2F2', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontFamily: F.bold, fontSize: 14, color: NAVY }}>Annuler</Text>
+              </Pressable>
+              <Pressable onPress={saveAddress} style={{ flex: 1, height: 44, borderRadius: 22, backgroundColor: '#E8213B', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontFamily: F.bold, fontSize: 14, color: '#fff' }}>Enregistrer</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       <PillButton label="Ajouter un produit" icon="add-circle" tone="orange" onPress={() => router.push('/market/new')} />
 

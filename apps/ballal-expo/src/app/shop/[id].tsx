@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ListingCard } from '@/components/ListingCard';
 import { ProPhoto } from '@/components/ProTile';
 import { Stars } from '@/components/Stars';
+import { ShopMap } from '@/components/ShopMap';
 import { FadeIn, Pressy, styles } from '@/components/ui';
 import { dayLabel } from '@/lib/api';
 import { flag } from '@/lib/geo';
@@ -144,6 +145,11 @@ export default function ShopPage() {
                   <Text style={{ marginLeft: 6, fontFamily: F.bold, color: C.primary }}>Contacter</Text>
                 </View>
               </Pressy>
+            </View>
+          ) : null}
+          {shop.city ? (
+            <View style={{ marginTop: 14 }}>
+              <ShopMap place={[shop.city, shop.country].filter(Boolean).join(', ')} />
             </View>
           ) : null}
         </FadeIn>

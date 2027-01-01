@@ -30,7 +30,41 @@ export default function AccountTab() {
 /** Compte livreur : seulement ce qui sert au livreur (courses, profil, réglages, devenir vendeur). */
 function CourierAccount() {
   useLang();
-  const { profile, signOut } = useSession();
+  const { session, profile, signOut } = useSession();
+  const uid = session?.user.id;
+  const [avatar, setAvatar] = useState<string | null>(profile?.avatarPath ?? null);
+  const [busy, setBusy] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!uid) return;
+      supabase.from('profiles').select('avatar_path').eq('id', uid).maybeSingle().then(({ data }) => setAvatar((data?.avatar_path as string | null) ?? null));
+    }, [uid]),
+  );
+  const avatarUrl = avatar ? (avatar.startsWith('http') ? avatar : publicUrl('avatars', avatar)) : null;
+  const changePhoto = async () => {
+    if (!uid || busy) return;
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) return Alert.alert('Photos', 'Autorisez l’accès à vos photos.');
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.75 });
+    if (res.canceled || !res.assets[0]) return;
+    setBusy(true);
+    try {
+      const opt = await optimizePhoto(res.assets[0].uri, 600);
+      const body = await (await fetch(opt.uri)).arrayBuffer();
+      if (body.byteLength > 5 * 1024 * 1024) throw new Error('Photo trop lourde (5 Mo maximum).');
+      const path = `${uid}/avatar-${Crypto.randomUUID()}.jpg`;
+      const up = await supabase.storage.from('avatars').upload(path, body, { contentType: 'image/jpeg', cacheControl: IMMUTABLE_CACHE });
+      if (up.error) throw up.error;
+      const { error } = await supabase.from('profiles').update({ avatar_path: path }).eq('id', uid);
+      if (error) throw error;
+      if (avatar && !avatar.startsWith('http')) supabase.storage.from('avatars').remove([avatar]).then(() => undefined);
+      setAvatar(path);
+    } catch (e) {
+      Alert.alert('Bitiki', e instanceof Error && !('code' in e) ? e.message : friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
   const rows: [keyof typeof Ionicons.glyphMap, string, string, string?][] = [
     ['bicycle-outline', 'Mes courses', '/courses', 'Courses disponibles et en cours'],
     ['person-outline', 'Mon profil', '/profile', 'Nom, photo, téléphone'],
@@ -44,13 +78,19 @@ function CourierAccount() {
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: '#F5F5F5' }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
         <View style={{ backgroundColor: '#fff', padding: 16, flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="bicycle" size={28} color={C.primary} />
-          </View>
-          <View style={{ flex: 1, marginLeft: 12 }}>
+          <Pressable onPress={changePhoto} accessibilityLabel="Changer la photo de profil">
+            <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              {avatarUrl ? <Image source={{ uri: avatarUrl }} style={{ width: 60, height: 60 }} contentFit="cover" transition={200} /> : <Ionicons name="person" size={30} color={C.primary} />}
+              {busy ? <View style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#fff" /></View> : null}
+            </View>
+            <View style={{ position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: C.primary, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="camera" size={12} color="#fff" />
+            </View>
+          </Pressable>
+          <Pressable onPress={() => router.push('/profile')} style={{ flex: 1, marginLeft: 12 }}>
             <Text style={{ fontFamily: F.heavy, fontSize: 18, color: C.text }}>{profile?.fullName || 'Livreur'}</Text>
-            <Text style={{ fontFamily: F.medium, fontSize: 13, color: C.muted }}>Compte livreur Bitiki</Text>
-          </View>
+            <Text style={{ fontFamily: F.medium, fontSize: 13, color: C.primary }}>Modifier mon profil</Text>
+          </Pressable>
           <Logo height={22} />
         </View>
         <View style={{ backgroundColor: '#fff', marginTop: 8 }}>

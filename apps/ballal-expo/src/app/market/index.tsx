@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from '@/components/Flat';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Dimensions, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Dimensions, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -242,16 +242,11 @@ export default function Market() {
         </Pressable>
       ) : null}
 
-      {/* Catégories : simples onglets texte */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} overScrollMode="never" style={{ flexGrow: 0, flexShrink: 0, marginTop: 14 }} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 2, gap: 8 }}>
-        {[{ key: null, label: 'Tout' } as const, ...MARKET_CATEGORIES].map((c) => {
-          const on = cat === c.key;
-          return (
-            <Pressable key={c.key ?? 'all'} onPress={() => setCat(c.key)} style={{ paddingHorizontal: 14, height: 34, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? C.primary : '#fff', borderWidth: 1, borderColor: on ? C.primary : C.border }}>
-              <Text style={{ fontFamily: on ? F.bold : F.semibold, fontSize: 12.5, color: on ? '#fff' : C.text }}>{c.label}</Text>
-            </Pressable>
-          );
-        })}
+      {/* Catégories : onglets texte façon Alibaba, soulignement rouge animé */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} overScrollMode="never" style={{ flexGrow: 0, flexShrink: 0, marginTop: 10, borderBottomWidth: 0.5, borderBottomColor: '#EEE' }} contentContainerStyle={{ paddingHorizontal: 10 }}>
+        {[{ key: null, label: 'Tout' } as const, ...MARKET_CATEGORIES].map((c) => (
+          <CatTab key={c.key ?? 'all'} label={c.label} on={cat === c.key} onPress={() => setCat(c.key)} />
+        ))}
       </ScrollView>
 
       {/* Nombre d'articles + tri */}
@@ -339,3 +334,24 @@ export default function Market() {
 
 
 const filterField = { flex: 1, height: 40, borderRadius: 12, backgroundColor: C.field, paddingHorizontal: 12, fontFamily: F.semibold, fontSize: 13.5, color: C.text } as const;
+
+/** Onglet de catégorie : texte qui grossit, soulignement rouge qui s'étire, petit rebond au toucher. */
+function CatTab({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  const [v] = useState(() => new Animated.Value(on ? 1 : 0));
+  const [press] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    Animated.spring(v, { toValue: on ? 1 : 0, useNativeDriver: true, speed: 18, bounciness: 8 }).start();
+  }, [on, v]);
+  return (
+    <Pressable
+      onPress={onPress}
+      onPressIn={() => Animated.spring(press, { toValue: 0.9, useNativeDriver: true, speed: 40, bounciness: 0 }).start()}
+      onPressOut={() => Animated.spring(press, { toValue: 1, useNativeDriver: true, speed: 16, bounciness: 12 }).start()}
+      style={{ paddingHorizontal: 10, height: 40, justifyContent: 'center', alignItems: 'center' }}>
+      <Animated.View style={{ transform: [{ scale: Animated.multiply(press, v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] })) }] }}>
+        <Text style={{ fontFamily: on ? F.heavy : F.medium, fontSize: 14, color: on ? C.primary : '#333' }}>{label}</Text>
+      </Animated.View>
+      <Animated.View style={{ position: 'absolute', bottom: 2, height: 3, borderRadius: 2, left: 10, right: 10, backgroundColor: C.primary, opacity: v, transform: [{ scaleX: v }] }} />
+    </Pressable>
+  );
+}

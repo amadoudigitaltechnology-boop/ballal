@@ -286,8 +286,30 @@ function SearchBar() {
     }, 3000);
     return () => clearInterval(t);
   }, [y]);
+  // Bouton loupe qui « respire » et reflet qui traverse la barre, pour attirer l'œil sans gêner.
+  const pulse = useState(() => new Animated.Value(0))[0];
+  const shine = useState(() => new Animated.Value(0))[0];
+  useEffect(() => {
+    const a = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+      Animated.timing(pulse, { toValue: 0, duration: 700, useNativeDriver: true }),
+      Animated.delay(1200),
+    ]));
+    const b = Animated.loop(Animated.sequence([
+      Animated.timing(shine, { toValue: 1, duration: 1100, useNativeDriver: true }),
+      Animated.delay(3400),
+      Animated.timing(shine, { toValue: 0, duration: 0, useNativeDriver: true }),
+    ]));
+    a.start();
+    b.start();
+    return () => {
+      a.stop();
+      b.stop();
+    };
+  }, [pulse, shine]);
   return (
-    <View style={[styles.row, { marginTop: 5, height: 38, borderRadius: 19, borderWidth: 2, borderColor: C.text, backgroundColor: '#fff', paddingLeft: 12, paddingRight: 3 }]}>
+    <View style={[styles.row, { marginTop: 5, height: 38, borderRadius: 19, borderWidth: 2, borderColor: C.text, backgroundColor: '#fff', paddingLeft: 12, paddingRight: 3, overflow: 'hidden' }]}>
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: -10, bottom: -10, width: 40, backgroundColor: 'rgba(232,33,59,0.10)', transform: [{ translateX: shine.interpolate({ inputRange: [0, 1], outputRange: [-60, 420] }) }, { rotate: '18deg' }] }} />
       <Pressable onPress={() => router.push({ pathname: '/market', params: { photo: '1' } })} hitSlop={8} accessibilityLabel="Recherche par photo">
         <Ionicons name="camera-outline" size={22} color={C.text} />
       </Pressable>
@@ -297,8 +319,10 @@ function SearchBar() {
           <Text numberOfLines={1} style={{ fontFamily: F.medium, fontSize: 15, color: C.text }}>{HINTS[h]}</Text>
         </Animated.View>
       </Pressable>
-      <Pressable onPress={() => router.push('/market')} accessibilityLabel="Rechercher" style={{ width: 46, height: 30, borderRadius: 15, backgroundColor: C.text, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name="search" size={19} color="#fff" />
+      <Pressable onPress={() => router.push('/market')} accessibilityLabel="Rechercher">
+        <Animated.View style={{ width: 46, height: 30, borderRadius: 15, backgroundColor: C.text, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }] }}>
+          <Ionicons name="search" size={19} color="#fff" />
+        </Animated.View>
       </Pressable>
     </View>
   );
