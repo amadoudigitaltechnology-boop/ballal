@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { CountUp, Tilt3D } from '@/components/Stats';
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
@@ -94,6 +94,14 @@ export default function Admin() {
               }}
             />
           }>
+          <Pressable onPress={() => router.push('/admin-verifications')} style={[box, styles.row, { gap: 10 }]}>
+            <Ionicons name="id-card" size={22} color={C.success} />
+            <View style={{ flex: 1 }}>
+              <Text style={title}>Vérifications des comptes</Text>
+              <Text style={[styles.muted, { fontSize: 12 }]}>Voir les pièces d’identité, valider ou refuser</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={C.muted} />
+          </Pressable>
           <ResetPassword />
           <FadeIn style={{ flexDirection: 'row', gap: 10 }}>
             <Big index={0} label="Revenus Bitiki" amount={d.income_gnf} sub={`Ce mois : ${usd(d.income_month_gnf)}`} color={C.success} icon="wallet" />

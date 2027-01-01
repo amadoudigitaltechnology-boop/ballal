@@ -32,6 +32,7 @@ const K = {
 function kindOf(n: Pick<N, 'type' | 'title' | 'entity_type'>): Kind {
   const t = (n.title ?? '').toLowerCase();
   if (t.includes('expire') || t.includes('expiré')) return K.warn;
+  if (n.entity_type === 'verification_admin') return K.badge;
   if (t.includes('badge') || t.includes('vérifi') || n.entity_type === 'verification' || n.entity_type === 'verification_document') return K.badge;
   if (t.includes('sponsoris') || t.includes('boost') || n.entity_type === 'boost' || n.entity_type === 'professional') return K.boost;
   if (t.includes('course') || t.includes('livreur') || t.includes('livraison') || n.entity_type === 'courier') return K.course;
@@ -57,6 +58,7 @@ export function routeOf(n: Pick<N, 'entity_type' | 'entity_id'>): string | null 
   if (n.entity_type === 'verification' || n.entity_type === 'verification_document') return '/verification';
   if (n.entity_type === 'professional') return '/boost';
   if (n.entity_type === 'contact') return '/admin';
+  if (n.entity_type === 'verification_admin') return '/admin-verifications';
   return null;
 }
 

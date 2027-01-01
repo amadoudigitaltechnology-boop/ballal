@@ -40,6 +40,7 @@ export default function Verification() {
   const [rccm, setRccm] = useState('');
   const [until, setUntil] = useState<string | null>(null);
   const [daysLeft, setDaysLeft] = useState(0);
+  const [agree, setAgree] = useState(false);
 
   const load = useCallback(async () => {
     const [{ data: d }, { data: s }, { data: me }] = await Promise.all([
@@ -71,6 +72,7 @@ export default function Verification() {
 
   /** Envoie le document, puis ouvre le paiement GeniusPay. */
   const submitAndPay = async () => {
+    if (!agree) return Alert.alert('Conditions', 'Cochez « J’accepte les conditions de Bitiki » pour continuer.');
     try {
       let current = doc;
       if (!current || current.status === 'rejected') {
@@ -191,7 +193,23 @@ export default function Verification() {
       footer={
         doc?.status === 'approved' ? (
           <PillButton label={busy || `${active ? 'Renouveler' : 'Réactiver'} · ${fee ? gnf(fee) : ''} / mois`} icon="refresh" onPress={renew} loading={!!busy} />
-        ) : doc && doc.status !== 'rejected' && paid ? undefined : <PillButton label={busy || `Payer ${fee ? gnf(fee) : ''}`} icon="lock-closed" onPress={submitAndPay} loading={!!busy} />
+        ) : doc && doc.status !== 'rejected' && paid ? undefined : (
+          <View style={{ gap: 10 }}>
+            <Pressable onPress={() => setAgree((a) => !a)} style={[styles.row, { alignItems: 'flex-start' }]}>
+              <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: agree ? '#E8213B' : '#94A3B8', backgroundColor: agree ? '#E8213B' : '#fff', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+                {agree ? <Ionicons name="checkmark" size={15} color="#fff" /> : null}
+              </View>
+              <Text style={{ flex: 1, marginLeft: 10, fontFamily: F.medium, fontSize: 13, color: NAVY }}>
+                J’accepte les{' '}
+                <Text onPress={() => router.push('/legal')} style={{ fontFamily: F.bold, color: '#E8213B', textDecorationLine: 'underline' }}>
+                  conditions de Bitiki
+                </Text>{' '}
+                et je certifie que ma pièce d’identité est authentique.
+              </Text>
+            </Pressable>
+            <PillButton label={busy || `Payer ${fee ? gnf(fee) : ''}`} icon="lock-closed" onPress={submitAndPay} loading={!!busy} />
+          </View>
+        )
       }>
       {doc === undefined ? (
         <ActivityIndicator color={BLUE} style={{ marginTop: 40 }} />
