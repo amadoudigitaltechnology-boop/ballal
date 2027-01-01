@@ -162,7 +162,7 @@ export default function Settings() {
         <View style={{ alignItems: 'center', marginTop: 22 }}>
           <Logo height={26} />
           <Text style={{ fontFamily: F.body, fontSize: 12.5, color: '#999', marginTop: 4 }}>Version {version}</Text>
-          <Text style={{ fontFamily: F.body, fontSize: 12.5, color: '#191919', marginTop: 8, textAlign: 'center' }}>© 2025-{new Date().getFullYear()} Bitiki · Amadou Technology.{'\n'}Tous droits réservés.</Text>
+          <Text style={{ fontFamily: F.body, fontSize: 12.5, color: '#191919', marginTop: 8, textAlign: 'center' }}>Powered by Amadou Technology{'\n'}© 2025-{new Date().getFullYear()} Bitiki. Tous droits réservés.</Text>
         </View>
       </ScrollView>
     </View>

@@ -83,6 +83,7 @@ export default function Welcome() {
           onPress={() => (last ? finish('/signup') : list.current?.scrollToIndex({ index: page + 1, animated: true }))}
         />
         {last ? <Button label="J’ai déjà un compte" variant="outline" onPress={() => finish('/login')} /> : null}
+        <Text style={{ textAlign: 'center', fontFamily: F.medium, fontSize: 11.5, color: C.muted, marginTop: 2 }}>Powered by Amadou Technology</Text>
       </View>
     </SafeAreaView>
   );

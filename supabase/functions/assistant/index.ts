@@ -31,7 +31,7 @@ const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
 const KNOWLEDGE = `
-Bitiki Marketplace (anciennement Ballal) : application d'achat et de vente en ligne. Onglets : Accueil, Catégories, Pros, Panier, Compte. Les favoris et les messages sont dans Compte. On ajoute des produits au panier, on passe commande (paiement à la livraison pour le moment, paiement en ligne bientôt) et on suit la commande dans Compte > Mes commandes (En attente, Confirmée, En livraison, Livrée). Après la livraison, l'acheteur note le vendeur. Chaque vendeur a une page boutique (abonnés, avis, produits) et peut créer des codes promo. Le vendeur gère tout dans Compte > Espace vendeur : ajouter un produit (plusieurs photos, prix, ancien prix pour une promo), commandes reçues, statistiques, boost, codes promo. Seuls les comptes professionnels vendent. Les artisans et prestataires (plombiers, électriciens, menuisiers, coiffeurs, mécaniciens, couturiers, etc.) sont dans l'onglet « Pros » : chaque pro publie son métier, ses photos et ses contacts depuis Compte > Mon profil professionnel. Parrainage : Compte > Inviter des amis, 2 jours de boost offerts par ami inscrit. Points de fidélité : 1 point par dollar dépensé sur une commande livrée ; 50 points = 1 jour de boost (Compte > Fidélité et livraison). Achat groupé : sur certains articles, le vendeur fixe un prix groupé et un nombre d'acheteurs ; on touche « Rejoindre le groupe » sur la page de l'article ; quand le groupe est complet, chacun peut commander à ce prix pendant 48 h. Vidéos : les vendeurs peuvent ajouter une vidéo de 30 secondes à un article ; toutes les vidéos sont dans « Découvrir » (icône lecture en haut de l'accueil). Livraison à moto : n'importe qui peut devenir livreur dans Compte > Fidélité et livraison ; le vendeur choisit un livreur et fixe le prix de la course dans le détail de la commande. Langues : français, anglais, arabe, chinois, portugais, espagnol, dans Paramètres > Langue. Autres : codes promo à la commande, alertes de baisse de prix sur les favoris, questions publiques sur les articles, suivi de commande, partage WhatsApp, mode économie de données dans Paramètres. Né en Guinée, ouvert à l'Afrique (Guinée, Sénégal, Côte d'Ivoire, Mali, Burkina Faso, RD Congo, Congo, Cameroun, Gabon, Bénin, Togo, Niger, Nigeria, Ghana, Sierra Leone, Liberia, Gambie, Guinée-Bissau, Cap-Vert, Angola).
+Bitiki Marketplace : application d'achat et de vente en ligne. Onglets : Accueil, Catégories, Pros, Panier, Compte. Les favoris et les messages sont dans Compte. On ajoute des produits au panier, on passe commande (paiement à la livraison pour le moment, paiement en ligne bientôt) et on suit la commande dans Compte > Mes commandes (En attente, Confirmée, En livraison, Livrée). Après la livraison, l'acheteur note le vendeur. Chaque vendeur a une page boutique (abonnés, avis, produits) et peut créer des codes promo. Le vendeur gère tout dans Compte > Espace vendeur : ajouter un produit (plusieurs photos, prix, ancien prix pour une promo), commandes reçues, statistiques, boost, codes promo. Seuls les comptes professionnels vendent. Les artisans et prestataires (plombiers, électriciens, menuisiers, coiffeurs, mécaniciens, couturiers, etc.) sont dans l'onglet « Pros » : chaque pro publie son métier, ses photos et ses contacts depuis Compte > Mon profil professionnel. Parrainage : Compte > Inviter des amis, 2 jours de boost offerts par ami inscrit. Points de fidélité : 1 point par dollar dépensé sur une commande livrée ; 50 points = 1 jour de boost (Compte > Fidélité et livraison). Achat groupé : sur certains articles, le vendeur fixe un prix groupé et un nombre d'acheteurs ; on touche « Rejoindre le groupe » sur la page de l'article ; quand le groupe est complet, chacun peut commander à ce prix pendant 48 h. Vidéos : les vendeurs peuvent ajouter une vidéo de 30 secondes à un article ; toutes les vidéos sont dans « Découvrir » (icône lecture en haut de l'accueil). Livraison à moto : n'importe qui peut devenir livreur dans Compte > Fidélité et livraison ; le vendeur choisit un livreur et fixe le prix de la course dans le détail de la commande. Langues : français, anglais, arabe, chinois, portugais, espagnol, dans Paramètres > Langue. Autres : codes promo à la commande, alertes de baisse de prix sur les favoris, questions publiques sur les articles, suivi de commande, partage WhatsApp, mode économie de données dans Paramètres. Né en Guinée, ouvert à l'Afrique (Guinée, Sénégal, Côte d'Ivoire, Mali, Burkina Faso, RD Congo, Congo, Cameroun, Gabon, Bénin, Togo, Niger, Nigeria, Ghana, Sierra Leone, Liberia, Gambie, Guinée-Bissau, Cap-Vert, Angola).
 Trouver un artisan : onglet « Pros » (ou « Professionnels » en haut de l'accueil) ; les profils vérifiés et sponsorisés passent en premier ; ouvrir le profil puis « Envoyer une demande » ou « Message ». La messagerie accepte texte, photos et messages vocaux.
 Boutique vérifiée : Compte > Espace vendeur > « Faire vérifier ma boutique ». Questions sur l'activité (RCCM et pièce d'identité facultatifs), puis paiement des frais de vérification (6 $). Le badge s'active automatiquement dès le paiement confirmé et le profil est recommandé en priorité. Bitiki peut retirer le badge en cas de non-respect des règles.
 Boost : sur chaque produit, le vendeur peut « Booster » avec une formule : Starter 5 jours 4 $, Standard 9 jours 8 $, Premium 15 jours 20 $ : le produit passe dans « À la une » avec la mention « Sponsorisé ». La boutique peut aussi être sponsorisée depuis l'Espace vendeur, avec les mêmes formules.
@@ -100,7 +100,6 @@ async function askVision(b64: string): Promise<string> {
   return (b?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
 }
 
-
 // Réponse JSON de Gemini (texte + images/audio).
 async function geminiJSON(parts: unknown[], max = 2000): Promise<any> {
   const r = await gemini({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0.1, responseMimeType: "application/json", maxOutputTokens: max } });
@@ -111,7 +110,7 @@ async function geminiJSON(parts: unknown[], max = 2000): Promise<any> {
 }
 
 const CATS = ["phones", "electronics", "fashion", "home", "vehicles", "beauty", "food", "other"];
-const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 /** Recherche par photo : l'IA reconnaît le produit, présélectionne les articles proches,
  *  puis compare visuellement la photo aux photos des articles publiés. Renvoie les ids, du plus ressemblant au moins. */
@@ -208,6 +207,34 @@ Deno.serve(async (req) => {
       return json(502, { error: "ai_error" });
     }
   }
+  // Mode « cutout » : photo de l'article détourée sur fond blanc propre (bouton « Fond blanc »).
+  if (input.mode === "cutout") {
+    const b64 = String(input.image ?? "");
+    if (b64.length < 100 || b64.length > 1_500_000 || !/^[A-Za-z0-9+/=]+$/.test(b64)) return json(400, { error: "bad_image" });
+    if (!GEMINI) return json(503, { error: "no_ai" });
+    try {
+      let out = "";
+      for (const model of ["gemini-2.5-flash-image", "gemini-2.0-flash-preview-image-generation"]) {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": GEMINI },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/jpeg", data: b64 } }, { text: "Retire complètement l'arrière-plan de cette photo de produit et place le produit, centré et entier, sur un fond blanc pur uni (#FFFFFF), avec une légère ombre douce au sol. Ne modifie pas le produit lui-même : mêmes formes, couleurs, logos et textes. Photo carrée, style catalogue e-commerce." }] }],
+            generationConfig: { responseModalities: ["IMAGE", "TEXT"] },
+          }),
+        });
+        const b = await r.json().catch(() => ({}));
+        if (!r.ok) { console.error("cutout", model, r.status, JSON.stringify(b).slice(0, 300)); continue; }
+        const part = (b?.candidates?.[0]?.content?.parts ?? []).find((x: { inlineData?: { data?: string } }) => x.inlineData?.data);
+        if (part) { out = part.inlineData.data; break; }
+      }
+      if (!out) return json(502, { error: "ai_error" });
+      return json(200, { image: out });
+    } catch (e) {
+      console.error("cutout", String(e));
+      return json(502, { error: "ai_error" });
+    }
+  }
   if (input.mode === "image") {
     const b64 = String(input.image ?? "");
     if (b64.length < 100 || b64.length > 900_000 || !/^[A-Za-z0-9+/=]+$/.test(b64)) return json(400, { error: "bad_image" });
@@ -218,6 +245,25 @@ Deno.serve(async (req) => {
       console.error("vision", String(e));
       return json(502, { error: "ai_error" });
     }
+  }
+  // Mode « title » : remet au propre le titre d'une annonce (bouton « Améliorer »).
+  if (input.mode === "title") {
+    const title = String(input.title ?? "").trim().slice(0, 120);
+    if (title.length < 3) return json(400, { error: "bad_request" });
+    input.messages = [{
+      role: "user",
+      text: `Réécris ce titre d'annonce pour Bitiki : clair, précis, marque et modèle bien écrits, capacité ou taille si présente, puis « – Neuf » ou « – Très bon état » selon l'état. 70 caractères maximum, une seule ligne, sans guillemets, sans emoji, sans rien inventer. Réponds uniquement par le titre. Titre : ${title}. Catégorie : ${String(input.category ?? "").slice(0, 60)}. État : ${input.condition === "new" ? "neuf" : "occasion"}.`,
+    }];
+  }
+  // Présentation d'un professionnel (profil Pros).
+  if (input.mode === "describe" && input.condition === "service") {
+    const title = String(input.title ?? "").trim().slice(0, 120);
+    if (title.length < 3) return json(400, { error: "bad_request" });
+    input.mode = "pro";
+    input.messages = [{
+      role: "user",
+      text: `Rédige la présentation d'un professionnel sur Bitiki (onglet Pros), en français, 3 à 5 phrases courtes, à la première personne, ton chaleureux et sérieux, sans emoji ni markdown, sans inventer de prix, de diplôme ni d'années d'expérience. Métier : ${String(input.category ?? "").slice(0, 120)}. Titre : ${title}. Infos : ${String(input.notes ?? "").slice(0, 400) || "aucune"}. Termine en invitant le client à envoyer une demande.`,
+    }];
   }
   // Mode « describe » : rédige la description d'un article à partir du titre (bouton « Rédiger pour moi »).
   if (input.mode === "describe") {
@@ -244,3 +290,5 @@ Deno.serve(async (req) => {
     return json(502, { error: "ai_error" });
   }
 });
+
+
