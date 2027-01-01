@@ -328,12 +328,13 @@ export default function Signup() {
       case 'quick':
         return (
           <>
+            <Text style={{ fontFamily: F.bold, fontSize: 14, color: NAVY, marginBottom: 8 }}>S’inscrire en tant que</Text>
             <View style={[styles.row, { backgroundColor: '#F5F5F5', borderRadius: 22, padding: 3 }]}>
               {(
                 [
-                  ['client', 'Acheter'],
-                  ['seller', 'Vendre'],
-                  ['courier', 'Livrer'],
+                  ['client', 'Client'],
+                  ['seller', 'Vendeur'],
+                  ['courier', 'Livreur'],
                 ] as const
               ).map(([k, l]) => (
                 <Pressable key={k} onPress={() => setRole(k)} style={{ flex: 1, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: role === k ? '#fff' : 'transparent', shadowColor: '#000', shadowOpacity: role === k ? 0.08 : 0, shadowRadius: 4, elevation: role === k ? 2 : 0 }}>
