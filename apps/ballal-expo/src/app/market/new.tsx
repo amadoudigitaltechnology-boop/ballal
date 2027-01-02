@@ -213,6 +213,13 @@ export default function NewListing() {
 
   /** Fond blanc : l'IA détoure la photo principale et la pose sur un fond blanc propre. */
   const [cutting, setCutting] = useState(false);
+  // Photo d'origine gardée : on peut toujours revenir en arrière après le fond blanc.
+  const [beforeCut, setBeforeCut] = useState<{ cut: string; original: (typeof photos)[number] } | null>(null);
+  const undoCut = () => {
+    if (!beforeCut) return;
+    setPhotos((prev) => [beforeCut.original, ...prev.filter((p) => p.uri !== beforeCut.cut && p.uri !== beforeCut.original.uri)]);
+    setBeforeCut(null);
+  };
   const cutout = async () => {
     const main = photos[0];
     if (!main) return;
@@ -223,6 +230,7 @@ export default function NewListing() {
         const mid = await ImageManipulator.manipulateAsync(main.uri, [{ resize: { width: 1400 } }], { compress: 0.92, format: ImageManipulator.SaveFormat.JPEG });
         const out = await localCutout(mid.uri);
         if (out) {
+          setBeforeCut({ cut: out, original: main });
           setPhotos((prev) => [{ uri: out, mime: 'image/jpeg', size: 0 }, ...prev.slice(1)]);
           return;
         }
@@ -236,6 +244,7 @@ export default function NewListing() {
       const f = new File(Paths.cache, `fond-blanc-${Date.now()}.png`);
       f.create();
       await f.write(data.image, { encoding: 'base64' });
+      setBeforeCut({ cut: f.uri, original: main });
       setPhotos((prev) => [{ uri: f.uri, mime: 'image/png', size: Math.round((data.image.length * 3) / 4) }, ...prev.slice(1)]);
     } catch {
       Alert.alert('Fond blanc', 'Le détourage n’a pas fonctionné. Prenez l’article en entier, bien visible sur la photo, puis réessayez.');
@@ -399,8 +408,14 @@ export default function NewListing() {
             {photos.length ? (
               <Pressy onPress={cutout} disabled={cutting} style={[styles.row, { marginTop: 12, height: 46, borderRadius: 23, backgroundColor: NAVY, justifyContent: 'center', gap: 8 }]}>
                 {cutting ? <ActivityIndicator color="#fff" /> : <Ionicons name="color-wand" size={18} color="#fff" />}
-                <Text style={{ fontFamily: F.bold, fontSize: 14.5, color: '#fff' }}>{cutting ? 'L’IA détoure la photo…' : 'Fond blanc pro (photo principale)'}</Text>
+                <Text style={{ fontFamily: F.bold, fontSize: 14.5, color: '#fff' }}>{cutting ? 'L’IA embellit la photo…' : 'Photo pro : fond blanc + retouche'}</Text>
               </Pressy>
+            ) : null}
+            {beforeCut && photos[0]?.uri === beforeCut.cut ? (
+              <Pressable onPress={undoCut} style={[styles.row, { alignSelf: 'center', marginTop: 8, gap: 6 }]} hitSlop={8}>
+                <Ionicons name="arrow-undo" size={15} color={C.primary} />
+                <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.primary }}>Revenir à la photo d’origine</Text>
+              </Pressable>
             ) : null}
             {photos.length < MAX_PHOTOS ? (
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
