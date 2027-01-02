@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { applyCountryCurrency } from './money';
+import { unregisterPush } from './push';
 import { supabase } from './supabase';
 
 type Profile = { fullName: string | null; avatarPath: string | null; status: string; roles: string[]; countryCode: string | null };
@@ -89,7 +90,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setOnboardingSeen(true);
       },
       signOut: async () => {
-        await supabase.auth.signOut();
+        await unregisterPush();
+        // Déconnexion garantie : on tente le serveur (3 s max), puis on efface toujours la session du téléphone.
+        try {
+          await Promise.race([supabase.auth.signOut(), new Promise((res) => setTimeout(res, 3000))]);
+        } catch {
+          /* réseau absent : on continue */
+        }
+        await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+        setSession(null);
+        setProfile(null);
       },
     };
   }, [ready, session, profile, onboardingSeen, loadProfile]);

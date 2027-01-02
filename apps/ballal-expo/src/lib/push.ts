@@ -93,3 +93,14 @@ export async function schedulePromoNudges(deals: { id: string; title: string; pr
     // notifications indisponibles : rien à faire
   }
 }
+
+/** À la déconnexion : ce téléphone ne reçoit plus les notifications de ce compte. */
+export async function unregisterPush() {
+  if (Platform.OS === 'web') return;
+  try {
+    const token = await Promise.race([Notifications.getDevicePushTokenAsync(), new Promise<null>((res) => setTimeout(() => res(null), 2000))]);
+    if (token && typeof token.data === 'string') await supabase.rpc('unregister_device_token', { p_token: token.data });
+  } catch {
+    /* sans importance */
+  }
+}

@@ -126,6 +126,14 @@ Deno.serve(async (req) => {
     .eq("user_id", n.user_id)
     .is("read_at", null);
 
+  // Photo de l'article dans la notification (comme les grandes boutiques en ligne).
+  let image: string | undefined;
+  if (n.entity_type === "listing" && n.entity_id) {
+    const { data: l } = await supa.from("listings").select("photos").eq("id", n.entity_id).maybeSingle();
+    const p0 = (l?.photos as string[] | null)?.[0];
+    if (p0) image = p0.startsWith("http") ? p0 : supa.storage.from("market").getPublicUrl(p0).data.publicUrl;
+  }
+
   const bearer = await accessToken(sa);
   let sent = 0;
   const dead: string[] = [];
@@ -136,18 +144,19 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         message: {
           token,
-          notification: { title: n.title, body: n.body ?? "" },
+          notification: { title: n.title, body: n.body ?? "", ...(image ? { image } : {}) },
           data: { route: routeFor(n), type: n.type, notification_id: n.id },
           android: {
             priority: "HIGH",
             notification: {
               channel_id: n.type === "new_message" ? "messages" : n.type === "product" ? "promos" : "activity",
-              color: "#FF6A00",
+              color: "#E8213B",
+              visibility: "PUBLIC",
               notification_count: unread ?? 1,
               tag: n.entity_id ?? n.id,
             },
           },
-          apns: { payload: { aps: { sound: "default", badge: unread ?? 1 } } },
+          apns: { payload: { aps: { sound: "default", badge: unread ?? 1, ...(image ? { "mutable-content": 1 } : {}) } }, ...(image ? { fcm_options: { image } } : {}) },
         },
       }),
     });
@@ -162,3 +171,5 @@ Deno.serve(async (req) => {
   if (dead.length) await supa.from("device_tokens").delete().in("token", dead);
   return new Response(JSON.stringify({ sent, removed: dead.length }), { headers: { "Content-Type": "application/json" } });
 });
+
+
