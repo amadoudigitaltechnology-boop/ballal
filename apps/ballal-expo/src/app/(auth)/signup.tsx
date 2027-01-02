@@ -114,7 +114,7 @@ export default function Signup() {
   const [country, setCountry] = useState<PhoneCountry>(() => PHONE_COUNTRIES.find((x) => x.code === 'GN') ?? PHONE_COUNTRIES[0]);
   const [picker, setPicker] = useState(false);
   const [q, setQ] = useState('');
-  const [f, setF] = useState({ name: '', birth: '', business: '', phone: '', email: '', password: '', city: '', address: '', sector: '', products: '', plate: '', vehicle: 'moto', doc: DOCS[0] });
+  const [f, setF] = useState({ gender: '', name: '', birth: '', business: '', phone: '', email: '', password: '', city: '', address: '', sector: '', products: '', plate: '', vehicle: 'moto', doc: DOCS[0] });
   const [refCode, setRefCode] = useState(() => (typeof params.ref === 'string' ? params.ref.toUpperCase().slice(0, 16) : ''));
   const [logo, setLogo] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -139,11 +139,13 @@ export default function Signup() {
     for (const k of steps.slice(0, upTo + 1)) {
       if (k === 'quick') {
         if (f.name.trim().length < 2) return 'Indiquez votre nom.';
+        if (!f.gender) return 'Choisissez Homme ou Femme.';
         if (!phoneValid(country, f.phone)) return `Numéro invalide pour ${country.name}. Exemple : ${country.example}`;
         if (!strongPassword(f.password)) return 'Mot de passe : au moins 8 caractères, avec une lettre et un chiffre.';
       }
       if (k === 'identity') {
         if (f.name.trim().length < 2) return 'Indiquez votre nom complet.';
+        if (!f.gender) return 'Choisissez Homme ou Femme.';
         const iso = isoBirth(f.birth);
         if (!iso) return 'Indiquez votre date de naissance au format JJ/MM/AAAA.';
         const age = ageOf(iso);
@@ -225,6 +227,7 @@ export default function Signup() {
         const r = await supabase.rpc('apply_referral_code', { p_code: refCode.trim() });
         if (r.error) Alert.alert('Code de parrainage', 'Ce code n’est pas valide. Vous pourrez le saisir plus tard dans Compte > Inviter des amis.');
       }
+      await supabase.from('profiles').update({ gender: f.gender || null }).eq('id', uid);
       // Date de naissance et e-mail de contact gardés dans le compte.
       await supabase.auth.updateUser({ data: { birth_date: isoBirth(f.birth), contact_email: f.email.trim() || null, role } }).catch(() => undefined);
       // Photos : envoyées après la connexion (stockage réservé au propriétaire du compte).
@@ -343,6 +346,22 @@ export default function Signup() {
               ))}
             </View>
             <Field icon="person" label="Nom complet" placeholder="Ex : Mamadou Diallo" value={f.name} onChangeText={set('name')} autoCapitalize="words" />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {(
+                [
+                  ['homme', 'Homme', 'man'],
+                  ['femme', 'Femme', 'woman'],
+                ] as const
+              ).map(([k, l, ic]) => {
+                const on = f.gender === k;
+                return (
+                  <Pressable key={k} onPress={() => set('gender')(k)} style={[styles.row, { flex: 1, height: 46, borderRadius: 12, justifyContent: 'center', gap: 6, borderWidth: 1.5, borderColor: on ? '#E8213B' : C.border, backgroundColor: on ? '#FFF1F2' : '#fff' }]}>
+                    <Ionicons name={ic} size={18} color={on ? '#E8213B' : C.muted} />
+                    <Text style={{ fontFamily: F.bold, fontSize: 14, color: on ? '#E8213B' : C.text }}>{l}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
             {phoneRow()}
             {pwField()}
             <Text style={[styles.muted, { fontSize: 11.5 }]}>En créant un compte, vous acceptez les conditions d’utilisation et la politique de confidentialité de Bitiki.</Text>
@@ -353,6 +372,22 @@ export default function Signup() {
           <>
             {role === 'courier' ? photoBox(photo, 'Ajouter ma photo de profil', () => pick(setPhoto, true), true) : null}
             <Field icon="person" label="Nom complet" placeholder="Ex : Mamadou Diallo" value={f.name} onChangeText={set('name')} autoCapitalize="words" />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {(
+                [
+                  ['homme', 'Homme', 'man'],
+                  ['femme', 'Femme', 'woman'],
+                ] as const
+              ).map(([k, l, ic]) => {
+                const on = f.gender === k;
+                return (
+                  <Pressable key={k} onPress={() => set('gender')(k)} style={[styles.row, { flex: 1, height: 46, borderRadius: 12, justifyContent: 'center', gap: 6, borderWidth: 1.5, borderColor: on ? '#E8213B' : C.border, backgroundColor: on ? '#FFF1F2' : '#fff' }]}>
+                    <Ionicons name={ic} size={18} color={on ? '#E8213B' : C.muted} />
+                    <Text style={{ fontFamily: F.bold, fontSize: 14, color: on ? '#E8213B' : C.text }}>{l}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
             <Field icon="calendar" right="calendar-outline" label="Date de naissance" placeholder="JJ/MM/AAAA" value={f.birth} onChangeText={(v) => set('birth')(maskBirth(v))} keyboardType="number-pad" maxLength={10} />
           </>
         );

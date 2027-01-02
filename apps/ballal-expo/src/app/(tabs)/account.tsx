@@ -6,6 +6,7 @@ import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/T';
+import { GenderAvatar } from '@/components/GenderAvatar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FadeIn, Logo, Pressy, styles } from '@/components/ui';
@@ -33,11 +34,20 @@ function CourierAccount() {
   const { session, profile, signOut } = useSession();
   const uid = session?.user.id;
   const [avatar, setAvatar] = useState<string | null>(profile?.avatarPath ?? null);
+  const [gender, setGender] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useFocusEffect(
     useCallback(() => {
       if (!uid) return;
-      supabase.from('profiles').select('avatar_path').eq('id', uid).maybeSingle().then(({ data }) => setAvatar((data?.avatar_path as string | null) ?? null));
+      supabase
+        .from('profiles')
+        .select('avatar_path, gender')
+        .eq('id', uid)
+        .maybeSingle()
+        .then(({ data }) => {
+          setAvatar((data?.avatar_path as string | null) ?? null);
+          setGender((data?.gender as string | null) ?? null);
+        });
     }, [uid]),
   );
   const avatarUrl = avatar ? (avatar.startsWith('http') ? avatar : publicUrl('avatars', avatar)) : null;
@@ -82,7 +92,7 @@ function CourierAccount() {
         <View style={{ backgroundColor: '#fff', padding: 16, flexDirection: 'row', alignItems: 'center' }}>
           <Pressable onPress={changePhoto} accessibilityLabel="Changer la photo de profil">
             <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              {avatarUrl ? <Image source={{ uri: avatarUrl }} style={{ width: 60, height: 60 }} contentFit="cover" transition={200} /> : <Ionicons name="person" size={30} color={C.primary} />}
+              {avatarUrl ? <Image source={{ uri: avatarUrl }} style={{ width: 60, height: 60 }} contentFit="cover" transition={200} /> : <GenderAvatar gender={gender} size={60} />}
               {busy ? <View style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#fff" /></View> : null}
             </View>
             <View style={{ position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: C.primary, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
@@ -127,6 +137,7 @@ function Account() {
 
   const uid = session?.user.id;
   const [avatar, setAvatar] = useState<string | null>(profile?.avatarPath ?? null);
+  const [gender, setGender] = useState<string | null>(null);
   const [cover, setCover] = useState<string | null>(null);
   const [place, setPlace] = useState('');
   const [busy, setBusy] = useState<'' | 'avatar' | 'cover'>('');
@@ -145,6 +156,7 @@ function Account() {
         .then(({ data }) => {
           if (!data) return;
           setAvatar((data.avatar_path as string | null) ?? null);
+          setGender((data.gender as string | null) ?? null);
           setCover((data.cover_path as string | null) ?? null);
           setPlace([data.district, data.city].filter(Boolean).join(', '));
         });
@@ -267,13 +279,16 @@ function Account() {
       {/* En-tête : photo, nom, drapeau, réglages, cloche */}
       <View style={[styles.row, { backgroundColor: '#fff', paddingHorizontal: 14, height: 56, gap: 10 }]}>
         <Pressable onPress={() => editPhoto('avatar')} accessibilityLabel="Changer ma photo">
-          <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.primarySoft, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.primarySoft, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
             {avatarUrl ? (
               <Image source={avatarUrl} cachePolicy="memory-disk" style={{ width: '100%', height: '100%' }} contentFit="cover" transition={250} />
             ) : (
-              <Text style={{ color: C.primary, fontFamily: F.heavy, fontSize: 15 }}>{name.charAt(0).toUpperCase()}</Text>
+              <GenderAvatar gender={gender} size={42} />
             )}
             {busy === 'avatar' ? <ActivityIndicator color={C.primary} style={{ position: 'absolute' }} /> : null}
+          </View>
+          <View style={{ position: 'absolute', right: -3, bottom: -3, width: 18, height: 18, borderRadius: 9, backgroundColor: C.primary, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="camera" size={9} color="#fff" />
           </View>
         </Pressable>
         <View style={{ flex: 1 }}>
@@ -293,11 +308,7 @@ function Account() {
         {seller ? (
           <>
         <FadeIn style={{ backgroundColor: '#fff', paddingVertical: 14 }}>
-          <Pressy onPress={go('/market/new')} style={[styles.row, { marginHorizontal: 14, height: 50, borderRadius: 25, backgroundColor: C.primary, justifyContent: 'center', gap: 8 }]}>
-            <Ionicons name="add-circle" size={22} color="#fff" />
-            <Text style={{ fontFamily: F.heavy, fontSize: 15.5, color: '#fff' }}>Vendre un article</Text>
-          </Pressy>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 16, rowGap: 14 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
             {(
               [
                 ['cube-outline', 'Commandes reçues', '/seller'],

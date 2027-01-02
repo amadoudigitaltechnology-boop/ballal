@@ -104,6 +104,23 @@ export default function Seller({ inTab }: { inTab?: boolean } = {}) {
         </LinearGradient>
       </Tilt3D>
 
+      {!verified ? (
+        <Pressable onPress={() => router.push('/verification')} style={{ backgroundColor: '#EEF6FF', borderRadius: 14, padding: 14, borderWidth: 1, borderColor: '#BFDBFE', gap: 6 }}>
+          <View style={styles.row}>
+            <Ionicons name="shield-checkmark" size={22} color="#1D9BF0" />
+            <Text style={{ flex: 1, marginLeft: 8, fontFamily: F.heavy, fontSize: 15, color: '#0F3D7A' }}>Faites vérifier votre boutique</Text>
+            <Ionicons name="chevron-forward" size={18} color="#1D9BF0" />
+          </View>
+          {['Vous apparaissez en premier dans les recherches', 'Le badge bleu rassure les clients : plus de commandes', 'Vos articles sont mis en avant sur l’accueil'].map((t) => (
+            <View key={t} style={styles.row}>
+              <Ionicons name="checkmark-circle" size={14} color="#16A34A" />
+              <Text style={{ marginLeft: 6, fontFamily: F.medium, fontSize: 12.5, color: '#0F3D7A' }}>{t}</Text>
+            </View>
+          ))}
+          <Text style={{ fontFamily: F.bold, fontSize: 12.5, color: '#1D9BF0', marginTop: 2 }}>Complétez vos informations et envoyez votre pièce d’identité →</Text>
+        </Pressable>
+      ) : null}
+
       {incomplete ? (
         <Pressable onPress={() => router.push('/pro-edit')} style={[styles.row, { backgroundColor: '#FFF1F2', borderRadius: 6, padding: 12, borderWidth: 1, borderColor: '#C7D7FE' }]}>
           <Ionicons name="create-outline" size={18} color="#B8001F" />

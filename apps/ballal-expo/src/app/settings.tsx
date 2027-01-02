@@ -95,7 +95,7 @@ export default function Settings() {
         <Row label="Profil" onPress={() => router.push('/profile')} />
         <Row label="Adresse de livraison" onPress={() => router.push('/profile')} />
         <Gap />
-        <Row label="Expédier vers" flag="gn" onPress={() => Alert.alert('Expédier vers', 'Bitiki livre en Guinée pour le moment. D’autres pays arrivent bientôt.')} />
+        <Row label="Expédier vers" flag="gn" onPress={() => Alert.alert('Expédier vers', 'Vos commandes sont livrées dans votre ville par un livreur Bitiki. Le vendeur indique le prix de la livraison avant qu’elle parte.')} />
         <Row label="Devise" value={cur} open={open === 'cur'} onPress={() => toggle('cur')} />
         {open === 'cur' ? (
           <View style={{ backgroundColor: '#FAFAFA', paddingVertical: 4 }}>
