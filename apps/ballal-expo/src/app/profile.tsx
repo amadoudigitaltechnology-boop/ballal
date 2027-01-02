@@ -1,15 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Crypto from 'expo-crypto';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from '@/components/Flat';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ProPhoto } from '@/components/ProTile';
+import { GenderAvatar } from '@/components/GenderAvatar';
+import { IMMUTABLE_CACHE, optimizePhoto } from '@/lib/images';
 import { Card, FadeIn, Pressy, styles } from '@/components/ui';
 import { useSession } from '@/lib/session';
-import { supabase } from '@/lib/supabase';
+import { friendlyError, publicUrl, supabase } from '@/lib/supabase';
 import { C, F, brandGradient, shadow } from '@/lib/theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -22,6 +26,54 @@ export default function Profile() {
   const isPro = !!profile?.roles.includes('professional');
   const uid = session?.user.id ?? '';
   const [pro, setPro] = useState<ProState | null>(null);
+  const [avatar, setAvatar] = useState<string | null>(profile?.avatarPath ?? null);
+  const [gender, setGender] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!uid) return;
+      let alive = true;
+      supabase
+        .from('profiles')
+        .select('avatar_path, gender')
+        .eq('id', uid)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (!alive) return;
+          setAvatar((data?.avatar_path as string | null) ?? null);
+          setGender((data?.gender as string | null) ?? null);
+        });
+      return () => {
+        alive = false;
+      };
+    }, [uid]),
+  );
+
+  const avatarUrl = avatar ? (avatar.startsWith('http') ? avatar : publicUrl('avatars', avatar)) : null;
+
+  const changePhoto = async () => {
+    if (!uid || busy) return;
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.75 });
+    if (res.canceled || !res.assets[0]) return;
+    setBusy(true);
+    try {
+      const opt = await optimizePhoto(res.assets[0].uri, 600);
+      const body = await (await fetch(opt.uri)).arrayBuffer();
+      if (body.byteLength > 2 * 1024 * 1024) throw new Error('Photo trop lourde (2 Mo maximum).');
+      const path = `${uid}/avatar-${Crypto.randomUUID()}.jpg`;
+      const up = await supabase.storage.from('avatars').upload(path, body, { contentType: 'image/jpeg', cacheControl: IMMUTABLE_CACHE });
+      if (up.error) throw up.error;
+      const { error } = await supabase.from('profiles').update({ avatar_path: path }).eq('id', uid);
+      if (error) throw error;
+      if (avatar && !avatar.startsWith('http')) supabase.storage.from('avatars').remove([avatar]).then(() => undefined);
+      setAvatar(path);
+    } catch (e) {
+      Alert.alert('Photo de profil', friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -76,9 +128,15 @@ export default function Profile() {
             <Ionicons name="chevron-back" size={26} color="#fff" />
           </Pressy>
           <FadeIn style={[styles.row]}>
-            <View style={{ padding: 3, borderRadius: 50, backgroundColor: 'rgba(255,255,255,0.35)' }}>
-              <ProPhoto path={null} name={profile?.fullName ?? ''} size={78} radius={39} />
-            </View>
+            <Pressable onPress={changePhoto} accessibilityLabel="Changer ma photo de profil" style={{ padding: 3, borderRadius: 50, backgroundColor: 'rgba(255,255,255,0.35)' }}>
+              <View style={{ width: 78, height: 78, borderRadius: 39, overflow: 'hidden', backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+                {avatarUrl ? <Image source={{ uri: avatarUrl }} style={{ width: 78, height: 78 }} contentFit="cover" transition={200} /> : <GenderAvatar gender={gender} size={78} />}
+                {busy ? <View style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#fff" /></View> : null}
+              </View>
+              <View style={{ position: 'absolute', right: 0, bottom: 0, width: 26, height: 26, borderRadius: 13, backgroundColor: C.primary, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="camera" size={13} color="#fff" />
+              </View>
+            </Pressable>
             <View style={{ flex: 1, marginLeft: 14 }}>
               <View style={styles.row}>
                 <Text numberOfLines={1} style={{ color: '#fff', fontFamily: F.displayHeavy, fontSize: 21, flexShrink: 1 }}>

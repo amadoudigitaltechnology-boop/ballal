@@ -53,15 +53,13 @@ function CourierAccount() {
   const avatarUrl = avatar ? (avatar.startsWith('http') ? avatar : publicUrl('avatars', avatar)) : null;
   const changePhoto = async () => {
     if (!uid || busy) return;
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) return Alert.alert('Photos', 'Autorisez l’accès à vos photos.');
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.75 });
     if (res.canceled || !res.assets[0]) return;
     setBusy(true);
     try {
       const opt = await optimizePhoto(res.assets[0].uri, 600);
       const body = await (await fetch(opt.uri)).arrayBuffer();
-      if (body.byteLength > 5 * 1024 * 1024) throw new Error('Photo trop lourde (5 Mo maximum).');
+      if (body.byteLength > 2 * 1024 * 1024) throw new Error('Photo trop lourde (2 Mo maximum).');
       const path = `${uid}/avatar-${Crypto.randomUUID()}.jpg`;
       const up = await supabase.storage.from('avatars').upload(path, body, { contentType: 'image/jpeg', cacheControl: IMMUTABLE_CACHE });
       if (up.error) throw up.error;
@@ -179,8 +177,6 @@ function Account() {
 
   const pickAndSave = async (kind: 'avatar' | 'cover') => {
     if (!uid) return;
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) return Alert.alert('Photos', 'Autorisez l’accès à vos photos.');
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: kind === 'avatar' ? [1, 1] : [16, 7], quality: 0.75 });
     if (res.canceled || !res.assets[0]) return;
     const a = res.assets[0];
@@ -188,7 +184,7 @@ function Account() {
     try {
       const opt = await optimizePhoto(a.uri, kind === 'avatar' ? 600 : 1280);
       const body = await (await fetch(opt.uri)).arrayBuffer();
-      if (body.byteLength > 5 * 1024 * 1024) throw new Error('Photo trop lourde (5 Mo maximum).');
+      if (body.byteLength > 2 * 1024 * 1024) throw new Error('Photo trop lourde (2 Mo maximum).');
       const type = 'image/jpeg';
       const path = `${uid}/${kind}-${Crypto.randomUUID()}.jpg`;
       const up = await supabase.storage.from('avatars').upload(path, body, { contentType: type, cacheControl: IMMUTABLE_CACHE });
