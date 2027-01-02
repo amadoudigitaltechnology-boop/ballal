@@ -301,19 +301,22 @@ export default function Chat() {
           <Pressable onPress={() => router.back()} hitSlop={10} style={{ padding: 6 }}>
             <Ionicons name="chevron-back" size={26} color={C.text} />
           </Pressable>
-          <Pressable style={[styles.row, { flex: 1 }]} disabled={!info.pro || !info.other} onPress={() => info.other && router.push(`/pro/${info.other}`)}>
+          <Pressable style={[styles.row, { flex: 1 }]} disabled={!info.pro || !info.other || info.name === 'Administration Bitiki'} onPress={() => info.other && router.push(`/pro/${info.other}`)}>
             <View>
               <ProPhoto path={info.avatar} name={info.name} size={42} radius={21} />
               {seen.online ? <View style={{ position: 'absolute', right: 0, bottom: 0, width: 12, height: 12, borderRadius: 6, backgroundColor: '#22C55E', borderWidth: 2, borderColor: '#fff' }} /> : null}
             </View>
             <View style={{ marginLeft: 10, flex: 1 }}>
-              <Text numberOfLines={1} style={{ color: C.text, fontFamily: F.bold, fontSize: 16 }}>{info.name || 'Discussion'}</Text>
+              <View style={styles.row}>
+                <Text numberOfLines={1} style={{ flexShrink: 1, color: C.text, fontFamily: F.bold, fontSize: 16 }}>{info.name || 'Discussion'}</Text>
+                {info.name === 'Administration Bitiki' ? <Ionicons name="checkmark-circle" size={17} color="#1D9BF0" style={{ marginLeft: 4 }} /> : null}
+              </View>
               <Text numberOfLines={1} style={{ color: typing ? C.primary : seen.online ? C.green : C.muted, fontFamily: typing ? F.semibold : F.body, fontSize: 12.5 }}>
                 {typing ? 'écrit…' : seen.text}
               </Text>
             </View>
           </Pressable>
-          {info.pro && info.other ? (
+          {info.pro && info.other && info.name !== 'Administration Bitiki' ? (
             <Pressable onPress={() => router.push(`/pro/${info.other}`)} hitSlop={8} style={{ padding: 8 }}>
               <Ionicons name="person-circle-outline" size={25} color={C.text} />
             </Pressable>

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/T';
@@ -74,6 +74,12 @@ export default function AdminVerifications() {
     }, [load]),
   );
 
+  const write = async (user: string) => {
+    const { data, error } = await supabase.rpc('admin_start_conversation', { p_user: user });
+    if (error || !data) return Alert.alert('Bitiki', friendlyError(error));
+    router.push(`/chat/${data as string}`);
+  };
+
   const review = (doc: Doc, ok: boolean) => {
     const run = async (reason: string | null) => {
       const { error } = await supabase.rpc('admin_review_verification', { p_doc: doc.id, p_status: ok ? 'approved' : 'rejected', p_reason: reason });
@@ -139,6 +145,10 @@ export default function AdminVerifications() {
                     {a.city ? ` · ${a.city}` : ''} · {a.docs.length} pièce{a.docs.length > 1 ? 's' : ''}
                   </Text>
                 </View>
+                <Pressable onPress={() => write(a.user_id)} style={[styles.row, { height: 32, paddingHorizontal: 10, borderRadius: 16, backgroundColor: C.primarySoft, gap: 4 }]}>
+                  <Ionicons name="chatbubble-ellipses" size={14} color={C.primary} />
+                  <Text style={{ fontFamily: F.bold, fontSize: 12, color: C.primary }}>Écrire</Text>
+                </Pressable>
               </View>
               {a.docs.map((d) => (
                 <View key={d.id} style={{ borderTopWidth: 1, borderTopColor: C.border, paddingTop: 12, gap: 8 }}>

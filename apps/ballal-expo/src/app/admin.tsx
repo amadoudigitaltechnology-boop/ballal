@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { CountUp, Tilt3D } from '@/components/Stats';
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 import { Text, TextInput } from '@/components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -126,6 +126,7 @@ export default function Admin() {
             <Stat n={d.payments_ok} l="Paiements réussis" />
           </Group>
 
+          <WriteToUser />
           <OrdersByMonth />
           <Activity />
 
@@ -272,6 +273,54 @@ function Chip({ text, color }: { text: string; color: string }) {
   return (
     <View style={{ backgroundColor: `${color}18`, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
       <Text style={{ fontFamily: F.heavy, fontSize: 11, color }}>{text}</Text>
+    </View>
+  );
+}
+
+/** L'admin écrit à n'importe quel utilisateur : la discussion s'affiche « Administration Bitiki ». */
+function WriteToUser() {
+  const [q, setQ] = useState('');
+  const [list, setList] = useState<{ id: string; full_name: string | null; email: string | null; pro_name: string | null }[]>([]);
+  const search = async () => {
+    const { data, error } = await supabase.rpc('admin_list_users', { p_search: q.trim() || null, p_limit: 20, p_offset: 0 });
+    if (error) return Alert.alert('Bitiki', friendlyError(error));
+    setList((data as never) ?? []);
+  };
+  const write = async (user: string) => {
+    const { data, error } = await supabase.rpc('admin_start_conversation', { p_user: user });
+    if (error || !data) return Alert.alert('Bitiki', friendlyError(error));
+    router.push(`/chat/${data as string}`);
+  };
+  return (
+    <View style={box}>
+      <Text style={title}>Écrire à un utilisateur</Text>
+      <Text style={[styles.muted, { fontSize: 12, marginTop: 2 }]}>Il verra le message de « Administration Bitiki », avec le badge bleu.</Text>
+      <View style={[styles.row, { gap: 8, marginTop: 10 }]}>
+        <TextInput
+          value={q}
+          onChangeText={setQ}
+          onSubmitEditing={search}
+          placeholder="Nom, e-mail ou boutique"
+          placeholderTextColor="#94A3B8"
+          returnKeyType="search"
+          style={{ flex: 1, height: 42, borderRadius: 12, backgroundColor: C.field, paddingHorizontal: 12, fontFamily: F.medium, fontSize: 14, color: C.text }}
+        />
+        <Pressable onPress={search} style={{ height: 42, paddingHorizontal: 14, borderRadius: 12, backgroundColor: C.primary, justifyContent: 'center' }}>
+          <Ionicons name="search" size={18} color="#fff" />
+        </Pressable>
+      </View>
+      {list.map((u) => (
+        <View key={u.id} style={[styles.row, { paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.border, marginTop: 6 }]}>
+          <View style={{ flex: 1 }}>
+            <Text numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 13.5, color: C.text }}>{u.pro_name || u.full_name || 'Compte'}</Text>
+            <Text numberOfLines={1} style={[styles.muted, { fontSize: 11.5 }]}>{u.email ?? ''}</Text>
+          </View>
+          <Pressable onPress={() => write(u.id)} style={[styles.row, { height: 32, paddingHorizontal: 10, borderRadius: 16, backgroundColor: C.primarySoft, gap: 4 }]}>
+            <Ionicons name="chatbubble-ellipses" size={14} color={C.primary} />
+            <Text style={{ fontFamily: F.bold, fontSize: 12, color: C.primary }}>Écrire</Text>
+          </Pressable>
+        </View>
+      ))}
     </View>
   );
 }
