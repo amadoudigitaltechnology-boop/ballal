@@ -13,7 +13,7 @@ import { unreadMessages } from '@/lib/api';
 import { prefetch } from '@/lib/images';
 import { VerifyBanner } from '@/components/VerifyBanner';
 import { schedulePromoNudges } from '@/lib/push';
-import { gnf, gnfShort, MARKET_CATEGORIES, marketFeed, marketPhoto, type Listing } from '@/lib/market';
+import { gnf, gnfShort, MARKET_CATEGORIES, marketFeed, marketPhoto, recommendedListings, type Listing } from '@/lib/market';
 import { useSession } from '@/lib/session';
 import { sellerStats } from '@/lib/shop';
 import { supabase } from '@/lib/supabase';
@@ -30,6 +30,7 @@ export default function Home() {
   useCurrency(); // re-rend quand la devise change
   const { session, profile } = useSession();
   const [items, setItems] = useState<Listing[] | null>(null);
+  const [forYou, setForYou] = useState<Listing[]>([]);
   const [unread, setUnread] = useState(0);
   const [bell, setBell] = useState(0);
   const [pending, setPending] = useState(0);
@@ -50,6 +51,7 @@ export default function Home() {
   }, []);
 
   const load = useCallback(async () => {
+    recommendedListings(30).then(setForYou).catch(() => undefined);
     const [list, n, b, st] = await Promise.all([
       marketFeed({ limit: 40 }).catch(() => null),
       unreadMessages().catch(() => 0),
@@ -195,7 +197,7 @@ export default function Home() {
           </View>
         ) : items.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 8, paddingVertical: 8, marginTop: 6, backgroundColor: '#fff' }}>
-            {items.slice(0, 30).map((l, i) => (
+            {(forYou.length ? [...forYou, ...items.filter((x) => !forYou.some((f) => f.id === x.id))] : items).slice(0, 30).map((l, i) => (
               <FadeIn key={l.id} index={i % 6}>
                 <MiniCard item={l} />
               </FadeIn>

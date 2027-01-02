@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ListingCard } from '@/components/ListingCard';
 import { Empty, FadeIn, Pressy, styles } from '@/components/ui';
-import { MARKET_CATEGORIES, marketByIds, marketFeed, type Listing } from '@/lib/market';
+import { MARKET_CATEGORIES, marketByIds, logSearch, marketFeed, type Listing } from '@/lib/market';
 import { currencyInfo, usdToGnf } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/session';
@@ -130,6 +130,7 @@ export default function Market() {
     const id = ++seq.current;
     try {
       const res = photoIds ? await marketByIds(photoIds) : await marketFeed({ category: cat, query: q, seller: mine ? uid : undefined });
+      if (q && !photoIds && !mine) logSearch(q);
       if (id === seq.current) setItems(res);
     } catch {
       if (id === seq.current) setItems((v) => v ?? []);

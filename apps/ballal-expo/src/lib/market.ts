@@ -80,6 +80,19 @@ export async function marketByIds(ids: string[]) {
   return ((data ?? []) as Record<string, any>[]).map(toListing);
 }
 
+/** Recommandations personnalisées : goûts (vues, favoris, recherches), sponsorisés ciblés, promos, nouveautés. */
+export async function recommendedListings(limit = 30, category: string | null = null) {
+  const { data, error } = await supabase.rpc('recommended_listing_ids', { p_limit: limit, p_category: category });
+  if (error) throw error;
+  const ids = (data ?? []) as string[];
+  return ids.length ? marketByIds(ids) : [];
+}
+
+/** Garde la recherche pour mieux recommander (sans bloquer l'écran). */
+export function logSearch(q: string) {
+  if (q.trim().length >= 2) supabase.rpc('log_search', { p_q: q.trim() }).then(() => undefined, () => undefined);
+}
+
 export async function getListing(id: string): Promise<Listing | null> {
   const [l] = await marketFeed({ id, limit: 1 });
   return l ?? null;

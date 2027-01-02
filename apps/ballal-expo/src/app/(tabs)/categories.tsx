@@ -9,7 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FadeIn, styles } from '@/components/ui';
 import { families, type Category } from '@/lib/api';
-import { MARKET_CATEGORIES, marketFeed, marketPhoto, type Listing } from '@/lib/market';
+import { MARKET_CATEGORIES, marketFeed, marketPhoto, recommendedListings, type Listing } from '@/lib/market';
 import { C, F } from '@/lib/theme';
 
 const W = Dimensions.get('window').width;
@@ -37,8 +37,19 @@ export default function Categories() {
       .then((l) => setByCat((m) => ({ ...m, [sel]: l.filter((x) => x.status === 'active') })))
       .catch(() => undefined);
   }, [sel, byCat]);
+  // Recommandations : ordre « Pour vous » et articles proposés quand une catégorie est encore vide.
+  const [recs, setRecs] = useState<Listing[]>([]);
+  useEffect(() => {
+    recommendedListings(24).then(setRecs).catch(() => undefined);
+  }, []);
   const cat = MARKET_CATEGORIES.find((c) => c.key === sel);
   let list = byCat[sel] ?? feed.filter((l) => l.category === sel);
+  if (tab === 0 && recs.length) {
+    const rank = new Map(recs.map((r, i) => [r.id, i]));
+    list = [...list].sort((a, b) => (rank.get(a.id) ?? 999) - (rank.get(b.id) ?? 999));
+  }
+  const empty = !!byCat[sel] && !list.length;
+  const others = (recs.length ? recs : feed).filter((l) => l.category !== sel).slice(0, 12);
   if (tab === 1) list = [...list].sort((a, b) => b.views - a.views);
   if (tab === 2) list = list.filter((l) => l.oldPriceGnf);
 
@@ -112,13 +123,6 @@ export default function Categories() {
                     </Pressable>
                   </FadeIn>
                 ))}
-                {byCat[sel] && !list.length ? (
-                  <View style={{ width: '100%', alignItems: 'center', paddingVertical: 24 }}>
-                    <Ionicons name="bag-handle-outline" size={44} color="#C4C4C4" />
-                    <Text style={{ fontFamily: F.semibold, fontSize: 14, color: C.text, marginTop: 8, textAlign: 'center' }}>Pas encore d’article dans cette catégorie</Text>
-                    <Text style={{ fontFamily: F.body, fontSize: 12.5, color: C.muted, marginTop: 4, textAlign: 'center' }}>Revenez bientôt : les vendeurs ajoutent des articles chaque jour.</Text>
-                  </View>
-                ) : null}
                 <Pressable onPress={() => router.push({ pathname: '/market', params: { cat: sel } })} style={{ width: CELL, alignItems: 'center' }}>
                   <View style={{ width: CELL, height: CELL, borderRadius: 10, backgroundColor: '#F2F2F2', alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name="ellipsis-horizontal" size={26} color={C.text} />
@@ -126,6 +130,24 @@ export default function Categories() {
                   <Text style={{ fontFamily: F.body, fontSize: 12, color: C.text, marginTop: 5 }}>Voir plus</Text>
                 </Pressable>
               </View>
+              {empty && others.length ? (
+                <>
+                  <Text style={{ fontFamily: F.heavy, fontSize: 14.5, color: C.text, marginTop: 18, marginBottom: 4 }}>Articles publiés sur Bitiki</Text>
+                  <Text style={{ fontFamily: F.body, fontSize: 12.5, color: C.muted, marginBottom: 10 }}>Rien encore dans cette catégorie : voici d’autres articles qui pourraient vous plaire.</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                    {others.map((l, i) => (
+                      <FadeIn key={l.id} index={i}>
+                        <Pressable onPress={() => router.push(`/market/${l.id}`)} style={{ width: CELL, alignItems: 'center' }}>
+                          <View style={{ width: CELL, height: CELL, borderRadius: 10, overflow: 'hidden', backgroundColor: '#F5F5F5' }}>
+                            {l.photos[0] ? <Image source={marketPhoto(l.photos[0])} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={200} /> : null}
+                          </View>
+                          <Text numberOfLines={2} style={{ fontFamily: F.body, fontSize: 12, color: C.text, textAlign: 'center', marginTop: 5 }}>{l.title}</Text>
+                        </Pressable>
+                      </FadeIn>
+                    ))}
+                  </View>
+                </>
+              ) : null}
             </FadeIn>
           )}
         </ScrollView>
